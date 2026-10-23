@@ -1,0 +1,10 @@
+{
+  "deploymentUrl": "https://example.invalid",
+  "packageId": "in.velstudents.veltechams",
+  "appName": "Veltech AMS mini",
+  "launcherName": "Veltech mini",
+  "versionName": "2.1.0",
+  "versionCode": 20100,
+  "signingKeyFile": "velstudents-release.keystore",
+  "signingKeyAlias": "velstudents"
+}
