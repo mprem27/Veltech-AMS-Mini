@@ -93,7 +93,7 @@ export function createTwaManifest(config, signingKeyPath) {
     signingKey: {path: signingKeyPath, alias: config.signingKeyAlias},
     splashScreenFadeOutDuration: 300, enableNotifications: true,
     fallbackType: 'customtabs', enableSiteSettingsShortcut: true,
-    minSdkVersion: 23, orientation: 'default', shortcuts: [],
+    minSdkVersion: 24, orientation: 'default', shortcuts: [],
     features: {}, alphaDependencies: {enabled: false},
     additionalTrustedOrigins: [], fingerprints: [],
     generatorApp: `velstudents-bubblewrap-${BUBBLEWRAP_VERSION}`,

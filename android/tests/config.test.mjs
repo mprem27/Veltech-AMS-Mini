@@ -29,7 +29,7 @@ test('release config accepts a public HTTPS origin and preserves the hash router
   assert.equal(manifest.fallbackType, 'customtabs');
   assert.equal(manifest.enableNotifications, true);
   assert.deepEqual(manifest.additionalTrustedOrigins, []);
-  assert.equal(manifest.minSdkVersion, 23);
+  assert.equal(manifest.minSdkVersion, 24);
   assert.equal(manifest.signingKey.path, '/private/release.keystore');
   assert.equal(JSON.stringify(manifest).includes('password'), false);
 });

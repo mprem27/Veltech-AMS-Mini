@@ -2,6 +2,7 @@ import axios from 'axios';
 import {clearWorkspaceCache,hasPendingServerLogout,finishLocalLogout} from './workspace-cache.js';
 import {clearDeviceDownloads} from './device-downloads.js';
 let csrf='',account='',accountGeneration=0,readOnly=false,logoutReconciliation=null;
+const activeReads=new Map();
 export function setCsrf(token){csrf=token || '';}
 export function setApiReadOnly(value){readOnly=!!value;}
 export function setApiOwner(owner){const next=String(owner || '');if(next!==account){account=next;accountGeneration++;}}
@@ -19,7 +20,29 @@ export function reconcileLocalLogout(){
  })();
  logoutReconciliation=work;const clear=()=>{if(logoutReconciliation===work)logoutReconciliation=null;};work.then(clear,clear);return work;
 }
-export async function request(path,{body,method='GET',headers,...options}={}){
+// Coalesce only equivalent ordinary JSON reads. Each caller owns its abort;
+// one unmount cannot cancel another mounted consumer's private request.
+export function request(path,options={}){
+ const {signal,...transport}=options;
+ const share=(!options.method || options.method.toUpperCase()==='GET') && !options.body && !options.headers && Object.keys(transport).every(key=>['method','timeout'].includes(key));
+ if(!share)return performRequest(path,options);
+ if(signal?.aborted)return Promise.reject(new axios.CanceledError('Request canceled.'));
+ const key=JSON.stringify([accountGeneration,path,transport.timeout || null]);
+ let run=activeReads.get(key);
+ if(!run || run.abort.signal.aborted){
+  const abort=new AbortController();run={abort,consumers:0,promise:performRequest(path,{...transport,signal:abort.signal})};activeReads.set(key,run);
+  const clear=()=>{if(activeReads.get(key)===run)activeReads.delete(key);};run.promise.then(clear,clear);
+ }
+ run.consumers++;
+ return new Promise((resolve,reject)=>{
+  let finished=false;
+  const finish=(callback,value)=>{if(finished)return;finished=true;signal?.removeEventListener('abort',cancel);run.consumers--;callback(value);};
+  const cancel=()=>{finish(reject,new axios.CanceledError('Request canceled.'));if(!run.consumers){if(activeReads.get(key)===run)activeReads.delete(key);run.abort.abort();}};
+  signal?.addEventListener('abort',cancel,{once:true});
+  run.promise.then(value=>finish(resolve,value),error=>finish(reject,error));
+ });
+}
+async function performRequest(path,{body,method='GET',headers,...options}={}){
  if(method.toUpperCase()==='POST' && /^\/(?:login(?:\/|$)|portal\/(?:sign-in|challenge)$)/.test(path) && hasPendingServerLogout()){
   if(!await reconcileLocalLogout())throw new Error('Connect to finish signing out of the previous session, then sign in again.');
  }

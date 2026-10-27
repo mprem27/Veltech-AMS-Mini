@@ -11,7 +11,7 @@ import {
 export const WRAPPER_SHA256 = '2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046';
 const requireAndroid = createRequire(path.join(androidRoot, 'package.json'));
 
-export async function deploymentResources(config, fetcher = fetch) {
+export async function deploymentResources(config, fetcher = fetch, {iconFile} = {}) {
   const resources = new Map();
   for (const resource of ['/', '/manifest.webmanifest', '/icons/app-512.png', '/sw.js']) {
     const url = `${config.deploymentUrl}${resource}`;
@@ -26,6 +26,7 @@ export async function deploymentResources(config, fetcher = fetch) {
   const start = new URL(manifest.start_url, `${config.deploymentUrl}/manifest.webmanifest`);
   if (start.href !== `${config.deploymentUrl}/#/home`) throw new Error('The deployed PWA manifest must start at /#/home on the configured origin.');
   if (new URL(manifest.scope || '.', config.deploymentUrl).href !== `${config.deploymentUrl}/`) throw new Error('Deploy the PWA at the domain root with scope /.');
+  if (iconFile) resources.set(`${config.deploymentUrl}/icons/app-512.png`, {body: await readFile(iconFile), contentType: 'image/png'});
   const icon = resources.get(`${config.deploymentUrl}/icons/app-512.png`);
   if (!icon.contentType.startsWith('image/png') || icon.body.length < 24
     || icon.body.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a'
@@ -41,7 +42,7 @@ export async function generateProject(config, target, resources) {
   const wrapper = await readFile(path.join(androidRoot, 'gradle/gradle-wrapper.jar'));
   if (createHash('sha256').update(wrapper).digest('hex') !== WRAPPER_SHA256) throw new Error('Gradle wrapper checksum mismatch. Restore the official wrapper before building.');
   await mkdir(target, {recursive: true});
-  const signingKeyPath = path.join(androidRoot, 'private', config.signingKeyFile);
+  const signingKeyPath = path.join(process.env.CAMPUS_ANDROID_KEY_DIRECTORY || path.join(androidRoot, 'private'), config.signingKeyFile);
   const manifest = new TwaManifest(createTwaManifest(config, signingKeyPath));
   // Supply the exact resources already checked above; the generator cannot follow
   // a second, unchecked redirect or fetch a different origin while creating icons.
@@ -76,7 +77,7 @@ export async function generateProject(config, target, resources) {
 }
 
 export async function main(argv = process.argv.slice(2)) {
-  const options = argumentsFor(argv, {'--config': 'value', '--dry-run': 'flag', '--help': 'flag'});
+  const options = argumentsFor(argv, {'--config': 'value', '--local-icon': 'value', '--dry-run': 'flag', '--help': 'flag'});
   if (options['--help']) {
     console.log('Usage: node scripts/android-prepare.mjs [--config path] [--dry-run]\nDry run validates local configuration only. Normal preparation checks the live HTTPS PWA and generates android/generated.');
     return;
@@ -89,14 +90,14 @@ export async function main(argv = process.argv.slice(2)) {
     return;
   }
   await assertPublicDomain(config);
-  const resources = await deploymentResources(config);
+  const resources = await deploymentResources(config, fetch, {iconFile: options['--local-icon']});
   const staging = path.join(androidRoot, `.generated-${process.pid}`);
   try {
     await generateProject(config, staging, resources);
     await rm(projectDirectory, {recursive: true, force: true});
     await rename(staging, projectDirectory);
   } finally { await rm(staging, {recursive: true, force: true}); }
-  console.log(`Generated ${projectDirectory}. Next create the private signing key and deploy Digital Asset Links as described in docs/ANDROID.md.`);
+  console.log(`Generated ${projectDirectory}. Next build with your private release key and deploy Digital Asset Links as described in docs/ANDROID.md.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

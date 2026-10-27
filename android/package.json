@@ -1,6 +1,6 @@
 {
   "name": "veltech-ams-mini-android",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "Pinned Bubblewrap tools for the Veltech AMS mini Trusted Web Activity",
   "engines": {

@@ -4,7 +4,10 @@ param(
     [Parameter(Mandatory = $true)][string]$KeyAlias,
     [Parameter(Mandatory = $true)][string]$AllowedFingerprintCsv,
     [Parameter(Mandatory = $true)][string]$OutputFile,
-    [Parameter(Mandatory = $true)][string]$ReceiptFile
+    [Parameter(Mandatory = $true)][string]$ReceiptFile,
+    [Parameter(Mandatory = $true)][string]$PackageId,
+    [Parameter(Mandatory = $true)][string]$VersionName,
+    [Parameter(Mandatory = $true)][int]$VersionCode
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -30,7 +33,7 @@ try {
         if (-not (Test-Path -LiteralPath $file)) { throw "Required file missing: $file. Follow docs/ANDROID.md." }
     }
     if ($KeyAlias -notmatch '^[a-zA-Z0-9][a-zA-Z0-9_-]{0,49}$' -or
-        $AllowedFingerprintCsv -notmatch '^[A-F0-9]{64}(,[A-F0-9]{64})*$') { throw 'Invalid release identity arguments.' }
+        ($AllowedFingerprintCsv -ne 'PENDING' -and $AllowedFingerprintCsv -notmatch '^[A-F0-9]{64}(,[A-F0-9]{64})*$')) { throw 'Invalid release identity arguments.' }
     $allowed = $AllowedFingerprintCsv.Split(',')
     Push-Location -LiteralPath $ProjectDirectory
     try {
@@ -53,18 +56,25 @@ try {
             if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
             $verificationText = $verification -join "`n"
             $match = [regex]::Match($verificationText, '(?im)^Signer #1 certificate SHA-256 digest:\s*([a-f0-9]{64})\s*$')
-            if (-not $match.Success) { throw 'Could not read the verified APK signing certificate.' }
+            if (-not $match.Success -or $verificationText -notmatch '(?im)^Verified using v[23] scheme[^\r\n]*:\s*true\s*$') { throw 'Could not verify a v2/v3 APK signing certificate.' }
             $fingerprint = $match.Groups[1].Value.ToUpperInvariant()
-            if ($allowed -notcontains $fingerprint) { throw 'APK certificate differs from your live Digital Asset Links. Deploy the correct fingerprint and rebuild.' }
+            if ($AllowedFingerprintCsv -ne 'PENDING' -and $allowed -notcontains $fingerprint) { throw 'APK certificate differs from your live Digital Asset Links. Deploy the correct fingerprint and rebuild.' }
             & $zipalign -c -P 16 -v 4 $signed
             if ($LASTEXITCODE -ne 0) { throw 'Signed APK alignment verification failed.' }
+            $badging = & (Join-Path $tools 'aapt.exe') dump badging $signed 2>&1
+            $badgingText = $badging -join "`n"
+            if ($LASTEXITCODE -ne 0 -or $badgingText -match '(?m)^application-debuggable' -or
+                -not $badgingText.Contains("name='$PackageId'") -or
+                -not $badgingText.Contains("versionCode='$VersionCode'") -or
+                -not $badgingText.Contains("versionName='$VersionName'") -or
+                $badgingText -notmatch '(?m)^launchable-activity: ') { throw 'APK release identity verification failed.' }
             Copy-Item -LiteralPath $signed -Destination $OutputFile -Force
             $hash = (Get-FileHash -LiteralPath $OutputFile -Algorithm SHA256).Hash.ToLowerInvariant()
             [ordered]@{ certificateSha256 = $fingerprint; apkSha256 = $hash } |
                 ConvertTo-Json | Set-Content -LiteralPath $ReceiptFile -Encoding UTF8
             "$hash  $([IO.Path]::GetFileName($OutputFile))" |
                 Set-Content -LiteralPath "$OutputFile.sha256" -Encoding ASCII
-            Write-Host "APK signature, domain certificate, and alignment verified: $OutputFile"
+            Write-Host "APK signature and alignment verified: $OutputFile"
         }
         finally {
             Remove-Item -LiteralPath $aligned, $signed -Force -ErrorAction SilentlyContinue

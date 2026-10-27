@@ -26,7 +26,7 @@ function WelcomeScreen({profile,syncStatus,loading,onComplete,onOpen,preferences
   const media=matchMedia('(prefers-reduced-motion:reduce)'),change=()=>setReduced(preferences.motion==='reduced' || media.matches);
   change();media.addEventListener('change',change);return()=>media.removeEventListener('change',change);
  },[preferences.motion]);
- useEffect(()=>{const timer=setTimeout(()=>setLogoReady(true),animated?650:0);return()=>clearTimeout(timer);},[animated]);
+ useEffect(()=>{const timer=setTimeout(()=>setLogoReady(true),animated?2600:0);return()=>clearTimeout(timer);},[animated]);
  useEffect(()=>{
   const reveal=setTimeout(()=>setCanContinue(true),3500);
   return()=>clearTimeout(reveal);
@@ -57,7 +57,7 @@ function WelcomeScreen({profile,syncStatus,loading,onComplete,onOpen,preferences
   <div className="welcome-atmosphere" aria-hidden="true"><i/><i/><i/><div className="welcome-grid"/>{symbols.map((Icon,index)=><span key={index} className={`welcome-symbol symbol-${index}`}><Icon size={index%2?30:42} strokeWidth={1}/></span>)}</div>
   <div className="welcome-topline" aria-hidden="true"><span/>VEL TECH · YOUR CAMPUS, CONNECTED</div>
   <div className="welcome-content">
-   <div className="welcome-mark" aria-hidden="true"><div className="welcome-halo"/><div className="welcome-orbit"/><div className="welcome-orbit outer"/><div className="welcome-logo"><img src="/assets/original-logo.png" alt=""/></div>{identified?<div className="welcome-portrait"><Avatar name={name} src={photo}/></div>:null}<span className="welcome-spark spark-one"/><span className="welcome-spark spark-two"/></div>
+   <div className="welcome-mark" aria-hidden="true"><div className="welcome-halo"/><div className="welcome-orbit"/><div className="welcome-orbit outer"/><div className="welcome-logo logo-assembly">{animated?['left','right','cap','centre'].map(part=><img key={part} className={`app-launch-part part-${part}`} src={`/assets/logo/${part}.png`} alt="" decoding="sync"/>):<img src="/assets/original-logo.png" alt=""/>}</div>{identified?<div className="welcome-portrait"><Avatar name={name} src={photo}/></div>:null}<span className="welcome-spark spark-one"/><span className="welcome-spark spark-two"/></div>
    <div className="welcome-identity" key={identified?'person':'brand'}><p className="welcome-eyebrow">{identified?'WELCOME BACK':'ONE CAMPUS. TOGETHER.'}</p><h1 id={title}>{identified?(name || 'Your college workspace'):'veltech'}{!identified?<span>ams mini</span>:null}</h1><p className="welcome-detail">{identified?(detail || 'Your college day, all together.'):'Your college day, all together.'}</p></div>
    <div className="welcome-sync" role="status" aria-live="polite"><div className="welcome-sync-label"><RefreshCw size={15}/><span>{label}</span><span className="welcome-dots" aria-hidden="true"><i/><i/><i/></span></div><div className="welcome-progress" aria-hidden="true"><span/></div></div>
    {identified && progress.total>0?<p className="welcome-module-count">{progress.available} of {progress.total} sections updated</p>:null}

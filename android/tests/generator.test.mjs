@@ -92,3 +92,10 @@ test('both CLI dry runs work with a configured origin and neither creates an APK
     assert.match(rejected.stderr, /real public HTTPS/);
   } finally { await rm(temporary, {recursive: true, force: true}); }
 });
+
+test('an explicit local release icon replaces an older deployed icon without changing the app origin',async()=>{
+ const resources=await fixtures();const old=resources.get(`${config.deploymentUrl}/icons/app-512.png`);resources.set(`${config.deploymentUrl}/icons/app-512.png`,{body:Buffer.from('old invalid icon'),contentType:'image/png'});
+ const fetcher=async url=>new Response(resources.get(url).body,{headers:{'content-type':resources.get(url).contentType}});
+ const checked=await deploymentResources(config,fetcher,{iconFile:path.join(root,'frontend/public/icons/app-512.png')});
+ assert.deepEqual(checked.get(`${config.deploymentUrl}/icons/app-512.png`).body,old.body);
+});

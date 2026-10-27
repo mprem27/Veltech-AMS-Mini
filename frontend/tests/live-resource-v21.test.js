@@ -65,3 +65,22 @@ test('offline hooks restore only their remembered owner resource without making 
   globalThis.__resourceCampus={mode:'connected',data:{profile:{id:'b'}},offlineSnapshot:true};setApiOwner('b');await hook.render();assert.equal(hook.result.value,null);assert.equal(calls,0);
  }finally{if(hook)await hook.close();await clearWorkspaceCache();browser.restore();axios.defaults.adapter=previous;setApiOwner('');delete globalThis.indexedDB;}
 });
+test('focus and visibility events respect transient-error backoff while manual reload can retry',async()=>{
+ const browser=browserFixture(),previous=axios.defaults.adapter;let hook,calls=0;
+ globalThis.__resourceCampus={mode:'connected',data:{profile:{id:'backoff'}},offlineSnapshot:false};setApiOwner('backoff');
+ axios.defaults.adapter=async config=>{calls++;if(calls===1)throw new Error('Temporary failure');return {data:{entries:[]},status:200,headers:{},config};};
+ try{
+  hook=await renderHook('/backoff-fixture');assert.equal(calls,1);assert.match(hook.result.error,/Temporary failure/);
+  await act(async()=>{browser.window.dispatchEvent(new Event('focus'));browser.document.dispatchEvent(new Event('visibilitychange'));await settle();});assert.equal(calls,1);
+  await act(async()=>{await hook.result.reload();});assert.equal(calls,2);assert.equal(hook.result.error,'');
+ }finally{if(hook)await hook.close();browser.restore();axios.defaults.adapter=previous;setApiOwner('');}
+});
+test('mounting a hidden resource waits for visibility before starting network work',async()=>{
+ const browser=browserFixture(),previous=axios.defaults.adapter;let hook,calls=0;browser.document.visibilityState='hidden';
+ globalThis.__resourceCampus={mode:'connected',data:{profile:{id:'hidden'}},offlineSnapshot:false};setApiOwner('hidden');
+ axios.defaults.adapter=async config=>{calls++;return {data:{entries:[]},status:200,headers:{},config};};
+ try{
+  hook=await renderHook('/hidden-fixture');assert.equal(calls,0);
+  browser.document.visibilityState='visible';await act(async()=>{browser.document.dispatchEvent(new Event('visibilitychange'));await settle();});assert.equal(calls,1);assert.deepEqual(hook.result.value,{entries:[]});
+ }finally{if(hook)await hook.close();browser.restore();axios.defaults.adapter=previous;setApiOwner('');}
+});

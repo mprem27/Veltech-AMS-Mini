@@ -16,7 +16,7 @@ async function mount(){
  try{await act(async()=>{renderer=create(createElement(context.CampusProvider,null,createElement(Probe)));await settle();});}finally{console.error=oldError;}
  return {get campus(){return campus;},async close(){await act(async()=>renderer.unmount());}};
 }
-async function until(check){for(let i=0;i<100;i++){await act(async()=>{await settle();});if(check())return;}assert.fail('Expected workspace state was not reached');}
+async function until(check){const deadline=performance.now()+2000;do{await act(async()=>{await new Promise(resolve=>setTimeout(resolve,5));});if(check())return;}while(performance.now()<deadline);assert.fail('Expected workspace state was not reached within two seconds');}
 function reply(config,data){return {data,status:200,headers:{},config};}
 test('saved verified student opens read-only offline without waiting for a network session or replaying welcome',async()=>{
  const browser=browserFixture(),adapter=axios.defaults.adapter;globalThis.indexedDB=indexedDB;let app,calls=0;

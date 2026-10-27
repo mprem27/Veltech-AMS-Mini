@@ -9,6 +9,8 @@ export function notificationChanges(previous,account,items) {
 }
 
 export function notificationCategory(item){
+ if(item.type==='exam_update')return 'academic';
+ if(['campus_message','placement_update'].includes(item.type))return 'app';
  if(['academic','academics','attendance'].includes(item.category))return 'academic';
  if(['events','notices','community'].includes(item.category))return item.category;
  if(item.noticeId || item.type==='campus_notice')return 'notices';
@@ -18,6 +20,7 @@ export function notificationCategory(item){
 }
 
 export function notificationLink(item){
+ if(item.type==='exam_update' && (!item.link || item.link==='/notifications'))return '/academics?section=examinations';
  if(typeof item.link==='string' && /^\/(?!\/)[a-zA-Z0-9_/?=&%#.-]*$/.test(item.link))return item.link;
  if(item.noticeId)return `/notifications?notice=${encodeURIComponent(item.noticeId)}`;
  if(item.postId)return `/community/posts/${encodeURIComponent(item.postId)}`;

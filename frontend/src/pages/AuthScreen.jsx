@@ -5,7 +5,7 @@ import {useCampus} from '../context/CampusContext';
 import {request,setCsrf} from '../lib/api';
 import '../identity.css';
 
-export default function AuthScreen({onClose=()=>{},onSuccess,compact=false,initialTab='login',loginArea=''}) {
+export default function AuthScreen({onClose=()=>{},onSuccess,compact=false,initialTab='login',loginArea='',standaloneRecovery=false}) {
  const campus=useCampus();
  const [tab,setTab]=useState(initialTab==='reset'?'reset':'login'),[step,setStep]=useState('details'),[challenge,setChallenge]=useState('');
  const [form,setForm]=useState({identity:'',email:'',password:'',confirm:'',code:''});
@@ -40,7 +40,7 @@ export default function AuthScreen({onClose=()=>{},onSuccess,compact=false,initi
    {step==='password'?<><Field label="New application password · at least 10 characters" type="password" autoComplete="new-password" value={form.password} minLength={10} maxLength={72} required onChange={event=>update('password',event.target.value)}/><Field label="Confirm new application password" type="password" autoComplete="new-password" value={form.confirm} minLength={10} maxLength={72} required onChange={event=>update('confirm',event.target.value)}/></>:null}
    <Feedback error={error} success={success}/><Button type="submit" busy={busy}>{tab==='login'?'Sign in':step==='details'?'Send verification code':step==='code'?'Verify email':'Save application password'}</Button>
   </form>
-  <div className="identity-assistance">{tab==='login'?<button className="text-button" onClick={()=>changeTab('reset')} disabled={busy}>Recover application password</button>:<button className="text-button" onClick={()=>changeTab(step==='details'?'login':'reset')} disabled={busy}><ArrowLeft size={15}/>{step==='details'?'Back to sign in':'Start again'}</button>}</div>
+  {!(standaloneRecovery && tab==='reset' && step==='details')?<div className="identity-assistance">{tab==='login'?<button className="text-button" onClick={()=>changeTab('reset')} disabled={busy}>Recover application password</button>:<button className="text-button" onClick={()=>changeTab(step==='details'?'login':'reset')} disabled={busy}><ArrowLeft size={15}/>{step==='details'?'Back to sign in':'Start again'}</button>}</div>:null}
   <p className="identity-security"><ShieldCheck size={16}/>Accounts are created through AMS sign-in or administrator provisioning. Application password resets sign out your devices.</p>
  </section>;
  if(compact)return <div className="identity-compact">{content}</div>;

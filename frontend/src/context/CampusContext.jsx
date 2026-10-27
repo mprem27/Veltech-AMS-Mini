@@ -1,15 +1,15 @@
 import {calendarDateRange,resolveAcademicDay} from '../lib/academic-calendar';
 import {applyRoomOverrides} from '../lib/timetable';
 import {sameDepartment} from '../../../shared/publishing-directory.mjs';
-import {loadWorkspace,createWorkspaceReader} from '../lib/workspace-loader';
+import {loadWorkspace,createWorkspaceReader,startAcademicRefresh,mergeWorkspace} from '../lib/workspace-loader';
 import {setDownloadOwner,clearDeviceDownloads} from '../lib/device-downloads';
 import {readRememberedWorkspace,rememberVerifiedWorkspace,saveWorkspaceSnapshot,saveWorkspaceResource,clearWorkspaceCache,markLocalLogout,hasLocalLogout,clearLocalLogout} from '../lib/workspace-cache';
-import {createContext,useContext,useEffect,useLayoutEffect,useState,useCallback,useRef} from 'react';
+import {createContext,useContext,useEffect,useLayoutEffect,useState,useCallback,useRef,useMemo} from 'react';
 import {createDemo,DEMO_DATE} from '../data/demo';
 import {useAppPreferences} from './AppPreferences';
 import {request,setCsrf,setApiOwner,setApiReadOnly,reconcileLocalLogout} from '../lib/api';
 import {normalizeAcademic,campusDate,campusTime,attendanceStatus,recordForClass,sortClasses} from '../lib/attendance';
-import {academicIssueSummary,syncMutationFeedback,syncProgressKey} from '../lib/sync-feedback';
+import {academicIssueSummary,syncMutationFeedback} from '../lib/sync-feedback';
 import {createAccountGate,mergeCampusProfile,createDemoRegistrationService,cancelDemoRegistration,needsAcademicWorkspace} from '../lib/client-state';
 
 const CampusContext=createContext(null),STORAGE='veltech-ams-mini:demo:v16';
@@ -47,7 +47,7 @@ const blank=()=>({profile:{campusRole:'student'},subjects:[],classes:[],records:
 export function CampusProvider({children}) {
  const {preferences}=useAppPreferences();
  const [clock,setClock]=useState(()=>new Date());
- useEffect(()=>{const tick=()=>setClock(new Date()),timer=setInterval(tick,15000);document.addEventListener('visibilitychange',tick);return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick);};},[]);
+ useEffect(()=>{const tick=()=>{if(document.visibilityState!=='hidden')setClock(new Date());},timer=setInterval(tick,15000);document.addEventListener('visibilitychange',tick);return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick);};},[]);
  const [sessionState,setSessionState]=useState('checking'),[sessionError,setSessionError]=useState('');
  const [welcomeStage,setWelcomeStage]=useState('');
  const [offlineSnapshot,setOfflineSnapshot]=useState(false),offlineRef=useRef(false),verifiedRef=useRef(false);
@@ -57,7 +57,7 @@ export function CampusProvider({children}) {
  const liveRef=useRef(live);liveRef.current=live;
  const accountKey=useRef('demo:'+demo.profile.id);accountKey.current=`${mode}:${(mode==='demo'?demo.profile:live.profile).id || ''}`;
  const isCurrentAccount=useCallback(owner=>accountKey.current===owner,[]);
- const academicRevision=useRef(0),workspaceFailures=useRef(new Map());
+ const campusIdentity=useRef(null),snapshotStatus=useRef(null),academicRevision=useRef(0),workspaceFailures=useRef(new Map());
  const workspaceReader=useRef(null);
  if(!workspaceReader.current)workspaceReader.current=createWorkspaceReader(options=>request('/academics/overview',options));
  const calendarReader=useRef(null);
@@ -71,12 +71,12 @@ export function CampusProvider({children}) {
  const clearAccount=useCallback((state='anonymous')=>{
   const previous=modeRef.current==='connected'?liveRef.current.profile.id:'';
   void clearWorkspaceCache().catch(()=>{});if(previous)void clearDeviceDownloads(String(previous)).catch(()=>{});
-  verifiedRef.current=false;setOffline(false);setDownloadOwner('unavailable');
+  campusIdentity.current=null;snapshotStatus.current=null;verifiedRef.current=false;setOffline(false);setDownloadOwner('unavailable');
   accountKey.current=`demo:${demoRef.current.profile.id || ''}`;academicRevision.current++;gate.current.invalidate();authAbort.current?.abort();refreshAbort.current?.abort();calendarReader.current.invalidate();setCsrf('');setApiOwner('');setLive(blank());setLoading(false);setWelcomeStage('');modeRef.current='demo';setMode('demo');setError('');setSessionError('');setSessionState(state);workspaceFailures.current.clear();
  },[setOffline]);
- const applyAcademic=(previous,value,user=previous.profile)=>{
+ const applyAcademic=(previous,value,user=campusIdentity.current || previous.profile)=>{
   const overview=normalizeAcademic(value);
-  return {...previous,academicReady:true,notificationReady:{...previous.notificationReady,academic:value.errors?.notifications?(previous.notificationReady?.academic===true?true:'failed'):true},profile:mergeCampusProfile(user,overview.profile),subjects:overview.subjects || [],records:overview.records || [],timetable:overview.timetable || [],academic:overview.academic || {},syncStatus:overview.syncStatus || overview.academic?.syncStatus || previous.syncStatus,notifications:[...(value.errors?.notifications?(previous.notifications || []).filter(n=>n.source==='academic'):(overview.notifications || []).map(n=>({...n,source:'academic'}))),...(previous.notifications || []).filter(n=>n.source==='social')],lastSyncedAt:overview.lastSyncedAt,academicError:'',academicErrors:overview.errors || {}};
+  return mergeWorkspace(previous,{academicReady:true,notificationReady:{...previous.notificationReady,academic:value.errors?.notifications?(previous.notificationReady?.academic===true?true:'failed'):true},profile:mergeCampusProfile(user,overview.profile),subjects:overview.subjects || [],records:overview.records || [],timetable:overview.timetable || [],academic:overview.academic || {},syncStatus:overview.syncStatus || overview.academic?.syncStatus || previous.syncStatus,notifications:[...(value.errors?.notifications?(previous.notifications || []).filter(n=>n.source==='academic'):(overview.notifications || []).map(n=>({...n,source:'academic'}))),...(previous.notifications || []).filter(n=>n.source==='social')],lastSyncedAt:overview.lastSyncedAt,academicError:'',academicErrors:overview.errors || {}});
  };
  const refresh=useCallback(async(user)=>{
   if((modeRef.current!=='connected' || offlineRef.current || navigator.onLine===false) && !user)return;
@@ -92,6 +92,7 @@ export function CampusProvider({children}) {
     if(!gate.current.currentRefresh(run))return;
     gate.current.invalidate();academicRevision.current++;accountKey.current=`connected:${auth.user.id}`;setApiOwner(auth.user.id);verifiedRef.current=true;setLive({...blank(),profile:mergeCampusProfile(auth.user)});void rememberVerifiedWorkspace(String(auth.user.id),{...blank(),profile:mergeCampusProfile(auth.user)}).catch(()=>{});void refresh(auth.user);return;
    }
+   campusIdentity.current=auth.user;
    const range=calendarDateRange(campusDate()),calendarPath='/academic-calendar?'+new URLSearchParams(range);
    const paths=[...(needsAcademicWorkspace(auth.user)?['/academics/overview']:[]),'/events','/registrations','/placements','/feed','/people','/notices','/notifications/inbox','/timetable-rooms',calendarPath];
    const keys={'/events':'events','/registrations':'registrations','/placements':'placements','/feed':'posts','/people':'people','/notices':'notices'};
@@ -100,14 +101,14 @@ export function CampusProvider({children}) {
    await loadWorkspace(paths,path=>{if(path==='/academics/overview'){overviewRevision=++academicRevision.current;return workspaceReader.current(accountKey.current,{signal:abort.signal});}if(path===calendarPath || path==='/timetable-rooms')return calendarReader.current.read(accountKey.current,path);return request(path,{signal:abort.signal});},{isCurrent:()=>gate.current.currentRefresh(run),onValue:(path,value)=>{
     if(path==='/academics/overview'){
      if(overviewRevision!==academicRevision.current)return;
-     setLive(previous=>applyAcademic(previous,value,auth.user));
+     snapshotStatus.current=value.syncStatus || value.academic?.syncStatus || null;setLive(previous=>applyAcademic(previous,value,auth.user));
      const issue=academicIssueSummary(value.errors);if(issue)failures.set(path,issue);else failures.delete(path);
-    }else if(path==='/notifications/inbox')setLive(previous=>({...previous,notificationReady:{...previous.notificationReady,social:true},notifications:[...(previous.notifications || []).filter(n=>n.source==='academic'),...(Array.isArray(value)?value:[]).map(n=>({...n,read:n.read ?? n.isRead,source:'social'}))]}));
-    else if(path==='/timetable-rooms'){setLive(previous=>({...previous,roomOverrides:value.entries || []}));void saveWorkspaceResource(String(auth.user.id),path,value).catch(()=>{});}
-    else if(path===calendarPath){setLive(previous=>({...previous,calendarPolicies:value.entries || []}));void saveWorkspaceResource(String(auth.user.id),path,value).catch(()=>{});}
-    else if(keys[path])setLive(previous=>({...previous,[keys[path]]:Array.isArray(value)?value:[]}));
+    }else if(path==='/notifications/inbox')setLive(previous=>mergeWorkspace(previous,{notificationReady:{...previous.notificationReady,social:true},notifications:[...(previous.notifications || []).filter(n=>n.source==='academic'),...(Array.isArray(value)?value:[]).map(n=>({...n,read:n.read ?? n.isRead,source:'social'}))]}));
+    else if(path==='/timetable-rooms'){setLive(previous=>mergeWorkspace(previous,{roomOverrides:value.entries || []}));void saveWorkspaceResource(String(auth.user.id),path,value).catch(()=>{});}
+    else if(path===calendarPath){setLive(previous=>mergeWorkspace(previous,{calendarPolicies:value.entries || []}));void saveWorkspaceResource(String(auth.user.id),path,value).catch(()=>{});}
+    else if(keys[path])setLive(previous=>mergeWorkspace(previous,{[keys[path]]:Array.isArray(value)?value:[]}));
    },onFailure:(path,error)=>{if(path==='/academics/overview' && overviewRevision!==academicRevision.current)return;failures.set(path,error.message);if(path==='/academics/overview')setLive(previous=>({...previous,notificationReady:{...previous.notificationReady,academic:'failed'},academicError:error.message}));if(path==='/notifications/inbox')setLive(previous=>({...previous,notificationReady:{...previous.notificationReady,social:'failed'}}));}});
-   if(gate.current.currentRefresh(run)){setError([...new Set(failures.values())].join(' · '));setLive(previous=>({...previous,workspaceReady:true}));}
+   if(gate.current.currentRefresh(run)){setError([...new Set(failures.values())].join(' · '));setLive(previous=>mergeWorkspace(previous,{workspaceReady:true}));}
   }catch(e){if(gate.current.currentRefresh(run)){setError(e.message);if(e.status===401){clearAccount();notify('Your college session has expired. Sign in again.','error');}}}
   finally{if(gate.current.currentRefresh(run))setLoading(false);}
  },[notify,clearAccount]);
@@ -117,40 +118,32 @@ export function CampusProvider({children}) {
   if(mode!=='connected' || offlineSnapshot || !live.profile.id)return;
   const owner=`connected:${live.profile.id}`;
   return startCalendarRefresh({reader:calendarReader.current,owner,isCurrent:()=>isCurrentAccount(owner),onValue:(key,value,path)=>{
-   clearFailure(path);setLive(previous=>isCurrentAccount(owner)?{...previous,[key]:value.entries || []}:previous);void saveWorkspaceResource(String(live.profile.id),path,value).catch(()=>{});
+   clearFailure(path);setLive(previous=>isCurrentAccount(owner)?mergeWorkspace(previous,{[key]:value.entries || []}):previous);void saveWorkspaceResource(String(live.profile.id),path,value).catch(()=>{});
   }});
  },[mode,offlineSnapshot,live.profile.id,isCurrentAccount]);
  useEffect(()=>{
   if(mode!=='connected' || offlineSnapshot || !live.profile.id || !needsAcademicWorkspace(live.profile))return;
-  const abort=new AbortController(),owner=`connected:${live.profile.id}`;let timer,working=false;
-  const poll=async()=>{
-   if(working || document.visibilityState==='hidden' || navigator.onLine===false){if(!abort.signal.aborted)timer=setTimeout(poll,30000);return;}
-   working=true;let syncing=false;
-   try{
-    const status=await request('/academics/sync-status',{signal:abort.signal});
-    if(abort.signal.aborted || !isCurrentAccount(owner))return;
-    syncing=status.state==='syncing';
-    const progress=syncProgressKey(status);
-    if(progress!==syncProgressKey(liveRef.current.syncStatus || {})){
-     const revision=++academicRevision.current;
-     const overview=await workspaceReader.current(owner,{signal:abort.signal});
-     if(!abort.signal.aborted && isCurrentAccount(owner) && revision===academicRevision.current){const issue=academicIssueSummary(overview.errors);if(issue)workspaceFailures.current.set('/academics/overview',issue);else clearFailure('/academics/overview');setLive(previous=>({...applyAcademic(previous,overview),syncStatus:status}));}
-    }else setLive(previous=>({...previous,syncStatus:status}));
-   }catch{}finally{working=false;}
-   if(!abort.signal.aborted && isCurrentAccount(owner))timer=setTimeout(poll,syncing?2000:30000);
-  };
-  const visible=()=>{if(document.visibilityState==='visible' && !working){clearTimeout(timer);void poll();}};
-  timer=setTimeout(poll,live.syncStatus?.state==='syncing'?750:30000);document.addEventListener('visibilitychange',visible);
-  return()=>{abort.abort();clearTimeout(timer);document.removeEventListener('visibilitychange',visible);};
- },[mode,offlineSnapshot,live.profile.id,live.profile.accountRole,isCurrentAccount,live.syncStatus?.state==='syncing']);
+  const abort=new AbortController(),owner=`connected:${live.profile.id}`;
+  const stop=startAcademicRefresh({getSnapshotStatus:()=>snapshotStatus.current,initialStatus:liveRef.current.syncStatus,isCurrent:()=>!abort.signal.aborted && isCurrentAccount(owner),
+   readStatus:()=>request('/academics/sync-status',{signal:abort.signal}),
+   readWorkspace:async()=>{const revision=++academicRevision.current;return {revision,value:await workspaceReader.current(owner,{signal:abort.signal})};},
+   onStatus:status=>setLive(previous=>mergeWorkspace(previous,{syncStatus:status})),
+   onWorkspace:({revision,value:overview},status)=>{
+    if(revision!==academicRevision.current)return false;
+    snapshotStatus.current=overview.syncStatus || overview.academic?.syncStatus || status;
+    const issue=academicIssueSummary(overview.errors);if(issue)workspaceFailures.current.set('/academics/overview',issue);else clearFailure('/academics/overview');
+    setLive(previous=>mergeWorkspace(applyAcademic(previous,overview),{syncStatus:status}));
+   }});
+  return()=>{stop();abort.abort();};
+ },[mode,offlineSnapshot,live.profile.id,live.profile.accountRole,isCurrentAccount]);
 
  useEffect(()=>{
   if(mode!=='connected' || offlineSnapshot || !live.profile.id)return;
-  const abort=new AbortController(),owner=`connected:${live.profile.id}`;let timer,working=false;
+  const abort=new AbortController(),owner=`connected:${live.profile.id}`;let timer,working=false,failures=0,next=0;
   const poll=async()=>{
-   if(working || document.visibilityState==='hidden' || navigator.onLine===false)return;
+   if(working || abort.signal.aborted || !isCurrentAccount(owner) || document.visibilityState==='hidden' || navigator.onLine===false || Date.now()<next)return;
    working=true;
-   try{const rows=await request('/notifications/inbox',{signal:abort.signal});if(!abort.signal.aborted && isCurrentAccount(owner)){clearFailure('/notifications/inbox');setLive(previous=>({...previous,notificationReady:{...previous.notificationReady,social:true},notifications:[...(previous.notifications || []).filter(n=>n.source==='academic'),...(Array.isArray(rows)?rows:[]).map(n=>({...n,read:n.read ?? n.isRead,source:'social'}))]}));}}catch{}finally{working=false;}
+   try{const rows=await request('/notifications/inbox',{signal:abort.signal});if(!abort.signal.aborted && isCurrentAccount(owner)){failures=0;next=0;clearFailure('/notifications/inbox');setLive(previous=>mergeWorkspace(previous,{notificationReady:{...previous.notificationReady,social:true},notifications:[...(previous.notifications || []).filter(n=>n.source==='academic'),...(Array.isArray(rows)?rows:[]).map(n=>({...n,read:n.read ?? n.isRead,source:'social'}))]}));}}catch{failures++;next=Date.now()+Math.min(120000,30000*2**(failures-1));}finally{working=false;}
   };
   const visible=()=>{if(document.visibilityState==='visible')void poll();};
   timer=setInterval(()=>void poll(),15000);document.addEventListener('visibilitychange',visible);
@@ -166,6 +159,7 @@ export function CampusProvider({children}) {
    const same=accountKey.current===`connected:${result.user.id}`,previous=liveRef.current;
    if(!same){await Promise.allSettled([clearWorkspaceCache(),...(previous.profile.id?[clearDeviceDownloads(String(previous.profile.id))]:[])]);if(!gate.current.currentAccount(ticket))return false;}
    if(!restoring)clearLocalLogout();
+   campusIdentity.current=result.user;if(!same)snapshotStatus.current=null;
    const next={...(same?previous:blank()),profile:mergeCampusProfile(result.user,same?(previous.profile.officialProfile || previous.profile):{}),syncStatus:result.syncStatus || (same?previous.syncStatus:null)};
    demoRegistrations.current?.invalidate();academicRevision.current++;accountKey.current=`connected:${result.user.id}`;setApiOwner(result.user.id);setCsrf(result.csrfToken);verifiedRef.current=true;setOffline(false);modeRef.current='connected';setMode('connected');setLive(next);setSessionState('ready');setSessionError('');setWelcomeStage(restoring?'':'syncing');
    await rememberVerifiedWorkspace(String(result.user.id),next).catch(()=>{});if(!gate.current.currentAccount(ticket))return false;
@@ -231,17 +225,20 @@ export function CampusProvider({children}) {
  useLayoutEffect(()=>{setDownloadOwner(mode==='connected'?String(live.profile.id || 'unavailable'):'demo');},[mode,live.profile.id]);
  const today=mode==='demo'?DEMO_DATE:campusDate(clock);
  const demoDays=['Monday','Tuesday','Wednesday','Thursday','Friday'];
- const rawTimetable=mode==='demo'?demoDays.flatMap((day,index)=>demo.classes.map((c,i)=>({...c,id:day+c.id,day,date:undefined,status:undefined,subjectName:index%2 && i===0?'Software Engineering':c.subjectName}))):live.timetable || [];
- const canonicalTimetable=mode==='demo'?rawTimetable.map(row=>{const found=(demo.academic?.courses || []).filter(course=>course.name===row.subjectName);return {...row,source:'demo',subjectCode:row.subjectCode || (found.length===1?found[0].code:'')};}):rawTimetable;
+ const rawTimetable=useMemo(()=>mode==='demo'?demoDays.flatMap((day,index)=>demo.classes.map((c,i)=>({...c,id:day+c.id,day,date:undefined,status:undefined,subjectName:index%2 && i===0?'Software Engineering':c.subjectName}))):live.timetable || [],[mode,demo.classes,live.timetable]);
+ const canonicalTimetable=useMemo(()=>mode==='demo'?rawTimetable.map(row=>{const found=(demo.academic?.courses || []).filter(course=>course.name===row.subjectName);return {...row,source:'demo',subjectCode:row.subjectCode || (found.length===1?found[0].code:'')};}):rawTimetable,[mode,rawTimetable,demo.academic?.courses]);
  const sourceDepartment=mode==='demo'?data.profile.department:data.profile.officialProfile?.department || data.profile.department || data.profile.campusDepartment || '';
- const scopedRooms=(data.roomOverrides || []).map(row=>sameDepartment(row.department,sourceDepartment)?{...row,department:sourceDepartment}:row);
- const baseTimetable=applyRoomOverrides(canonicalTimetable,scopedRooms,sourceDepartment);
- const calendarPolicies=mode==='demo'?(demo.calendarPolicies || []).filter(p=>p.scope==='college' || p.scope==='department' && p.department===demo.profile.department || p.scope==='students' && p.studentIds?.includes(demo.profile.id)):live.calendarPolicies || [];
- const dayInfo=resolveAcademicDay({date:today,classes:baseTimetable,policies:calendarPolicies});
- const classes=sortClasses(dayInfo.classes.map(c=>{
+ const baseTimetable=useMemo(()=>{const rooms=(data.roomOverrides || []).map(row=>sameDepartment(row.department,sourceDepartment)?{...row,department:sourceDepartment}:row);return applyRoomOverrides(canonicalTimetable,rooms,sourceDepartment);},[canonicalTimetable,data.roomOverrides,sourceDepartment]);
+ const calendarPolicies=useMemo(()=>mode==='demo'?(demo.calendarPolicies || []).filter(p=>p.scope==='college' || p.scope==='department' && p.department===demo.profile.department || p.scope==='students' && p.studentIds?.includes(demo.profile.id)):live.calendarPolicies || [],[mode,demo.calendarPolicies,demo.profile.department,demo.profile.id,live.calendarPolicies]);
+ const dayInfo=useMemo(()=>resolveAcademicDay({date:today,classes:baseTimetable,policies:calendarPolicies}),[today,baseTimetable,calendarPolicies]);
+ const time=campusTime(clock);
+ const classes=useMemo(()=>sortClasses(dayInfo.classes.map(c=>{
   const record=recordForClass(c,data.records || [],dayInfo.classes,today),entry={...c,date:today,status:record?.status};
-  return {...entry,status:attendanceStatus(entry,today,campusTime(clock))};
- }));
+  return {...entry,status:attendanceStatus(entry,today,time)};
+ })),[dayInfo,data.records,today,time]);
+ // Progress remains visible without changing the persisted academic snapshot.
+ const visibleAcademic=useMemo(()=>mode==='connected' && live.syncStatus?{...live.academic,syncStatus:live.syncStatus}:data.academic,[mode,live.academic,live.syncStatus,data.academic]);
+ const visibleData=useMemo(()=>({...data,academic:visibleAcademic,timetable:baseTimetable,calendarPolicies,dayInfo,classes}),[data,visibleAcademic,baseTimetable,calendarPolicies,dayInfo,classes]);
 
  async function mutate(path,body,method='POST',success='Updated') {const value=await request(path,{method,body});await refresh();const feedback=syncMutationFeedback(value,success);notify(feedback.text,feedback.type);return value;}
  async function register(event,details={}) {
@@ -280,7 +277,7 @@ export function CampusProvider({children}) {
   if(mode==='connected')return mutate(`/placements/${job.id}/${action}`,body,'PUT','Opportunity updated');
   updateDemo(d=>{const p=d.placements.find(p=>p.id===job.id);if(action==='save')p.saved=body.saved;else p.application=body.status;return d;});notify(action==='application'?'Demo application tracking updated':'Saved opportunities updated');
  }
- const value={clock,time:campusTime(clock),mode,sessionState,sessionError,welcomeStage,finishWelcome,offlineSnapshot,isCurrentAccount,data:{...data,timetable:baseTimetable,calendarPolicies,dayInfo,classes},today,loading,error,message,notify,refresh,signIn,resume,signOut,switchDemo,updateDemo,register,cancel,postAction,compose,editPost,deletePost,saveEvent,follow,placementAction,mutate,resetDemo:()=>{demoRegistrations.current.invalidate();demoRef.current=createDemo();setDemo(demoRef.current);notify('Demo data reset');}};
+ const value={clock,time,mode,sessionState,sessionError,welcomeStage,finishWelcome,offlineSnapshot,isCurrentAccount,data:visibleData,today,loading,error,message,notify,refresh,signIn,resume,signOut,switchDemo,updateDemo,register,cancel,postAction,compose,editPost,deletePost,saveEvent,follow,placementAction,mutate,resetDemo:()=>{demoRegistrations.current.invalidate();demoRef.current=createDemo();setDemo(demoRef.current);notify('Demo data reset');}};
  return <CampusContext.Provider value={value}>{children}</CampusContext.Provider>;
 }
 export function useCampus() {return useContext(CampusContext);}
