@@ -39,5 +39,6 @@ jobs:
         working-directory: services/campus
       - run: python -m unittest discover -s tests
         working-directory: services/academic
+      - run: npm --prefix android ci
       - run: node --test android/tests/*.test.mjs
       - run: npm run build
