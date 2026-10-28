@@ -6,11 +6,11 @@ export function academicIssueSummary(errors={}){
  const keys=Object.keys(errors).filter(key=>errors[key]);
  if(!keys.length)return '';
  const labels=[...new Set(keys.map(key=>sectionLabels[key] || 'academic records'))];
- return `Could not update ${labels.join(', ')}. Check AMS & sync for details.`;
+ return `Could not update ${labels.join(', ')}. Check University records in settings for details.`;
 }
 export function syncMutationFeedback(value,success='Updated'){
  if(value?.queued || value?.syncPending)return {text:'Sync started. You can keep using your workspace.',type:'success'};
- if(value?.partial)return {text:'Some AMS sections are unavailable. View AMS & sync for their status.',type:'error'};
+ if(value?.partial)return {text:'Some university records are unavailable. View University records in settings for their status.',type:'error'};
  return {text:success,type:'success'};
 }
 export function welcomeSyncProgress(value){

@@ -2,9 +2,9 @@
 
 # veltech-ams-mini
 
-Combined student, faculty and administrator workspace · **2.3.1**.
+Combined student, faculty and administrator workspace · **2.3.3**.
 
-Start with [the latest mobile release setup and domain APK guide](docs/V2.3-UPGRADE.md).
+Start with [the latest mobile release setup and domain APK guide](docs/V2.3.3-UPGRADE.md).
 
 Start with [the Windows Docker setup and upgrade guide](docs/V2-UPGRADE.md). New installations use PostgreSQL through FerretDB. Existing configuration is preserved until you complete a verified migration.
 

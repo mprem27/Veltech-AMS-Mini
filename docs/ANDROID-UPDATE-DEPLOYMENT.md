@@ -3,7 +3,7 @@
 The Android application ID stays `in.velstudents.veltechams`. Keep the existing
 private signing key outside source/export archives; never regenerate it for an
 update. Android requires the same signing certificate and a higher versionCode.
-The supplied Actions artifact URL returned 404 during verification: its package,
+Read V2.3.3-UPGRADE.md before rollout: the public server currently lists a different certificate from the APK prepared in this workspace. The supplied Actions artifact URL returned 404 during verification: its package,
 version and signing certificate could not be established. Do not claim this
 release can replace that unknown APK without checking it independently.
 
@@ -44,8 +44,10 @@ release can replace that unknown APK without checking it independently.
    generated `assetlinks.json` at `/.well-known/assetlinks.json` for the real
    origin using the existing signing certificate. Never publish private keys.
 
-Settings always checks the latest server metadata and validates downloaded bytes
-before opening the browser download. Android alone confirms installation and may
+Settings checks and validates the latest server metadata, then opens its exact
+same-origin, checksum-pinned APK attachment in the browser download manager.
+The server checks the local APK hash before serving it; the browser does not
+repeat that check in JavaScript before saving. Android alone confirms installation and may
 show installer or Play Protect prompts. An unknown installed version is labelled
 unknown; URL parameters alone cannot establish installation. A verified Android
 launch enables a global release check per authenticated owner, while
@@ -57,6 +59,10 @@ The stable public install address is
 It serves the local verified APK directly. No GitHub download or external
 redirect is used for the APK. See [V2.3-UPGRADE.md](V2.3-UPGRADE.md) for the included
 public release folder and exact Docker copy commands.
+
+Share `https://app.veltech-mini-ams.me/#/install` for the public APK page and guide.
+See [ANDROID-INSTALL-SHARE.md](ANDROID-INSTALL-SHARE.md) for the APK/browser-app
+distinction, device prompt limits, sharing fallback, and delivery checks.
 
 Web updates support Later for 24 hours per owner across pending web updates. Accepting the
 update checks the service worker registration, waits for installation when needed,

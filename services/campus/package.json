@@ -1,6 +1,6 @@
 {
   "name": "veltech-ams-mini-api",
-  "version": "2.3.1",
+  "version": "2.3.3",
   "main": "server.js",
   "type": "module",
   "scripts": {

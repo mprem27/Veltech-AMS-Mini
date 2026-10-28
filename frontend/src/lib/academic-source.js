@@ -1,4 +1,4 @@
-const sourceNames={ams:'AMS','student-import':'Your import','faculty-published':'Published by faculty','sample-preview':'Sample preview',demo:'Sample preview',mixed:'Multiple sources'};
+const sourceNames={ams:'University records (AMS)','student-import':'Your imported copy','faculty-published':'Staff update · published in app','sample-preview':'Sample preview',demo:'Sample preview',mixed:'Multiple sources'};
 export function academicSourceName(value){return sourceNames[value] || (value && value!=='unavailable'?String(value):'Source unavailable');}
 export function safeAcademicUrl(value){
  if(typeof value!=='string' || !value)return '';

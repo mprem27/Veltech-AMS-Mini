@@ -1,6 +1,6 @@
 # Android release: Windows, Linux and CI
 
-The approved origin is **https://app.veltech-mini-ams.me/**. The release configuration is `android/config.release.json`: package **in.velstudents.veltechams**, version **2.3.1**, Android versionCode **20301**. This release keeps the previous signing identity and increments the Android build for normal update detection. Preserve that identity for every update.
+The approved origin is **https://app.veltech-mini-ams.me/**. The release configuration is `android/config.release.json`: package **in.velstudents.veltechams**, version **2.3.3**, Android versionCode **20303**. This release keeps the previous signing identity and increments the Android build for normal update detection. Preserve that identity for every update.
 
 Minimum Android version is 7.0/API 24: the pinned Browser Helper 2.7.4 requires API 24. This is a Google Bubblewrap Trusted Web Activity (TWA), using the deployed HTTPS app in a supported browser, normally Chrome. It does not bundle the website or store student credentials in native code. Website changes require deploying the web release. The launcher icon can be generated from the new local `frontend/public/icons/app-512.png` before that web release is deployed. Browser camera and notification permissions still require real phone testing.
 
@@ -77,14 +77,14 @@ node scripts/android-assetlinks.mjs --config android/config.release.json --finge
 
 This writes `android/out/assetlinks.json` and an optional exact-route Nginx template. Deploy only the JSON, at **https://app.veltech-mini-ams.me/.well-known/assetlinks.json**, HTTP 200, `Content-Type: application/json`, no redirects, authentication or challenge. Copy it to `frontend/public/.well-known/assetlinks.json` before rebuilding the site; the campus server already has an exact public route. Alternatively use the supplied `android/compose.assetlinks.yaml` proxy overlay with its generated files. Do not replace or publish TLS private keys or Android keystores. The fingerprint is public metadata.
 
-An APK built before the web upgrade still opens the current website at the approved origin. Deploying the 2.2 website and this statement is necessary to receive the 2.2 web UI and complete domain verification. Website upgrade and APK availability are separate deployment actions; no production upload is performed by these build scripts.
+An APK built before the web upgrade still opens the current website at the approved origin. Deploying the updated website and this statement is necessary to receive the current web UI and complete domain verification. Website upgrade and APK availability are separate deployment actions; no production upload is performed by these build scripts.
 
 ## Publish the APK to the existing app API
 
 On a machine with the SDK, independently verify and prepare a **local** release directory:
 
 ```bash
-node scripts/publish-android-release.mjs --apk=android/out/veltech-ams-mini-release.apk --receipt=android/out/signing-receipt.json --out=app-releases --notes="Mobile campus 2.3.1"
+node scripts/publish-android-release.mjs --apk=android/out/veltech-ams-mini-release.apk --receipt=android/out/signing-receipt.json --out=app-releases --notes="Mobile campus 2.3.3"
 ```
 
 This rechecks the actual APK with Android's signature/identity/alignment tools rather than trusting receipt text, copies the checksum-named APK and atomically replaces `release.json`. Copy only this public release directory into persistent server media storage using your normal private deployment method. Set `CAMPUS_APK_DIRECTORY` to its **container-visible** path (for the existing media volume, `/app/media/app-releases`) and `CAMPUS_ANDROID_PACKAGE_ID=in.velstudents.veltechams`. Every campus replica must read the same release directory. Preserve old APKs until rollout is checked; clients with a changed checksum get a retry rather than the wrong binary. Source and Android keys remain separate.

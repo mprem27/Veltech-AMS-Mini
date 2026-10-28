@@ -1,4 +1,6 @@
 export const ANDROID_PACKAGE_ID='in.velstudents.veltechams';
+export const ANDROID_INSTALL_URL='https://app.veltech-mini-ams.me/#/install';
+export const ANDROID_APK_URL='https://app.veltech-mini-ams.me/api/campus/app-release/latest.apk';
 export function androidInstallation({referrer='',search='',packageId=ANDROID_PACKAGE_ID}={}){
  let origin;try{origin=new URL(referrer);}catch{}
  const params=new URLSearchParams(search),claimed=params.get('androidPackage'),code=Number(params.get('androidVersionCode'));
