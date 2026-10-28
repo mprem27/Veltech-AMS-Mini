@@ -7,6 +7,7 @@ import {AcademicLink} from '../models.js';
 import {publicUser,campusRole} from '../policy.js';
 import {encryptToken,decryptToken,newToken,fail} from '../security.js';
 import {issueSession} from '../services/sessions.js';
+import {verifiedPortalStudent,canUsePortalPassword} from '../services/portal-password.js';
 const cookieName='campus_portal_browser';
 const cookiePath='/api/campus/portal';
 function browserOwner(req,config){
@@ -59,7 +60,17 @@ export function registerPortalLogin(router,config){
    try{await config.academic.request(result.token,'/campus/ams/logout','POST',{});}catch{}
    fail(403,'Sign in with the AMS account already linked to this workspace. Sign out before switching accounts.');
   }
+  if(typeof result.portalPrincipal!=='string' || result.portalPrincipal.trim().toLowerCase()!==username.trim().toLowerCase()){
+   try{if(result.token)await config.academic.request(result.token,'/campus/ams/logout','POST',{});}catch{}
+   fail(502,'AMS returned a different student identity. No workspace was linked.');
+  }
   const user=await resolveCampusPortal(result);
+  // Only an exact, upstream-verified portal-only student binding may acquire
+  // an application verifier. bcrypt must never silently truncate credentials.
+  if(verifiedPortalStudent(user)){
+   const supported=Buffer.byteLength(password,'utf8')<=72;
+   user.password=await bcrypt.hash(supported?password:newToken(),12);user.portalPasswordSetAt=supported?new Date():undefined;await user.save();
+  }
   await AcademicLink.findOneAndUpdate({user:user._id},{$set:{academicId:result.user.id,email:user.email,sealedToken:encryptToken(result.token,config.linkKey),managed:false,linkedAt:new Date()}},{upsert:true});
   const {csrfToken}=await issueSession(user,res,config);
   res.clearCookie(cookieName,{httpOnly:true,sameSite:'strict',secure:config.cookieSecure,path:cookiePath});
@@ -70,14 +81,18 @@ export function registerPortalLogin(router,config){
   const {identity,password}=req.body || {};
   if(typeof identity!=='string' || !identity.trim() || identity.length>200 || typeof password!=='string' || !password || password.length>200)fail(400,'Enter your username or email and password.');
   const clean=identity.trim().toLowerCase();
-  const user=await User.findOne({$or:[{email:clean},{username:clean},{recoveryEmail:clean,recoveryEmailVerifiedAt:{$type:'date'}}]});
+  const mailbox=/^(vtu[0-9]{3,12})(?:@veltech\.edu\.in)?$/.exec(clean);
+  const user=await User.findOne({$or:[{email:clean},{username:clean},{recoveryEmail:clean,recoveryEmailVerifiedAt:{$type:'date'}},...(mailbox?[{portalPrincipal:mailbox[1]}]:[])]});
   if(user?.isActive===false)fail(401,'Incorrect username or password.');
+  if(req.body.challengeId===undefined && canUsePortalPassword(user) && mailbox?.[1]===user.portalPrincipal && Buffer.byteLength(password,'utf8')<=72 && await bcrypt.compare(password,user.password)){
+   if(req.user?.portalPrincipal && req.user.portalPrincipal!==user.portalPrincipal)fail(403,'Sign in with the AMS account already linked to this workspace. Sign out before switching accounts.');
+   const {csrfToken}=await issueSession(user,res,config);return res.json({user:publicUser(user),csrfToken,source:'workspace-password'});
+  }
   if(user && !user.portalOnly && Buffer.byteLength(password,'utf8')<=72 && await bcrypt.compare(password,user.password)){
    const {csrfToken}=await issueSession(user,res,config);return res.json({user:publicUser(user),csrfToken});
   }
   // A known staff member's password must never be sent to AMS.
   if(user && (user.role!=='student' || campusRole(user)==='admin'))fail(401,'Incorrect username or password.');
-  const mailbox=/^(vtu[0-9]{3,12})(?:@veltech\.edu\.in)?$/.exec(clean);
   if(!mailbox)fail(401,'Incorrect username or password.');
   req.body={username:mailbox[1],password,...(req.body.challengeId?{challengeId:req.body.challengeId,answer:req.body.answer}:{})};
   await portalSignIn(req,res);

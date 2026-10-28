@@ -13,11 +13,11 @@ import {AcademicLink} from '../models.js';
 import {encryptToken} from '../security.js';
 import {verifiedStudentIdentity} from '../services/student-identity.js';
 import {ExamSeatingRelease} from '../models/exam-seating.js';
-let server,base,password,owner,student,other,unverified,exam,directory,parserCalls;let snapshotForAudience={};const origin='http://localhost:5173';
+let server,base,password,owner,student,other,unverified,exam,directory,parserCalls;let snapshotForAudience={};let importedCandidates=null;const origin='http://localhost:5173';
 const rows=[{vtuNumber:'VTU00000',hall:'Main Block',room:'A101',seat:'S12',reportingTime:'09:00',notes:'Carry college ID'},{vtuNumber:'VTU00001',hall:'Main Block',room:'A102',seat:'S15'}];
-before(async()=>{await mongoose.connect(`mongodb://127.0.0.1:27017/campus_test_exam_seating_${process.pid}`);await User.init();password=await bcrypt.hash('Fictional-password-42',4);directory=await fs.mkdtemp(path.join(os.tmpdir(),'.campus-seating-test-'));server=createCampusApp({origins:[origin],loginLimit:1000,mediaDirectory:directory,linkKey:'a'.repeat(64),academic:{internal:async(route,body)=>{parserCalls.push({route,body});return route.endsWith('/roster')?{students:rows.map(({vtuNumber})=>({vtuNumber})),warnings:[],format:'csv',requiresReview:true}:{rows,warnings:[],format:'csv',requiresReview:true};},request:async()=>snapshotForAudience}}).listen(0);await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}/api/campus`;});
+before(async()=>{await mongoose.connect(`mongodb://127.0.0.1:27017/campus_test_exam_seating_${process.pid}`);await User.init();password=await bcrypt.hash('Fictional-password-42',4);directory=await fs.mkdtemp(path.join(os.tmpdir(),'.campus-seating-test-'));server=createCampusApp({origins:[origin],loginLimit:1000,mediaDirectory:directory,linkKey:'a'.repeat(64),academic:{internal:async(route,body)=>{parserCalls.push({route,body});return route.endsWith('/roster')?{students:rows.map(({vtuNumber})=>({vtuNumber})),warnings:[],format:'csv',requiresReview:true}:{rows:importedCandidates || rows.map((row,index)=>({...row,courseCode:'CS101',sourceRow:index+2})),warnings:[],format:'csv',requiresReview:true};},request:async(token)=>typeof snapshotForAudience==='function'?snapshotForAudience(token):snapshotForAudience}}).listen(0);await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}/api/campus`;});
 after(async()=>{await new Promise(r=>server.close(r));await mongoose.connection.dropDatabase();await mongoose.disconnect();await fs.rm(directory,{recursive:true,force:true});});
-beforeEach(async()=>{parserCalls=[];for(const c of Object.values(mongoose.connection.collections))await c.deleteMany({});owner=await member('owner',{role:'admin'});student=await member('student',{portalPrincipal:'vtu00000',portalPrincipalVerifiedAt:new Date()});other=await member('other',{portalPrincipal:'vtu00002',portalPrincipalVerifiedAt:new Date()});unverified=await member('unverified',{studentId:'VTU00000',socialDepartment:'VTU00000'});exam=await FacultyExam.create({title:'Semester examination',courseCode:'CS101',courseName:'Programming',date:'2030-10-23',startTime:'10:00',endTime:'12:00',department:'CSE',publishedBy:owner._id,publishedByName:'Fictional Faculty',isPublished:true});});
+beforeEach(async()=>{parserCalls=[];importedCandidates=null;snapshotForAudience={};for(const c of Object.values(mongoose.connection.collections))await c.deleteMany({});owner=await member('owner',{role:'admin'});student=await member('student',{portalPrincipal:'vtu00000',portalPrincipalVerifiedAt:new Date()});other=await member('other',{portalPrincipal:'vtu00002',portalPrincipalVerifiedAt:new Date()});unverified=await member('unverified',{studentId:'VTU00000',socialDepartment:'VTU00000'});exam=await FacultyExam.create({title:'Semester examination',courseCode:'CS101',courseName:'Programming',date:'2030-10-23',startTime:'10:00',endTime:'12:00',department:'CSE',publishedBy:owner._id,publishedByName:'Fictional Faculty',isPublished:true});});
 const member=(name,fields={})=>User.create({username:name,email:name+'@example.test',name,password,...fields});
 async function call(url,method='GET',body,auth){const multipart=body instanceof FormData;const r=await fetch(base+url,{method,headers:{Origin:origin,...(body&&!multipart?{'Content-Type':'application/json'}:{}),...(auth?{Cookie:auth.cookie,'X-CSRF-Token':auth.data.csrfToken}:{})},body:body?multipart?body:JSON.stringify(body):undefined});return {status:r.status,data:r.headers.get('content-type')?.includes('json')?await r.json():await r.text(),headers:r.headers,cookie:r.headers.get('set-cookie')?.split(';')[0]};}
 const login=u=>call('/login','POST',{identity:u.email,password:'Fictional-password-42'});
@@ -30,9 +30,9 @@ test('import stays draft until reviewed and students see only their verified VTU
  const own=await call('/academics/exam-seating?vtuNumber=VTU00001','GET',null,await login(student));assert.equal(own.status,200);assert.equal(own.data.seating.length,1);assert.equal(own.data.seating[0].ownSeat.seat,'S12');assert.doesNotMatch(JSON.stringify(own.data),/VTU00001|A102|S15/);
  const guessed=await call('/academics/exam-seating','GET',null,await login(unverified));assert.equal(guessed.data.seating.length,0);assert.equal(guessed.data.identityAvailable,false);
 });
-test('whole attachment is downloadable only by the matching student or authorized staff',async()=>{
+test('original whole attachment remains private to authorized staff',async()=>{
  const result=await publish(await login(owner)),url=`/academics/exam-seating/${result.release.id}/file`;
- const file=await call(url,'GET',null,await login(student));assert.equal(file.status,200);assert.match(file.headers.get('content-disposition'),/^attachment/);assert.equal(file.headers.get('cache-control'),'private, no-store');
+ const file=await call(url,'GET',null,await login(student));assert.equal(file.status,404);const staff=await call(url,'GET',null,await login(owner));assert.equal(staff.status,200);assert.equal(staff.headers.get('cache-control'),'private, no-store');
  assert.equal((await call(url,'GET',null,await login(other))).status,404);
  assert.equal((await call(url,'GET',null,await login(unverified))).status,404);
 });
@@ -51,7 +51,7 @@ test('a staging workflow state cannot hide a previously reviewed published assig
  const result=await publish(await login(owner)),auth=await login(student);
  await mongoose.connection.db.collection('exam_seating_releases').updateOne({_id:new mongoose.Types.ObjectId(result.release.id)},{$set:{state:'publishing'}});
  assert.equal((await call('/academics/exam-seating','GET',null,auth)).data.seating.length,1);
- assert.equal((await call(`/academics/exam-seating/${result.release.id}/file`,'GET',null,auth)).status,200);
+ assert.equal((await call(`/academics/exam-seating/${result.release.id}/file`,'GET',null,auth)).status,404);
 });
 test('a mutable portal username and old sync marker cannot replace the verified seating identity',async()=>{
  await AcademicLink.create({user:unverified._id,sealedToken:encryptToken('fictional-owned-token','a'.repeat(64))});
@@ -110,4 +110,20 @@ test('superseded university schedule rows hide seats and block stale seating pub
  assert.equal((await call(`/academics/exam-seating/${published.release.id}/file`,'GET',null,auth)).status,404);
  assert.equal((await call(`/faculty-exams/${exam.id}/seating/${published.release.id}`,'PUT',{rows,revision:published.release.revision},admin)).status,409);
  assert.equal((await generate(admin)).status,409);
+});
+
+
+test('name imports use verified eligible official records and exclude homonyms',async()=>{
+ const principalSnapshot=principal=>({identity:{verifiedPrincipal:principal,verifiedAt:new Date().toISOString()},officialAcademic:{source:'ams',profile:{name:'Same Official Name',department:'CSE'},courses:[{courseCode:'CS101'}]}});
+ await AcademicLink.create({user:student._id,sealedToken:encryptToken('student-owned-token','a'.repeat(64))});
+ await AcademicLink.create({user:other._id,sealedToken:encryptToken('other-owned-token','a'.repeat(64))});
+ importedCandidates=[{courseCode:'CS101',name:'Same Official Name',vtuNumber:'',room:'A1',seat:'S1',sourceRow:7}];
+ snapshotForAudience=token=>principalSnapshot(token==='student-owned-token'?'VTU00000':'VTU00002');
+ const auth=await login(owner),ambiguous=await upload(auth);
+ assert.equal(ambiguous.status,201);assert.equal(ambiguous.data.rows.length,0);assert.equal(ambiguous.data.release.issues[0].sourceRow,7);
+ snapshotForAudience=token=>token==='student-owned-token'?principalSnapshot('VTU00000'):{};
+ const incomplete=await upload(auth);assert.equal(incomplete.status,201);assert.equal(incomplete.data.rows.length,0);
+ await User.updateOne({_id:other._id},{$set:{isActive:false}});
+ const unique=await upload(auth);assert.equal(unique.status,201);assert.equal(unique.data.rows[0].vtuNumber,'VTU00000');assert.equal(unique.data.release.review[0].method,'Unique eligible AMS name');
+ assert.equal(parserCalls.at(-1).body.courseCode,'CS101');
 });

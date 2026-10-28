@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {useAppPreferences} from '../context/AppPreferences';
-const key='veltech:launch:v22-logo-refresh';
+const key='veltech:launch:v23-hybrid-3d';
 function alreadyOpened(){try{return sessionStorage.getItem(key)==='seen';}catch{return false;}}
 export default function AppLaunch({children}){
  const {preferences}=useAppPreferences(),[pending,setPending]=useState(()=>!alreadyOpened());

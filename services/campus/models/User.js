@@ -161,6 +161,8 @@ const userSchema = new mongoose.Schema(
     portalPrincipal: {type:String,unique:true,sparse:true},
     portalAcademicId: {type:String,unique:true,sparse:true},
     portalPrincipalVerifiedAt: Date,
+    // Set only after a verified AMS login or verified application recovery.
+    portalPasswordSetAt: Date,
     portalOnly: {type:Boolean,default:false},
     // Account recovery is independently verified; AMS/source email remains immutable.
     recoveryEmail: {type:String,default:'',trim:true,lowercase:true},

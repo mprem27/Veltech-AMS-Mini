@@ -3,11 +3,14 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';import bcrypt from 'bcrypt';
 import {createCampusApp} from '../server.js';
 import User from '../../models/User.js';import {Session,AcademicLink,Audit} from '../models.js';
-const origin='http://localhost:5173',key='d'.repeat(64);let server,base,owner,limited,upstream=[],verification=false;
-const academic={request:async(token,path)=>{upstream.push(path);return [];},internal:async(path,body)=>{upstream.push({path,body});if(verification && !body.challengeId && !path.endsWith('admin-session'))return {verificationRequired:true,challenge:{challengeId:'e'.repeat(32),requiresCaptcha:true,display:'User-entered test verification'}};return path.endsWith('admin-session')?{token:'fictional-admin-token',user:{role:'admin'}}:{token:'fictional-student-token',portalPrincipal:'vtu00000',user:{id:'dddddddddddddddddddddddd',name:'Fictional Student',email:'vtu00000@portal.invalid'}};}};
+const origin='http://localhost:5173',key='d'.repeat(64);let server,base,owner,limited,upstream=[],verification=false,returnedPrincipal='vtu00000';
+// This isolated test worker performs many full login flows in one minute.
+// Separate traffic-control tests cover the unchanged production allowances.
+process.env.CAMPUS_API_RATE_LIMIT='10000';process.env.CAMPUS_PORTAL_RATE_LIMIT='1000';
+const academic={request:async(token,path)=>{upstream.push(path);return [];},internal:async(path,body)=>{upstream.push({path,body});if(verification && !body.challengeId && !path.endsWith('admin-session'))return {verificationRequired:true,challenge:{challengeId:'e'.repeat(32),requiresCaptcha:true,display:'User-entered test verification'}};return path.endsWith('admin-session')?{token:'fictional-admin-token',user:{role:'admin'}}:{token:'fictional-student-token',portalPrincipal:returnedPrincipal,user:{id:'dddddddddddddddddddddddd',name:'Fictional Student',email:'vtu00000@portal.invalid'}};}};
 before(async()=>{await mongoose.connect(`mongodb://127.0.0.1:27017/campus_test_unified_${process.pid}`);await Promise.all([User.init(),Session.init(),AcademicLink.init()]);server=createCampusApp({origins:[origin],linkKey:key,academic,loginLimit:1000}).listen(0);await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}/api/campus`;});
 after(async()=>{await new Promise(r=>server.close(r));await mongoose.connection.dropDatabase();await mongoose.disconnect();});
-beforeEach(async()=>{await Promise.all([User.deleteMany({}),Session.deleteMany({}),AcademicLink.deleteMany({}),Audit.deleteMany({})]);upstream=[];verification=false;const password=await bcrypt.hash('Fictional-password-42',4);owner=await User.create({name:'Owner',username:'owner',email:'owner@example.test',password,role:'admin'});limited=await User.create({name:'Limited',username:'limited',email:'limited@example.test',password,role:'admin',adminPermissions:['events','support'],adminCreatedBy:owner.id});});
+beforeEach(async()=>{await Promise.all([User.deleteMany({}),Session.deleteMany({}),AcademicLink.deleteMany({}),Audit.deleteMany({})]);upstream=[];verification=false;returnedPrincipal='vtu00000';const password=await bcrypt.hash('Fictional-password-42',4);owner=await User.create({name:'Owner',username:'owner',email:'owner@example.test',password,role:'admin'});limited=await User.create({name:'Limited',username:'limited',email:'limited@example.test',password,role:'admin',adminPermissions:['events','support'],adminCreatedBy:owner.id});});
 async function call(path,method='GET',body,auth){const r=await fetch(base+path,{method,headers:{Origin:origin,...(body?{'Content-Type':'application/json'}:{}),...(auth?{Cookie:auth.cookie,'X-CSRF-Token':auth.body.csrfToken}:{})},body:body?JSON.stringify(body):undefined});return {status:r.status,body:await r.json(),cookie:r.headers.getSetCookie().map(v=>v.split(';')[0]).join('; ')};}
 const login=identity=>call('/portal/sign-in','POST',{identity,password:'Fictional-password-42'});
 test('one sign-in resolves provisioned admin and faculty roles without sending staff passwords to AMS',async()=>{
@@ -74,4 +77,44 @@ test('published college forms do not expose response management to an unrelated 
 test('owners can revoke limited accounts but protected owner access cannot be deleted',async()=>{
  const root=await login(owner.email),signed=await login(limited.email);assert.equal((await call('/management/users/'+limited.id,'DELETE',{},root)).status,200);assert.equal((await call('/session','GET',undefined,signed)).status,401);assert.equal((await login(limited.email)).status,401);
  assert.equal((await call('/management/users/'+owner.id,'DELETE',{},root)).status,409);
+});
+
+test('verified AMS login enables returning workspace password without upstream calls or timestamp changes',async()=>{
+ const signed=await login('vtu00000');assert.equal(signed.status,200);
+ const user=await User.findOne({portalPrincipal:'vtu00000'});assert.equal(await bcrypt.compare('Fictional-password-42',user.password),true);assert.ok(user.portalPasswordSetAt);
+ const link=await AcademicLink.findOne({user:user.id});const verified=user.portalPrincipalVerifiedAt.getTime();
+ upstream=[];verification=true;
+ for(const identity of ['VTU00000','vtu00000@veltech.edu.in']){const again=await login(identity);assert.equal(again.status,200);assert.equal(again.body.source,'workspace-password');assert.equal(again.body.user.password,undefined);}
+ assert.equal(upstream.length,0);assert.equal((await User.findById(user.id)).portalPrincipalVerifiedAt.getTime(),verified);assert.equal((await AcademicLink.findOne({user:user.id})).linkedAt.getTime(),link.linkedAt.getTime());
+ const wrong=await call('/portal/sign-in','POST',{identity:'vtu00000',password:'Wrong-password-42'});assert.equal(wrong.body.verificationRequired,true);assert.equal(wrong.body.user,undefined);
+});
+test('legacy, unverified and overlong credentials never establish a local portal verifier',async()=>{
+ const long='é'.repeat(40);const first=await call('/portal/sign-in','POST',{identity:'vtu00000',password:long});assert.equal(first.status,200);let user=await User.findOne({portalPrincipal:'vtu00000'});assert.equal(user.portalPasswordSetAt,undefined);
+ verification=true;upstream=[];assert.equal((await call('/portal/sign-in','POST',{identity:'vtu00000',password:long})).body.verificationRequired,true);assert.equal(upstream.length,1);
+ await User.updateOne({_id:user.id},{$set:{password:await bcrypt.hash('Fictional-password-42',4)},$unset:{portalPrincipalVerifiedAt:1}});upstream=[];assert.equal((await login('vtu00000')).body.verificationRequired,true);assert.equal(upstream.length,1);
+});
+test('a different upstream principal cannot receive the submitted password or a new campus binding',async()=>{
+ returnedPrincipal='vtu00001';const result=await login('vtu00000');assert.equal(result.status,502);assert.equal(await User.countDocuments({portalPrincipal:{$exists:true}}),0);assert.equal(await Session.countDocuments(),0);assert.equal(await AcademicLink.countDocuments(),0);
+});
+test('explicit upstream verification remains browser-bound even after a workspace password exists',async()=>{
+ await login('vtu00000');verification=true;
+ const first=await call('/portal/sign-in','POST',{identity:'vtu00000',password:'Changed-AMS-password-42'});
+ const body={identity:'vtu00000',password:'Fictional-password-42',challengeId:first.body.challenge.challengeId,answer:'human-entered-test-code'};
+ assert.equal((await call('/portal/sign-in','POST',body)).status,409);
+ upstream=[];const verified=await call('/portal/sign-in','POST',body,first);assert.equal(verified.status,200);assert.equal(verified.body.source,'ams-manual-login');assert.equal(upstream[0].body.challengeId,body.challengeId);
+});
+test('logout revokes the app session while a verified returning login needs no university request',async()=>{
+ const signed=await login('vtu00000');assert.equal((await call('/logout','POST',{},signed)).status,200);assert.equal((await call('/session','GET',undefined,signed)).status,401);
+ upstream=[];verification=true;const again=await login('vtu00000');assert.equal(again.body.source,'workspace-password');assert.equal(upstream.length,0);assert.equal((await call('/session','GET',undefined,again)).status,200);
+});
+test('alternate password endpoints do not bypass a portal account binding or verifier guard',async()=>{
+ await login('vtu00000');const user=await User.findOne({portalPrincipal:'vtu00000'});
+ await User.updateOne({_id:user.id},{$unset:{portalPasswordSetAt:1}});assert.equal((await call('/login','POST',{identity:user.email,password:'Fictional-password-42'})).status,401);
+ await User.updateOne({_id:user.id},{$set:{portalPasswordSetAt:new Date(),portalAcademicId:'invalid-binding'}});assert.equal((await call('/login','POST',{identity:user.email,password:'Fictional-password-42'})).status,401);
+ await User.updateOne({_id:user.id},{$set:{portalAcademicId:'dddddddddddddddddddddddd',isActive:false}});upstream=[];assert.equal((await login('vtu00000')).status,401);assert.equal(upstream.length,0);
+});
+test('a new long upstream password invalidates the previous short application verifier',async()=>{
+ await login('vtu00000');const old=await User.findOne({portalPrincipal:'vtu00000'});
+ const result=await call('/portal/login','POST',{username:'vtu00000',password:'é'.repeat(40)});assert.equal(result.status,200);
+ const updated=await User.findById(old.id);assert.equal(updated.portalPasswordSetAt,undefined);assert.equal(await bcrypt.compare('Fictional-password-42',updated.password),false);
 });

@@ -4,6 +4,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
 import {registerIdentity} from '../routes/identity.js';
+import {registerPortalLogin} from '../routes/portal-login.js';
 import {IdentityChallenge,IdentityProof} from '../models/identity.js';
 import {Session} from '../models.js';
 import User from '../../models/User.js';
@@ -13,7 +14,7 @@ before(async()=>{
  await mongoose.connect(`mongodb://127.0.0.1:27017/campus_test_identity_${process.pid}`);
  await Promise.all([User.init(),IdentityChallenge.init(),IdentityProof.init(),Session.init()]);
  mail=[];config={cookieSecure:false,selfRegistration:true,auth:(req,res,next)=>next(),identitySecret:'a'.repeat(64),mail:{configured:true,async send(message){mail.push(message);}},identityRateLimit:1000};
- const app=express();app.use(express.json());const router=express.Router();registerIdentity(router,config);app.use('/api/campus',router);app.use((error,req,res,next)=>res.status(error.status || (error.code===11000?409:500)).json({message:error.message}));
+ const app=express();app.use(express.json());const router=express.Router();registerIdentity(router,config);registerPortalLogin(router,{...config,academic:{internal(){throw new Error('Recovery must not call AMS.');}}});app.use('/api/campus',router);app.use((error,req,res,next)=>res.status(error.status || (error.code===11000?409:500)).json({message:error.message}));
  server=app.listen(0);await new Promise(resolve=>server.once('listening',resolve));base=`http://127.0.0.1:${server.address().port}/api/campus/identity`;
 });
 after(async()=>{await new Promise(resolve=>server.close(resolve));await mongoose.connection.dropDatabase();await mongoose.disconnect();});
@@ -73,4 +74,15 @@ test('a newly verified reset invalidates an older browser proof',async()=>{
  const second=await call('/reset/request',{email:payload.email}),proof2=await call('/reset/verify',{challengeId:second.body.challengeId,code:code()},second.cookie);
  assert.equal((await call('/reset/complete',{password:'New-long-password'},first.cookie+'; '+proof1.cookie)).status,400);
  assert.equal((await call('/reset/complete',{password:'New-long-password'},second.cookie+'; '+proof2.cookie)).status,200);
+});
+test('verified email recovery enables a portal workspace password without changing its university binding',async()=>{
+ const verifiedAt=new Date('2026-01-01T00:00:00Z');
+ const user=await User.create({...payload,password:await bcrypt.hash('unknown-random-password',4),portalOnly:true,portalPrincipal:'vtu00000',portalAcademicId:'dddddddddddddddddddddddd',portalPrincipalVerifiedAt:verifiedAt});
+ await Session.create({user:user.id,tokenHash:'portal-old-token',csrfToken:'csrf',expiresAt:new Date(Date.now()+60000)});
+ const requested=await call('/reset/request',{email:payload.recoveryEmail});
+ const proof=await call('/reset/verify',{challengeId:requested.body.challengeId,code:code()},requested.cookie);
+ const changed=await call('/reset/complete',{password:'Recovered-workspace-42'},requested.cookie+'; '+proof.cookie);assert.equal(changed.status,200);assert.match(changed.body.message,/AMS password is unchanged/);
+ const updated=await User.findById(user.id);assert.ok(updated.portalPasswordSetAt);assert.equal(updated.portalPrincipalVerifiedAt.getTime(),verifiedAt.getTime());assert.equal(updated.portalAcademicId,user.portalAcademicId);assert.equal(await Session.countDocuments(),0);
+ const response=await fetch(base.replace(/\/identity$/,'')+'/portal/sign-in',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({identity:'vtu00000',password:'Recovered-workspace-42'})});
+ assert.equal(response.status,200);const signed=await response.json();assert.equal(signed.source,'workspace-password');assert.equal(signed.user.password,undefined);
 });

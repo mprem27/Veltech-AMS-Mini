@@ -19,3 +19,18 @@ test('release endpoint refuses unsigned manifests and unrelated package identiti
   manifest.packageId='in.unrelated.application';await fs.writeFile(path.join(directory,'release.json'),JSON.stringify(manifest));assert.equal((await get()).available,false);
  }finally{await fs.rm(directory,{recursive:true,force:true});}
 });
+test('stable domain-only APK link serves the latest local verified release without an external redirect',async()=>{
+ const directory=await fs.mkdtemp(path.join(os.tmpdir(),'campus-release-domain-')),routes=new Map();
+ registerAppRelease({get:(name,handler)=>routes.set(name,handler)},{directory});
+ try{
+  const handler=routes.get('/app-release/latest.apk');assert.equal(typeof handler,'function');
+  const data=Buffer.alloc(1400,1),sha256=createHash('sha256').update(data).digest('hex');
+  const manifest={signatureVerified:true,alignmentVerified:true,versionName:'2.3.0',versionCode:20300,sha256,packageId:'in.velstudents.veltechams',certificateSha256:Array(32).fill('AB').join(':')};
+  await fs.writeFile(path.join(directory,sha256+'.apk'),data);await fs.writeFile(path.join(directory,'release.json'),JSON.stringify(manifest));
+  let attachment,headers;
+  await handler({query:{url:'https://untrusted.example/app.apk'}},{set(value){headers=value;return this;},type(){return this;},download(...args){attachment=args;}});
+  assert.equal(attachment[0],path.join(directory,sha256+'.apk'));
+  assert.equal(attachment[1],'veltech-ams-mini-2.3.0.apk');
+  assert.equal(headers['Cache-Control'],'no-store');assert.equal(headers['X-APK-SHA256'],sha256);
+ }finally{await fs.rm(directory,{recursive:true,force:true});}
+});

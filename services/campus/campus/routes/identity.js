@@ -8,6 +8,7 @@ import {Session} from '../models.js';
 import {IdentityChallenge,IdentityProof} from '../models/identity.js';
 import {hashToken,newToken,fail} from '../security.js';
 import {publicUser} from '../policy.js';
+import {verifiedPortalStudent} from '../services/portal-password.js';
 import {issueSession,clearSessionCookie} from '../services/sessions.js';
 import {createMailProvider,verificationEmail} from '../services/mail.js';
 const lifetime=5*60000;
@@ -102,7 +103,9 @@ export function registerIdentity(router,config) {
   const passwordHash=await bcrypt.hash(req.body.password,12);
   const proof=await IdentityProof.findOneAndUpdate({tokenHash:hashToken(token),browserHash,consumedAt:null,expiresAt:{$gt:new Date()}},{$set:{consumedAt:new Date()}},{returnDocument:'before'});
   if(!proof)fail(400,'Password reset verification expired or was already used.');
-  const changed=await User.updateOne({_id:proof.user},{$set:{password:passwordHash},$unset:{resetOTP:1,registerOTP:1,otpExpires:1}});
+  const recovering=await User.findById(proof.user);
+  const portalPasswordSetAt=verifiedPortalStudent(recovering)?new Date():undefined;
+  const changed=await User.updateOne({_id:proof.user},{$set:{password:passwordHash,...(portalPasswordSetAt?{portalPasswordSetAt}:{})},$unset:{resetOTP:1,registerOTP:1,otpExpires:1}});
   if(!changed.matchedCount)fail(400,'This account is no longer available.');
   await Session.deleteMany({user:proof.user});await IdentityProof.updateMany({user:proof.user,consumedAt:null},{$set:{consumedAt:new Date()}});
   res.clearCookie('campus_reset_proof',proofOptions);clearSessionCookie(res,config);

@@ -15,4 +15,7 @@ export function registerAppRelease(router,options={}){
  }
  router.get('/app-release',async(_req,res)=>{const value=await release();res.set('Cache-Control','no-store').json(value?.public || {available:false});});
  router.get('/app-release/apk',async(req,res)=>{const value=await release();if(!value)fail(404,'An Android release is not available yet.');if(req.query.sha!==value.public.sha256)fail(409,'The release changed. Check for updates again.');res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-APK-SHA256':value.public.sha256});res.type('application/vnd.android.package-archive');res.download(value.filename,`veltech-ams-mini-${value.public.versionName}.apk`,{dotfiles:'allow'});});
+ // Public human-readable install link. Always reads the local verified release;
+ // no remote URLs, GitHub redirects or caller-provided filenames are accepted.
+ router.get('/app-release/latest.apk',async(_req,res)=>{const value=await release();if(!value)fail(404,'An Android release is not available yet.');res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-APK-SHA256':value.public.sha256});res.type('application/vnd.android.package-archive');res.download(value.filename,`veltech-ams-mini-${value.public.versionName}.apk`,{dotfiles:'allow'});});
 }

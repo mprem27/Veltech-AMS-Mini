@@ -8,15 +8,16 @@ export function liveClassStatus({clock=new Date(),today,time,mode='connected',cl
  if(!date)return {today:'',time:localTime,current:null,next:null,unknown:[],day:{}};
  const source=timetable.length?timetable:classes.map(row=>row.date || row.day?row:{...row,day:calendarWeekday(date)});
  const day=resolveAcademicDay({date,classes:source,policies});
- // A current owner's resolved calendar may be newer than a retained timetable.
- const effectiveDay=dayInfo?.date===date && dayInfo.source==='administrator' && !day.policy?dayInfo:day;
+ // Resolve against the current source and policy list; a retained dayInfo can
+ // describe a removed holiday or an older special-class publication.
+ const effectiveDay=day;
  const rows=effectiveDay.kind==='holiday'?[]:effectiveDay.classes || [];
  const status=scheduleAt(rows,date,localTime);
  let next=status.next;
- if(!next && timetable.length){
+ if(!next && (source.length || policies.length)){
   for(let offset=1;offset<=7;offset++){
    const nextDate=new Date(Date.parse(`${date}T12:00:00Z`)+offset*86400000).toISOString().slice(0,10);
-   const nextDay=resolveAcademicDay({date:nextDate,classes:timetable,policies});
+   const nextDay=resolveAcademicDay({date:nextDate,classes:source,policies});
    const upcoming=scheduleAt(nextDay.classes,nextDate,'00:00');
    next=upcoming.current || upcoming.next;if(next)break;
   }

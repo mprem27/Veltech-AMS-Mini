@@ -69,3 +69,21 @@ class SeatingRosterParserTests(unittest.TestCase):
             with self.assertRaises(ValueError):parse(filename,data)
         data='VTU Number\n'+'\n'.join(f'VTU{i:05}' for i in range(5001))
         with self.assertRaises(ValueError):parse('roster.csv',data.encode())
+
+class CourseSeatingTests(unittest.TestCase):
+    def test_course_import_preserves_source_rows_and_names_and_filters_exactly(self):
+        from app.services.exam_seating import parse_seating_file
+        result=parse_seating_file('seats.csv',b'Course Code,VTU Number,Name,Room,Seat\nCS-101,vtu00001,One,A1,S1\nCS1010,VTU00002,Two,A2,S2\nCS101,,Unique Name,A3,S3',course_code='cs101')
+        self.assertEqual([r['sourceRow'] for r in result['rows']],[2,4])
+        self.assertEqual(result['rows'][1]['name'],'Unique Name')
+        self.assertEqual(result['rows'][0]['vtuNumber'],'VTU00001')
+    def test_missing_subject_and_invalid_identity_are_reported_with_source_row(self):
+        from app.services.exam_seating import parse_seating_file
+        result=parse_seating_file('seats.csv',b'Course Code,VTU Number,Room,Seat\n,VTU00001,A1,S1\nCS101,bad,A2,S2',course_code='CS101')
+        self.assertEqual(result['rows'],[])
+        self.assertEqual([i['sourceRow'] for i in result['issues']],[2,3])
+
+    def test_legacy_xls_has_actionable_conversion_error(self):
+        from app.services.exam_seating import parse_seating_file
+        with self.assertRaisesRegex(ValueError,'XLSX or CSV'):
+            parse_seating_file('seats.xls',b'legacy workbook',course_code='CS101')

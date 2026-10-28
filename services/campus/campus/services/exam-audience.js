@@ -20,7 +20,7 @@ export async function studentExamAudience(user,config){
    if(!principal || user.portalPrincipalVerifiedAt && principal!==String(user.portalPrincipal || '').toUpperCase())return empty;
    const official=snapshot.officialAcademic?.source==='ams'?snapshot.officialAcademic:null,profile=official?.profile || {},courses=Array.isArray(official?.courses)?official.courses:[];
    const codes=[...new Set(courses.filter(row=>!/(?:withdraw|cancel|dropped|not registered|rejected)/i.test(row.status || '')).map(row=>courseKey(row.courseCode || row.code || row.subjectCode)).filter(Boolean))];
-   return {verified:true,vtuNumber:principal,department:profile.branch || profile.department || '',semester:profile.semester || '',section:profile.section || '',batch:profile.batch || profile.admissionBatch || '',regulation:profile.regulation || '',courseCodes:codes,reason:codes.length?'':'Registered courses are not available. Sync your academic records to match examinations.'};
+   return {verified:true,vtuNumber:principal,officialName:typeof profile.name==='string'?profile.name:'',department:profile.branch || profile.department || '',semester:profile.semester || '',section:profile.section || '',batch:profile.batch || profile.admissionBatch || '',regulation:profile.regulation || '',courseCodes:codes,reason:codes.length?'':'Registered courses are not available. Sync your academic records to match examinations.'};
   }catch{return empty;}
  })();pending.set(id,task);try{return await task;}finally{if(pending.get(id)===task)pending.delete(id);}
 }

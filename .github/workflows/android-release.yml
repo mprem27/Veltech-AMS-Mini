@@ -23,7 +23,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@v3
       - name: Install pinned SDK and generator
         run: |
           sdkmanager 'platforms;android-36' 'build-tools;36.1.0' 'platform-tools'
@@ -51,6 +51,9 @@ jobs:
             node scripts/android-build.mjs --config android/config.release.json
           fi
           node scripts/android-assetlinks.mjs --config android/config.release.json --fingerprint "$(node -p 'JSON.parse(require("fs").readFileSync("android/out/signing-receipt.json")).certificateSha256')"
+      - name: Prepare verified public server release directory
+        run: |
+          node scripts/publish-android-release.mjs --apk=android/out/veltech-ams-mini-release.apk --receipt=android/out/signing-receipt.json --out=android/out/public-release
       - uses: actions/upload-artifact@v4
         with:
           name: veltech-ams-mini-android-release
@@ -60,6 +63,7 @@ jobs:
             android/out/veltech-ams-mini-release.apk.sha256
             android/out/signing-receipt.json
             android/out/assetlinks.json
+            android/out/public-release/
       - name: Remove temporary signing material
         if: always()
         run: rm -rf "$RUNNER_TEMP/android-private"

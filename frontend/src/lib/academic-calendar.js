@@ -1,3 +1,4 @@
+import {normalizeScheduleRow} from './schedule.js';
 export const WEEK_DAYS=Object.freeze(['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']);
 const ranks={college:1,department:2,students:3};
 function parsedDate(date){
@@ -12,10 +13,10 @@ export function calendarDateRange(date,{before=31,after=93}={}){
  return {from:new Date(+parsed-before*86400000).toISOString().slice(0,10),to:new Date(+parsed+after*86400000).toISOString().slice(0,10)};
 }
 const comparePolicies=(a,b)=>(ranks[b.scope] || 0)-(ranks[a.scope] || 0) || String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')) || String(b.id || '').localeCompare(String(a.id || ''));
-const sameDay=(row,day)=>typeof row.day==='string' && row.day.toLowerCase()===day.toLowerCase();
+const sameDay=(row,day)=>typeof row.day==='string' && row.day.trim().toLowerCase()===day.toLowerCase();
 function scheduledRow(row,date,administrator=false){
  const {status,attendanceStatus,present,absent,...schedule}=row;
- return {...schedule,date,...(administrator?{scheduleSource:'administrator'}:{})};
+ return {...normalizeScheduleRow(schedule),date,...(administrator?{scheduleSource:'administrator'}:{})};
 }
 
 // Policies must already be owner-filtered by the campus API. This function never

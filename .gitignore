@@ -35,5 +35,3 @@ android/out/
 .campus-releases/
 app-releases/
 migration-reports/
-
-*.dump

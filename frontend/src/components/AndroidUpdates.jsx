@@ -1,15 +1,13 @@
 import {useEffect,useRef,useState} from 'react';
 import {Download,RefreshCw,Smartphone} from 'lucide-react';
 import {request} from '../lib/api';
-import {androidInstallation,androidReleaseState,validateAndroidRelease,verifyApkDownload} from '../lib/app-release';
+import {androidReleaseState,validateAndroidRelease,verifyApkDownload} from '../lib/app-release';
 import {Button,Badge,Feedback} from './UI';
+import {androidLaunch} from '../lib/update-policy';
 export default function AndroidUpdates(){
  const [release,setRelease]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[downloading,setDownloading]=useState(false),[progress,setProgress]=useState(0),[downloaded,setDownloaded]=useState(false);
  const active=useRef(true),controller=useRef(null);
- // Capture browser-provided Android referrer only; never restore an installation
- // claim from sessionStorage or infer installation from URL parameters alone.
- const [launch]=useState(()=>({referrer:document.referrer,search:location.search}));
- const installation=androidInstallation({...launch,packageId:release?.packageId});
+ const installation=androidLaunch;
  async function check(){setBusy(true);setError('');try{const value=validateAndroidRelease(await request('/app-release'));if(active.current){setRelease(value);setDownloaded(false);}}catch(e){if(active.current){setRelease(null);setError(e.message);}}finally{if(active.current)setBusy(false);}}
  useEffect(()=>{active.current=true;check();return()=>{active.current=false;controller.current?.abort();};},[]);
  async function download(){

@@ -35,7 +35,7 @@ def _table(lines):
         seen.add(number);rows.append({field:record.get(field,'') for field in FIELDS})
         if len(rows)>5000:raise ValueError('Use at most 5,000 student rows.')
     if mapping is None:warnings.append('No supported VTU / Room / Seat header was found. Enter or correct the rows in the review table.')
-    if not rows:warnings.append('No student seats were extracted. Enter the VTU, room and seat rows manually before publishing.')
+    if not rows:warnings.append('No student seats were extracted. For scanned PDFs, run OCR and review the output, or use the CSV template.')
     return rows,warnings[:20]
 
 def _pdf(bytes_value):
@@ -97,6 +97,7 @@ def _read_table_file(filename,content,allow_pdf=True):
                     lines.append(values)
             finally:book.close()
             kind='xlsx'
+        elif extension=='xls':raise ValueError('Legacy XLS is not supported by the installed parser. Save it as XLSX or CSV and upload again.')
         elif extension=='pdf' and allow_pdf:lines=_pdf(content);kind='pdf'
         else:raise ValueError('Upload a CSV, XLSX or text PDF seating list.')
         return lines,kind
@@ -104,8 +105,10 @@ def _read_table_file(filename,content,allow_pdf=True):
     except Exception as exc:raise ValueError('This file could not be parsed. Use the supplied CSV template or enter rows manually.') from exc
 
 
-def parse_seating_file(filename,content):
+def parse_seating_file(filename,content,course_code=None):
     lines,kind=_read_table_file(filename,content)
+    if course_code is not None:
+        return _course_table(lines,kind,course_code)
     rows,warnings=_table(lines)
     return {'rows':rows,'warnings':warnings,'format':kind,'requiresReview':True}
 
@@ -154,3 +157,46 @@ def parse_seating_roster(filename,content,course_code=None):
     warnings=[]
     if duplicates:warnings.append(f'{duplicates} duplicate row(s) for the explicitly selected course were removed by exact VTU number.')
     return {'students':students,'warnings':warnings,'format':kind,'requiresReview':True}
+
+
+def _course_table(lines,kind,course_code):
+    selected=_course_code(course_code)
+    aliases={**FIELDS,'name':{'name','studentname','fullname'},'courseCode':{'coursecode','subjectcode','papercode','subject'}}
+    mapping=None;rows=[];issues=[];excluded=0
+    for index,line in enumerate(lines):
+        if index>5100:raise ValueError('Use at most 5,000 student rows.')
+        if not any(str(cell or '').strip() for cell in line):continue
+        line=[_cell(cell) for cell in line]
+        headers={}
+        for position,value in enumerate(line):
+            for field,labels in aliases.items():
+                if _heading(value) in labels:
+                    if field in headers:raise ValueError('The table has ambiguous duplicate column labels.')
+                    headers[field]=position
+        if all(key in headers for key in ['room','seat']) and ('vtuNumber' in headers or 'name' in headers):
+            mapping=headers;continue
+        if mapping is None:continue
+        def value(field):
+            position=mapping.get(field)
+            return line[position] if position is not None and position<len(line) else ''
+        subject=value('courseCode')
+        if not subject:
+            issues.append({'sourceRow':index+1,'message':'Missing Course Code. Supply the exact examination subject.'});continue
+        try:subject_key=_course_code(subject)
+        except ValueError:
+            issues.append({'sourceRow':index+1,'message':'Invalid Course Code.'});continue
+        if subject_key!=selected:excluded+=1;continue
+        number=value('vtuNumber').upper()
+        if number and not VTU.fullmatch(number):
+            issues.append({'sourceRow':index+1,'message':'Invalid supplied VTU; no name fallback attempted.'});continue
+        if not number and not value('name'):
+            issues.append({'sourceRow':index+1,'message':'An exact VTU or student name is required.'});continue
+        if not value('room') or not value('seat'):
+            issues.append({'sourceRow':index+1,'message':'Room and seat are required.'});continue
+        rows.append({**{field:value(field) for field in FIELDS},'vtuNumber':number,'name':value('name'),'courseCode':subject,'sourceRow':index+1})
+        if len(rows)>5000:raise ValueError('Use at most 5,000 student rows.')
+    warnings=[]
+    if excluded:warnings.append(f'{excluded} row(s) for other course codes were excluded by exact subject matching.')
+    if mapping is None:warnings.append('No supported Course Code / VTU or Name / Room / Seat table was found.')
+    if not rows:warnings.append('No matching seats were extracted. For scanned PDFs, run OCR and check the output, or upload the CSV template.')
+    return {'rows':rows,'issues':issues,'warnings':warnings,'format':kind,'requiresReview':True}

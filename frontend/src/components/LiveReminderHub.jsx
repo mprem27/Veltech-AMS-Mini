@@ -6,6 +6,7 @@ import {liveClassStatus} from '../lib/live-reminders';
 import {calendarWeekday} from '../lib/academic-calendar';
 import {minutesUntil} from '../lib/schedule';
 import './LiveReminderHub.css';
+const classSource=row=>row?.scheduleSource==='administrator' || row?.source==='administrator'?'Staff calendar':row?.source==='demo' || row?.source==='sample-preview'?'Fictional preview':row?.source==='ams'?'AMS timetable':'Source timetable';
 const urgencyLabels={'in-progress':'In progress',today:'Today',tomorrow:'Tomorrow',new:'New publication',upcoming:'Upcoming'};
 function reminderDetail(row){
  const {kind,item,seat}=row;
@@ -26,9 +27,9 @@ export default function LiveReminderHub({navigate,openNotice}){
   <div className="live-hub-heading"><span><Radio size={15}/>LIVE REMINDERS</span><time><Clock3 size={13}/>{status.time} IST</time></div>
   <div className="live-hub-class">
    <div className="live-hub-class-copy"><span className="live-hub-eyebrow">{current?'Your class now':item?'Your next class':'Your campus day'}{!current && ['holiday','weekend'].includes(day.kind)?` · ${day.label}`:''}</span>
-    <h2>{item?.subjectName || item?.name || item?.subjectCode || (day.kind==='holiday' || day.kind==='weekend'?day.label:(data.classes || []).length?'Your scheduled day is complete':'Timetable not available')}</h2>
-    {item?<><p className="live-hub-class-time">{!sameDay?`${calendarWeekday(item.date)}, ${item.date} · `:''}{item.startTime} – {item.endTime}<span>{current?'In progress':sameDay?`In ${minutesUntil(item.startTime,status.time)} min`:'Next scheduled day'}</span></p><p className="live-hub-class-place"><MapPin size={14}/>{item.room || 'Room not provided'}<span>·</span>{item.facultyName || item.faculty || 'Faculty not provided'}</p></>:<p className="live-hub-no-class">{day.reason || (status.unknown.length?'Some classes have no confirmed time. Open your timetable for details.':mode==='demo'?'Fictional preview timetable.':'Your available source timetable has no upcoming class. Check the timetable or sync your portal.')}</p>}
-    {current && next?<p className="live-hub-following">Next: {next.subjectName || next.name || next.subjectCode} · {next.date!==status.today?`${next.date} · `:''}{next.startTime}</p>:null}
+    <h2>{item?.subjectName || item?.name || item?.subjectCode || (day.kind==='holiday' || day.kind==='weekend'?day.label:status.unknown.length?'Class time not provided':(data.classes || []).length?'Your scheduled day is complete':'Timetable not available')}</h2>
+    {item?<><p className="live-hub-class-time">{!sameDay?`${calendarWeekday(item.date)}, ${item.date} · `:''}{item.startTime} – {item.endTime}<span>{current?'In progress':sameDay?`In ${minutesUntil(item.startTime,status.time)} min`:'Next scheduled day'}</span></p><p className="live-hub-class-place"><MapPin size={14}/>{item.room || 'Room not provided'}<span>·</span>{item.facultyName || item.faculty || 'Faculty not provided'}<span>·</span>{classSource(item)}</p></>:<p className="live-hub-no-class">{day.reason || (status.unknown.length?'Some classes have no confirmed time. Open your timetable for details.':mode==='demo'?'Fictional preview timetable.':'Your available source timetable has no upcoming class. Check the timetable or sync your portal.')}</p>}
+    {current && next?<p className="live-hub-following">Next: {next.subjectName || next.name || next.subjectCode} · {next.date!==status.today?`${next.date} · `:''}{next.startTime} – {next.endTime} · {next.room || 'Room not provided'} · {classSource(next)}</p>:null}
    </div><button type="button" className="live-hub-schedule" onClick={()=>navigate('timetable')}>Timetable<ArrowUpRight size={17}/></button>
   </div>
   <div className="live-hub-publications"><div className="live-hub-list-heading"><h3>Coming up & published</h3><button type="button" onClick={()=>navigate('notifications')}>View inbox<ArrowUpRight size={14}/></button></div>

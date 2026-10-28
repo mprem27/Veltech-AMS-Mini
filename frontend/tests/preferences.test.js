@@ -19,3 +19,7 @@ test('home and opening animation choices are normalized without enabling backgro
  const invalid=normalizePreferences({showHomeReels:'yes',backgroundAnimation:'no',openingAnimation:0});
  assert.equal(invalid.showHomeReels,false);assert.equal(invalid.backgroundAnimation,true);assert.equal(invalid.openingAnimation,true);
 });
+test('mobile page swipe can be disabled independently of animations',()=>{
+ assert.equal(normalizePreferences({mobilePageSwipe:false}).mobilePageSwipe,false);
+ assert.equal(normalizePreferences({}).mobilePageSwipe,true);
+});
