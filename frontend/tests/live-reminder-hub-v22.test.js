@@ -67,8 +67,8 @@ test('hub renders one bounded reminder area with exact own seat and retained dat
  const notices=Array.from({length:10},(_,i)=>({id:String(i),title:`Staff notice ${i}`,createdAt:'2026-10-26T08:00:00+05:30'}));
  globalThis.__hubFixture={campus:{mode:'connected',clock:new Date(now),data:{profile:{id:'owner',accountRole:'student',officialProfile:{vtuNumber:'VTU123'}},classes:[{...monday,date:'2026-10-26'}],timetable:[monday],notices,calendarPolicies:[]}},resources:{'/academics/faculty-exams':{value:{examinations:[exam]},refreshing:true},'/academics/exam-seating':{value:{seating:[own]},refreshing:true},'/schedules':{value:{schedules:[]},refreshing:true}}};
  const html=renderToStaticMarkup(createElement(component.default,{navigate(){},openNotice(){}}));
- assert.match(html,/LIVE REMINDERS/);assert.match(html,/Networks/);assert.match(html,/Room A101/);assert.match(html,/Updating/);assert.doesNotMatch(html,/Checking campus publications/);
- assert.equal((html.match(/class="live-hub-reminder /g) || []).length,4);
+ assert.match(html,/Live reminders/);assert.match(html,/Networks/);assert.match(html,/Room A101/);assert.match(html,/Updating/);assert.doesNotMatch(html,/Checking campus publications/);
+ assert.equal((html.match(/class="live-hub-reminder /g) || []).length,1);assert.match(html,/3 more reminders/);
  globalThis.__hubFixture.campus.data.notices=[];
  const seatHtml=renderToStaticMarkup(createElement(component.default,{navigate(){}}));assert.match(seatHtml,/Room A101/);assert.match(seatHtml,/Seat S2/);
  globalThis.__hubFixture.campus.data.profile.officialProfile.vtuNumber='VTU999';

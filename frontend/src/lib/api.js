@@ -67,6 +67,9 @@ async function performRequest(path,{body,method='GET',headers,...options}={}){
   }
   const message=response?.data?.message || response?.data?.detail;
   const failure=new Error(timedOut?'The server is taking longer than expected. Please try again.':typeof message==='string'?message:(response?'The request could not be completed.':error.code==='ERR_NETWORK'?'Could not reach the server. Check your connection and try again.':error.message || 'The API is unavailable.'));
-  failure.status=response?.status;failure.code=timedOut?'REQUEST_TIMEOUT':error.code;throw failure;
+  failure.status=response?.status;failure.code=timedOut?'REQUEST_TIMEOUT':error.code;
+  const retry=Number(response?.headers?.['retry-after']);
+  if([429,503].includes(failure.status) && Number.isInteger(retry) && retry>0 && retry<=300)failure.retryAfter=retry;
+  throw failure;
  }
 }

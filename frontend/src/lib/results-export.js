@@ -1,11 +1,12 @@
 import {zipSync,strToU8} from 'fflate';
+import {academicSemesterKey} from './academic-marks.js';
 import {semesterStatementPdf} from './semester-statement.js';
 import {resultAssessmentFields,resultReportGroups,publishedResultSummary,resultMetrics,hasResultMark} from './academic-results.js';
 
 const columns={courseCode:'Course code',courseName:'Course name',semester:'Semester',resultType:'Result type',sourceReport:'Source report',examinationSession:'Examination session',grade:'Grade',credits:'Credits',gradePoints:'Grade points',status:'Result',gpa:'GPA',sgpa:'SGPA',cgpa:'CGPA',overallPercentage:'Overall percentage',...resultAssessmentFields,source:'Source'};
 export function createResultsReport({rows=[],filters={},view='grades',summary=[],mode='connected',student={},generatedAt=new Date().toISOString()}){
  const selection={semester:String(filters.semester || 'all'),report:String(filters.report || 'all'),session:String(filters.session || 'all'),assessment:String(filters.assessment || 'all'),query:String(filters.query || '').trim()};
- if(selection.semester!=='all' && rows.some(row=>String(row.semester ?? '').trim()!==selection.semester))throw new Error('A record falls outside the selected semester.');
+ if(selection.semester!=='all' && rows.some(row=>academicSemesterKey(row.semester)!==academicSemesterKey(selection.semester)))throw new Error('A record falls outside the selected semester.');
  const records=rows.map(row=>Object.fromEntries(Object.keys(columns).filter(key=>row[key]!==undefined && (!Object.hasOwn(resultAssessmentFields,key) || selection.assessment==='all' || key===selection.assessment)).map(key=>[key,row[key]])));
  const identity=Object.fromEntries(['name','registrationNumber','rollNumber','degree','department'].filter(key=>typeof student[key]==='string' && student[key].trim()).map(key=>[key,student[key].trim().slice(0,250)]));
  return {student:identity,sourceSummary:summary.map(row=>Object.fromEntries(['semester','label','value','sourceReport','examinationSession','cgpa','gpa','sgpa','totalGrade','totalGradePoints','totalCredits','totalCreditPoints','totalMarks','division','year'].filter(key=>row[key]!==undefined).map(key=>[key,row[key]]))),mode:mode==='demo'?'Fictional preview':'AMS source snapshot',view,generatedAt:String(generatedAt),filters:selection,recordCount:records.length,groups:resultReportGroups(records),summary:publishedResultSummary(summary),metrics:view==='grades'?resultMetrics(records):null,notes:'Source reports and examination attempts are retained separately. Official transcript remains authoritative. Overall CGPA and percentage appear only when explicitly published. No grade scale or percentage conversion is assumed.'};

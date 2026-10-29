@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {swipeDestination,canStartPageSwipe} from '../src/lib/mobile-page-swipe.js';
 test('mobile page swipe moves between adjacent root student tabs only',()=>{
- assert.equal(swipeDestination('/home',{x:240,y:330,at:100},{x:100,y:342,at:380}),'/attendance');
- assert.equal(swipeDestination('/events',{x:110,y:330,at:100},{x:250,y:342,at:380}),'/attendance');
+ assert.equal(swipeDestination('/home',{x:240,y:330,at:100},{x:100,y:342,at:380}),'/academics');
+ assert.equal(swipeDestination('/events',{x:110,y:330,at:100},{x:250,y:342,at:380}),'/academics');
  assert.equal(swipeDestination('/community',{x:240,y:330,at:100},{x:100,y:342,at:380}),null);
  assert.equal(swipeDestination('/events/123',{x:240,y:330,at:100},{x:100,y:342,at:380}),null);
  assert.equal(swipeDestination('/settings/install',{x:240,y:330,at:100},{x:100,y:342,at:380}),null);

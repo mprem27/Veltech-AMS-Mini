@@ -15,6 +15,7 @@ from app.services.ams.sync_status import begin_sync,fail_sync,read_sync_status
 from app.services.ams.sync_service import sync_authenticated_records
 from app.services.ams.active_sessions import active_ams_sessions
 from app.services.ams.metadata import owned_metadata
+from starlette.concurrency import run_in_threadpool
 
 router = APIRouter(prefix="/campus", tags=["campus"])
 
@@ -175,8 +176,10 @@ def snapshot(current_user: dict = Depends(get_current_user), db: Database = Depe
     return serialize_document(result)
 
 @router.get('/sync-status')
-def sync_status(current_user:dict=Depends(require_student),db:Database=Depends(get_db)):
-    return read_sync_status(db,str(current_user['id']))
+async def sync_status(current_user:dict=Depends(require_student),db:Database=Depends(get_db)):
+    sid=str(current_user['id'])
+    status=await run_in_threadpool(read_sync_status,db,sid)
+    return {**status,'sourceSession':await active_ams_sessions.capability(sid)}
 
 
 @router.get('/workspace')

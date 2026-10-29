@@ -3,10 +3,26 @@
 const DB='veltech-ams-mini:workspace:v1',STORE='private',LOGOUT='veltech-ams-mini:local-logout:v1';
 const MAX_AGE=86400000,MAX_BYTES=4*1024*1024,encoder=new TextEncoder(),decoder=new TextDecoder();
 let generation=0,verifiedOwner='',queue=Promise.resolve();
-const profileFields=new Set('id name email studentId rollNumber department campusDepartment semester section batch programme program course regulation academicYear amsEmail institutionalEmail'.split(' '));
+const profileFields=new Set('id name email studentId vtuNumber rollNumber degree branch department campusDepartment semester section batch programme program course regulation academicYear amsEmail institutionalEmail'.split(' '));
 const fields=new Set(('id _id name title label value code kind type status source sourceUpdatedAt updatedAt createdAt publishedAt validFrom validTo date dateText day period time startTime endTime room hall seat reportingTime instructions notes vtuNumber courseCode courseName subjectCode subjectName faculty facultyName facultyId slot category credits earnedCredits registeredCredits totalCredits grade gradePoint gradePoints gpa cgpa semester section department batch regulation resultType attempt examType academicYear examName examDate academicTerm examination examinationType present total percentage percent start end location reason mode scope followDay studentIds classes exam ownSeat document documents examinations scheduleDocuments schedules seating entries identityAvailable message url fileUrl downloadUrl downloadPath fileId filename fileName mime mimeType size reference amount sourceFile fileName contentType sourceLabel sourceName description departmentLabel semesterLabel testMark1 testMark2 testMark3 midTestMark1 midTestMark2 labMark assignmentMark internalMark externalMark totalMark maximumMark marks maxMarks creditsEarned creditsRequired creditType creditCategory categoryCode categoryName bucket resultSummary creditSummary gradeScale courses results fees sourceModules sourceDetails modules retained lastSuccessAt lastAttemptAt recordCount discovered available supported overall totalEarned totalRequired cumulative semesterGpa cumulativeGpa').split(' '));
 const resourcePaths=new Set(['/academics/faculty-exams','/academics/exam-seating','/academics/campus-documents','/schedules','/timetable-rooms']);
 for(const field of 'sourceReport examinationSession sgpa overallPercentage totalGrade totalGradePoints totalCreditPoints totalMarks division year credit points requiredCredits creditPoints rowType sourceColumns downloadId sourceRoom amsRoom roomSource roomOverrideId sectionSources syncStatus state publishedBy sourceUrl retainedAt file'.split(' '))fields.add(field);
+const assessmentFields=new Set('testMark1 testMark2 testMark3 midTestMark1 midTestMark2 labMark assignmentMark internalMark'.split(' '));
+const assessmentMaxima=new Set([...assessmentFields].flatMap(field=>[`${field}Max`,`${field}Maximum`]));
+for(const field of assessmentMaxima)fields.add(field);
+fields.add('markMaximums');
+// Source maxima accept a bounded scalar vocabulary. Never copy arbitrary
+// nested data or URL/token text through a newly supported metadata field.
+function cleanMaximum(value){
+ if(value===null || value===undefined)return null;
+ if(typeof value==='number')return Number.isFinite(value) && value>=0?value:'Unavailable';
+ if(typeof value!=='string' || value.length>64)return 'Unavailable';
+ const text=value.trim();return /^(?:\d+(?:\.\d+)?|[-–—]|N\/?A|Not (?:published|provided|updated)|Unavailable|Unknown|Absent|AB)$/i.test(text)?text:'Unavailable';
+}
+function cleanMaximumMap(value){
+ if(!value || typeof value!=='object' || Array.isArray(value))return null;
+ return Object.fromEntries([...assessmentFields].filter(field=>Object.hasOwn(value,field)).map(field=>[field,cleanMaximum(value[field])]));
+}
 export const isWorkspaceResource=path=>typeof path==='string' && (resourcePaths.has(path) || /^\/academic-calendar\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}$/.test(path));
 function clean(value,allowed=fields,depth=0){
  if(depth>9 || value===null)return null;
@@ -14,7 +30,7 @@ function clean(value,allowed=fields,depth=0){
  if(typeof value==='boolean' || typeof value==='number' && Number.isFinite(value))return value;
  if(Array.isArray(value))return value.slice(0,20000).map(item=>clean(item,allowed,depth+1));
  if(!value || typeof value!=='object')return null;
- return Object.fromEntries(Object.entries(value).filter(([key])=>allowed.has(key)).map(([key,item])=>[key,(/url|path/i.test(key) && typeof item==='string' && /[?&](?:token|key|auth|session|password|csrf)[^=]*=/i.test(item))?null:clean(item,fields,depth+1)]));
+ return Object.fromEntries(Object.entries(value).filter(([key])=>allowed.has(key)).map(([key,item])=>[key,assessmentMaxima.has(key)?cleanMaximum(item):key==='markMaximums'?cleanMaximumMap(item):(/url|path/i.test(key) && typeof item==='string' && /[?&](?:token|key|auth|session|password|csrf)[^=]*=/i.test(item))?null:clean(item,fields,depth+1)]));
 }
 export function workspaceSnapshot(data,owner){
  const profile=clean(data.profile,profileFields);

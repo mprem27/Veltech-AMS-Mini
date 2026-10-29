@@ -1,6 +1,6 @@
 # Android release: Windows, Linux and CI
 
-The approved origin is **https://app.veltech-mini-ams.me/**. The release configuration is `android/config.release.json`: package **in.velstudents.veltechams**, version **2.3.3**, Android versionCode **20303**. This release keeps the previous signing identity and increments the Android build for normal update detection. Preserve that identity for every update.
+The approved origin is **https://app.veltech-mini-ams.me/**. The release configuration is `android/config.release.json`: package **in.velstudents.veltechams**, version **2.3.3**, Android versionCode **20305**. This release keeps the previous signing identity and increments the Android build for normal update detection. Preserve that identity for every update.
 
 Minimum Android version is 7.0/API 24: the pinned Browser Helper 2.7.4 requires API 24. This is a Google Bubblewrap Trusted Web Activity (TWA), using the deployed HTTPS app in a supported browser, normally Chrome. It does not bundle the website or store student credentials in native code. Website changes require deploying the web release. The launcher icon can be generated from the new local `frontend/public/icons/app-512.png` before that web release is deployed. Browser camera and notification permissions still require real phone testing.
 

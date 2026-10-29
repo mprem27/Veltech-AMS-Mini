@@ -3,7 +3,7 @@
 The Android application ID stays `in.velstudents.veltechams`. Keep the existing
 private signing key outside source/export archives; never regenerate it for an
 update. Android requires the same signing certificate and a higher versionCode.
-Read V2.3.3-UPGRADE.md before rollout: the public server currently lists a different certificate from the APK prepared in this workspace. The supplied Actions artifact URL returned 404 during verification: its package,
+Read V2.3.3-STUDENT-CLARITY.md before rollout: the public server currently lists a different certificate from the APK prepared in this workspace. The supplied Actions artifact URL returned 404 during verification: its package,
 version and signing certificate could not be established. Do not claim this
 release can replace that unknown APK without checking it independently.
 

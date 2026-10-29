@@ -48,7 +48,7 @@ test('separate faculty and admin login endpoints enforce the persisted role befo
  assert.equal((await call('/login/admin','POST',{identity:user.email,password:'Fixture-password-42'})).status,200);
 });
 test('only a college administrator can configure source-confirmed batch percentage rules',async()=>{
- const signed=await login(),body={batch:'2023-2027',programme:'B.Tech',regulation:'Fictional test rule',factor:9,offset:0,sourceUrl:'https://www.veltech.edu.in/fixture.pdf',sourceClause:'Fixture clause',confirmed:true};
+ const signed=await login(),body={batch:'2023-2027',programme:'B.Tech',regulation:'Fictional test rule',departmentScope:'all',department:'',factor:9,offset:0,sourceUrl:'https://www.veltech.edu.in/fixture.pdf',sourceClause:'Fixture clause',confirmed:true};
  assert.equal((await call('/academic-rules','POST',body,signed.cookie,signed.body.csrfToken)).status,403);
  await User.updateOne({_id:user.id},{$set:{role:'admin',campusRole:'admin'}});
  assert.equal((await call('/academic-rules','POST',{...body,sourceUrl:'https://unverified.example.org'},signed.cookie,signed.body.csrfToken)).status,400);

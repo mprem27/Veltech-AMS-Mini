@@ -27,7 +27,7 @@ function WelcomeScreen({profile,syncStatus,loading,onComplete,onOpen,preferences
   const media=matchMedia('(prefers-reduced-motion:reduce)'),change=()=>setReduced(preferences.motion==='reduced' || media.matches);
   change();media.addEventListener('change',change);return()=>media.removeEventListener('change',change);
  },[preferences.motion]);
- useEffect(()=>{const timer=setTimeout(()=>setLogoReady(true),animated?2800:0);return()=>clearTimeout(timer);},[animated]);
+ useEffect(()=>{const timer=setTimeout(()=>setLogoReady(true),animated?1100:0);return()=>clearTimeout(timer);},[animated]);
  useEffect(()=>{
   const reveal=setTimeout(()=>setCanContinue(true),3500);
   return()=>clearTimeout(reveal);

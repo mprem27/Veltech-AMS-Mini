@@ -23,7 +23,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@v3
       - name: Install pinned SDK and generator
         run: |
           sdkmanager 'platforms;android-36' 'build-tools;36.1.0' 'platform-tools'

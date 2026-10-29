@@ -19,7 +19,11 @@ export default function AndroidUpdateNotice(){
    try{const release=validateAndroidRelease(await request('/app-release'));
     if(!disposed && release.available && (!androidLaunch.versionCode || release.versionCode>androidLaunch.versionCode) && !updateDeferred(localStorage,owner,String(release.versionCode)))setNotice(release);
     else if(!disposed){setNotice(null);setOpen(false);}
-   }catch{/* Settings provides explicit retry and errors. */}
+   }catch{
+    // A transient failure must not consume the full successful-check cooldown.
+    // Retry only on a later foreground/online event, at most once per minute.
+    nextCheck=Date.now()+60*1000;
+   }
    finally{inFlight=false;}
   };
   void check();window.addEventListener('online',check);document.addEventListener('visibilitychange',check);

@@ -5,6 +5,7 @@ Campus browser sessions are independent of this deliberately short upstream life
 """
 import asyncio
 import time
+import math
 from contextlib import asynccontextmanager
 from dataclasses import dataclass,field
 from fastapi import HTTPException
@@ -21,6 +22,7 @@ class _Entry:
     closed:bool=False
     expiry_task:asyncio.Task|None=None
     sync_task:asyncio.Task|None=None
+    refresh_after:float=0
 
 class ActiveSessionStore:
     def __init__(self,ttl_seconds=1800,capacity=100,clock=time.monotonic,sync_concurrency=3):
@@ -97,12 +99,26 @@ class ActiveSessionStore:
             if not valid or entry.closed:raise ValueError(_EXPIRED)
             yield entry.portal,entry.adapter
 
-    async def start_job(self,owner,callback,*,on_cancel=None):
+    async def capability(self,owner):
+        """Nonsecret availability only; observing a client never renews its TTL."""
+        async with self._lock:
+            entry=self._entries.get(owner)
+            active=bool(entry and not entry.closed and entry.expires>self._clock()
+                        and getattr(entry.portal.get('client'),'is_closed',False) is not True)
+            return {'state':'active' if active else 'reconnect_required','refreshAvailable':active,
+                    'expiresInSeconds':max(0,math.ceil(entry.expires-self._clock())) if active else 0,
+                    'retryAfterSeconds':max(0,math.ceil(entry.refresh_after-self._clock())) if active else 0}
+
+    async def start_job(self,owner,callback,*,on_cancel=None,min_interval_seconds=0):
         """Start one bounded job per retained owner; no caller credentials are captured."""
         async with self._lock:
             entry=self._entries.get(owner)
             if not entry or entry.closed or entry.expires<=self._clock() or getattr(entry.portal.get('client'),'is_closed',False) is True:raise ValueError(_EXPIRED)
             if entry.sync_task and not entry.sync_task.done():return False
+            if entry.refresh_after>self._clock():
+                raise HTTPException(429,'AMS was checked recently. Please wait before syncing again.',
+                                    headers={'Retry-After':str(math.ceil(entry.refresh_after-self._clock()))})
+            entry.refresh_after=self._clock()+min_interval_seconds
             async def run():
                 async with self.record_sync_slot():
                     async with entry.lock:

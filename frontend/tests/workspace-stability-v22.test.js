@@ -52,14 +52,15 @@ test('incremental sync keeps campus identity separate from the official academic
  const browser=browserFixture(),adapter=axios.defaults.adapter,schedule=globalThis.setTimeout,unschedule=globalThis.clearTimeout;let campus,renderer,id=0,version=1;const tasks=new Map();
  globalThis.setTimeout=(fn,delay)=>{tasks.set(++id,{fn,delay});return id;};globalThis.clearTimeout=id=>tasks.delete(id);
  const status=()=>({state:'syncing',modules:[{id:'profile',state:'available',recordCount:1,lastSuccessAt:`2026-10-26T10:00:0${version}Z`}]});
- axios.defaults.adapter=async config=>{let data=[];if(config.url==='/session')data={user:{id:'a',name:'Campus name',department:'IT',accountRole:'student'},syncStatus:status(),csrfToken:'fixture'};else if(config.url==='/academics/overview')data={profile:{name:'Official student',department:'CSE'},academic:{},syncStatus:status()};else if(config.url==='/academics/sync-status')data=status();else if(config.url.startsWith('/academic-calendar') || config.url==='/timetable-rooms')data={entries:[]};return {data,status:200,headers:{},config};};
+ axios.defaults.adapter=async config=>{let data=[];if(config.url==='/session')data={user:{id:'a',name:'Campus name',department:'IT',accountRole:'student',followingCount:0},syncStatus:status(),csrfToken:'fixture'};else if(config.url==='/academics/overview')data={profile:{name:'Official student',department:'CSE'},academic:{},syncStatus:status()};else if(config.url==='/academics/sync-status')data=status();else if(config.url==='/connections/p')data={following:true,status:'accepted'};else if(config.url.startsWith('/academic-calendar') || config.url==='/timetable-rooms')data={entries:[]};return {data,status:200,headers:{},config};};
  const oldError=console.error;console.error=(message,...args)=>{if(!String(message).includes('react-test-renderer is deprecated'))oldError(message,...args);};
  try{
   function Probe(){campus=context.useCampus();return null;}
   await act(async()=>{renderer=create(createElement(context.CampusProvider,null,createElement(Probe)));await settle();});
   for(let i=0;i<50 && !campus.data.workspaceReady;i++)await act(async()=>{await settle();});
+  await act(async()=>{await campus.follow({id:'p',following:false});await settle();});assert.equal(campus.data.profile.followingCount,1);
   const previous=campus.data.profile;assert.equal(previous.socialName,'Campus name');assert.equal(previous.campusDepartment,'IT');
   version=2;const job=[...tasks.values()].find(task=>task.delay===750);assert.ok(job);await act(async()=>{await job.fn();await settle();});
-  assert.equal(campus.data.profile.socialName,'Campus name');assert.equal(campus.data.profile.campusDepartment,'IT');assert.equal(campus.data.profile,previous);
+  assert.equal(campus.data.profile.socialName,'Campus name');assert.equal(campus.data.profile.campusDepartment,'IT');assert.equal(campus.data.profile.followingCount,1,'Academic updates must preserve optimistic social counts');assert.equal(campus.data.profile,previous);
  }finally{if(renderer)await act(async()=>renderer.unmount());console.error=oldError;globalThis.setTimeout=schedule;globalThis.clearTimeout=unschedule;setApiOwner('');setApiReadOnly(false);browser.restore();axios.defaults.adapter=adapter;}
 });

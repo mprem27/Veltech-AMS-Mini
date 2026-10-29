@@ -13,3 +13,10 @@ test('academic source-login backpressure survives the service boundary',async()=
   }
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
+
+test('AMS refresh cooldown preserves Retry-After and never retries the source mutation',async()=>{
+ let calls=0;const server=http.createServer((_req,res)=>{calls++;res.writeHead(429,{'Content-Type':'application/json','Retry-After':'120'});res.end(JSON.stringify({detail:'AMS was checked recently.'}));}).listen(0,'127.0.0.1');
+ await new Promise(resolve=>server.once('listening',resolve));
+ try{const academic=academicClient(`http://127.0.0.1:${server.address().port}`);await assert.rejects(()=>academic.request('synthetic-owner-token','/campus/ams/refresh','POST',{}),error=>error.status===429 && error.retryAfter===120);assert.equal(calls,1);}
+ finally{await new Promise(resolve=>server.close(resolve));}
+});

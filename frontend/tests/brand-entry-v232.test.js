@@ -24,13 +24,15 @@ test('shared APK page opens without mounting the private account workspace',asyn
  }finally{if(view)await act(async()=>view.unmount());delete globalThis.__publicEntryPath;delete globalThis.__privateEntryMounts;}
 });
 
-test('shared animated mark has an independent university emblem layer in both logo sequences',async()=>{
+test('shared logo keeps the university emblem intact in a single undistorted image',async()=>{
  const {default:HybridLogo}=await loadJsx(new URL('../src/components/HybridLogo.jsx',import.meta.url));
  let view;
  try{
   await act(async()=>{view=create(React.createElement(HybridLogo));});
   const layers=view.root.findAllByType('img');
-  assert.deepEqual(layers.map(node=>node.props.src),['left','right','cap','centre','emblem'].map(part=>`/assets/logo/${part}.png`));
+  assert.equal(layers.length,1);
+  assert.equal(layers[0].props.src,'/assets/original-logo.png');
+  assert.equal(layers[0].props.className,'hybrid-logo-mark');
   assert.ok(layers.every(node=>node.props.alt==='' && node.props.decoding==='sync'));
  }finally{if(view)await act(async()=>view.unmount());}
 });

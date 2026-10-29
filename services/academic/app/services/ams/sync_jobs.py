@@ -15,6 +15,6 @@ async def enqueue_sync(db,student_id,*,initial=False):
             if client:await client.aclose()
         except Exception:
             fail_sync(db,student_id,'AMS data could not be refreshed. Previous records were retained; retry when the portal is available.')
-    started=await active_ams_sessions.start_job(student_id,run,on_cancel=lambda:fail_sync(db,student_id,'AMS sync stopped. Previous records were retained.'))
+    started=await active_ams_sessions.start_job(student_id,run,min_interval_seconds=120,on_cancel=lambda:fail_sync(db,student_id,'AMS sync stopped. Previous records were retained.'))
     if started:begin_sync(db,student_id)
     return started

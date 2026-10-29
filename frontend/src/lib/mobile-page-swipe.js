@@ -1,4 +1,4 @@
-const tabs=['/home','/attendance','/events','/community'];
+const tabs=['/home','/academics','/events','/community'];
 export function swipeDestination(path,start,end){
  const index=tabs.indexOf(path);
  if(index<0 || !start || !end)return null;

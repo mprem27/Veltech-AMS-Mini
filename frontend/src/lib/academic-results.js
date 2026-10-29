@@ -38,7 +38,7 @@ export function prepareResults(rows=[],credits=[],gradeScale=[],calculationScale
  return {grades:enriched.filter(row=>row.grade!==undefined && row.grade!==null && row.grade!==''),publishedRows:enriched.filter(row=>!row.grade && ['cgpa','gpa','sgpa','overallPercentage'].some(field=>row[field]!==undefined)),assessments:enriched.filter(row=>row.grade===undefined || row.grade===null || row.grade==='' || Object.keys(resultAssessmentFields).some(field=>hasResultMark(row,field)))};
 }
 export function resultSemesters(rows=[]){const labels=new Map();for(const row of rows){const label=String(row.semester ?? '').trim();if(label && !labels.has(semesterKey(label)))labels.set(semesterKey(label),label);}return [...labels.values()].sort((a,b)=>semesterKey(a).localeCompare(semesterKey(b),undefined,{numeric:true}));}
-export function resultMetrics(rows=[]){return weightedGpa(rows.map(row=>({...row,courseCode:course(row)})));}
+export function resultMetrics(rows=[]){return weightedGpa(rows.map(row=>({...row,courseCode:course(row),...(row.creditClassificationConflict?{gradePoints:undefined,gradePoint:undefined}:{})})));}
 
 function calculationRows(rows){
  const seen=new Set();return rows.filter((row,index)=>{

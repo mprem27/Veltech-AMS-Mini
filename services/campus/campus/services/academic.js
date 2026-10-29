@@ -3,7 +3,7 @@ import {fail} from '../security.js';
 function upstreamFailure(error,status,message){
   const failure=Object.assign(new Error(error.response?.data?.detail || message),{status});
   const retry=Number(error.response?.headers?.['retry-after']);
-  if(status===503 && Number.isInteger(retry) && retry>0 && retry<=300)failure.retryAfter=retry;
+  if([429,503].includes(status) && Number.isInteger(retry) && retry>0 && retry<=300)failure.retryAfter=retry;
   throw failure;
 }
 export function academicClient(baseURL,serviceKey='') {

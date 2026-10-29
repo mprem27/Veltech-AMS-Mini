@@ -25,7 +25,7 @@ const challenge={requiresCaptcha:true,challengeId:'fixture-challenge-one',displa
 const busy=()=>Object.assign(new Error('Source busy. Please retry.'),{status:503});
 const rejected=()=>Object.assign(new Error('The verification answer was not accepted.'),{status:400});
 const renderedText=renderer=>JSON.stringify(renderer.toJSON());
-function fixture(){globalThis.__universityCampus={mode:'connected',data:{profile:{id:'owner',portalPrincipal:'vtu00000'},syncStatus:{state:'partial',lastSuccessAt:'2026-10-27T08:00:00Z',modules:[]}},refresh:async()=>{},resume:async()=>true,finishWelcome:()=>{}};}
+function fixture(){globalThis.__universityCampus={mode:'connected',data:{profile:{id:'owner',portalPrincipal:'vtu00000'},syncStatus:{state:'partial',lastSuccessAt:'2026-10-27T08:00:00Z',modules:[]}},refresh:async()=>{},refreshUniversity:()=>globalThis.__universityRequest('/academics/ams/refresh',{method:'POST',body:{}}),resume:async()=>true,finishWelcome:()=>{}};}
 async function mount(Component){let renderer;await act(async()=>{renderer=create(createElement(MemoryRouter,null,createElement(Component)));await settle();});return renderer;}
 async function change(renderer,type,value){const field=renderer.root.findAllByType('input').find(node=>node.props.type===type || type==='username' && node.props.autoComplete==='username' || type==='answer' && node.props.autoComplete==='off');assert.ok(field,`Missing ${type} input`);await act(async()=>{field.props.onChange({target:{value}});});}
 async function submit(renderer){await act(async()=>{await renderer.root.findByType('form').props.onSubmit({preventDefault(){}});await settle();});}
@@ -82,4 +82,28 @@ test('university reconnect allows the source login deadline and still sends cred
  axios.defaults.adapter=async config=>{calls++;timeout=config.timeout;throw Object.assign(new Error('source timeout'),{code:'ECONNABORTED'});};
  try{await assert.rejects(request('/portal/login',{method:'POST',body:{username:'vtu00000',password:'fixture'}}),error=>error.code==='REQUEST_TIMEOUT');assert.ok(timeout>=120000 && timeout<=135000);assert.equal(calls,1);}
  finally{axios.defaults.adapter=adapter;setApiOwner('');}
+});
+
+test('university status distinguishes an active source session from saved records needing reconnection',async()=>{
+ fixture();let renderer;
+ try{
+  globalThis.__universityCampus.data.syncStatus.sourceSession={state:'active',refreshAvailable:true,expiresInSeconds:900};
+  await act(async()=>{renderer=create(createElement(syncStatus,{detailed:true}));});assert.match(renderedText(renderer),/University connection active/);assert.match(renderedText(renderer),/15 minutes/);
+  globalThis.__universityCampus.data.syncStatus.sourceSession={state:'reconnect_required',refreshAvailable:false,expiresInSeconds:0};
+  await act(async()=>renderer.update(createElement(syncStatus,{detailed:true})));assert.match(renderedText(renderer),/Sign in to the university source again/);assert.match(renderedText(renderer),/27 Oct/);
+ }finally{if(renderer)await act(async()=>renderer.unmount());}
+});
+test('queued university work uses the shared controller and does not claim completed records',async()=>{
+ fixture();let renderer,shared=0,globalReads=0;globalThis.__universityCampus.refreshUniversity=async()=>{shared++;return {queued:true,syncStatus:{state:'syncing'}};};globalThis.__universityCampus.refresh=async()=>{globalReads++;};
+ try{
+  renderer=await mount(AmsConnection);const refresh=renderer.root.findAllByType('button').find(node=>node.props.className?.includes('secondary'));
+  await act(async()=>{await refresh.props.onClick();await settle();});assert.equal(shared,1);assert.equal(globalReads,0);assert.match(renderedText(renderer),/Sync started/);assert.doesNotMatch(renderedText(renderer),/University records refreshed/);
+ }finally{if(renderer)await act(async()=>renderer.unmount());}
+});
+
+test('source status respects manual refresh and expires an old capability even when status transport is delayed',async()=>{
+ fixture();let renderer;globalThis.__universityCampus.automaticUniversityRefresh=false;globalThis.__universityCampus.data.syncStatus.sourceSession={state:'active',refreshAvailable:true,expiresInSeconds:900,expiresAt:Date.now()+900000};
+ try{await act(async()=>{renderer=create(createElement(syncStatus,{detailed:true}));});assert.match(renderedText(renderer),/Automatic refresh is off/);
+  globalThis.__universityCampus.data.syncStatus.sourceSession.expiresAt=Date.now()-1;await act(async()=>renderer.update(createElement(syncStatus,{detailed:true})));assert.match(renderedText(renderer),/Sign in to the university source again/);assert.doesNotMatch(renderedText(renderer),/University connection active/);
+ }finally{if(renderer)await act(async()=>renderer.unmount());}
 });

@@ -2,7 +2,7 @@ import {createFollowController,createRelationshipReads} from '../lib/social-foll
 import {calendarDateRange,resolveAcademicDay} from '../lib/academic-calendar';
 import {applyRoomOverrides} from '../lib/timetable';
 import {sameDepartment} from '../../../shared/publishing-directory.mjs';
-import {loadWorkspace,createWorkspaceReader,startAcademicRefresh,mergeWorkspace} from '../lib/workspace-loader';
+import {loadWorkspace,createWorkspaceReader,startAcademicRefresh,startCampusRefresh,mergeWorkspace} from '../lib/workspace-loader';
 import {setDownloadOwner,clearDeviceDownloads} from '../lib/device-downloads';
 import {readRememberedWorkspace,rememberVerifiedWorkspace,saveWorkspaceSnapshot,saveWorkspaceResource,clearWorkspaceCache,markLocalLogout,hasLocalLogout,clearLocalLogout} from '../lib/workspace-cache';
 import {createContext,useContext,useEffect,useLayoutEffect,useState,useCallback,useRef,useMemo} from 'react';
@@ -64,6 +64,7 @@ export function CampusProvider({children}) {
  const accountKey=useRef('demo:'+demo.profile.id);accountKey.current=`${mode}:${(mode==='demo'?demo.profile:live.profile).id || ''}`;
  const isCurrentAccount=useCallback(owner=>accountKey.current===owner,[]);
  const campusIdentity=useRef(null),snapshotStatus=useRef(null),academicRevision=useRef(0),workspaceFailures=useRef(new Map());
+ const academicRefresh=useRef(null),[academicSessionGeneration,setAcademicSessionGeneration]=useState(0);
  const workspaceReader=useRef(null);
  if(!workspaceReader.current)workspaceReader.current=createWorkspaceReader(options=>request('/academics/overview',options));
  const calendarReader=useRef(null);
@@ -76,6 +77,7 @@ export function CampusProvider({children}) {
  useEffect(()=>{if(!message)return;const timer=setTimeout(()=>setMessage(null),5500);return()=>clearTimeout(timer);},[message]);
  const clearAccount=useCallback((state='anonymous')=>{
   const previous=modeRef.current==='connected'?liveRef.current.profile.id:'';
+  academicRefresh.current?.();academicRefresh.current=null;
   void clearWorkspaceCache().catch(()=>{});if(previous)void clearDeviceDownloads(String(previous)).catch(()=>{});
   socialGeneration.current++;followControllers.current.clear();relationshipReads.current.clear();campusIdentity.current=null;snapshotStatus.current=null;verifiedRef.current=false;setOffline(false);setDownloadOwner('unavailable');
   accountKey.current=`demo:${demoRef.current.profile.id || ''}`;academicRevision.current++;gate.current.invalidate();authAbort.current?.abort();refreshAbort.current?.abort();calendarReader.current.invalidate();setCsrf('');setApiOwner('');setLive(blank());setLoading(false);setWelcomeStage('');modeRef.current='demo';setMode('demo');setError('');setSessionError('');setSessionState(state);workspaceFailures.current.clear();
@@ -119,7 +121,6 @@ export function CampusProvider({children}) {
   finally{if(gate.current.currentRefresh(run))setLoading(false);}
  },[notify,clearAccount]);
 
- useEffect(()=>{if(mode!=='connected' || offlineSnapshot || !preferences.refreshSeconds)return;const id=setInterval(()=>{if(document.visibilityState!=='hidden' && navigator.onLine!==false)void refresh();},preferences.refreshSeconds*1000);return()=>clearInterval(id);},[mode,offlineSnapshot,refresh,preferences.refreshSeconds]);
  useEffect(()=>{
   if(mode!=='connected' || offlineSnapshot || !live.profile.id)return;
   const owner=`connected:${live.profile.id}`;
@@ -128,20 +129,40 @@ export function CampusProvider({children}) {
   }});
  },[mode,offlineSnapshot,live.profile.id,isCurrentAccount]);
  useEffect(()=>{
+  if(mode!=='connected' || offlineSnapshot || !live.profile.id || !preferences.refreshSeconds)return;
+  const abort=new AbortController(),owner=`connected:${live.profile.id}`,generation=socialGeneration.current;
+  const current=()=>!abort.signal.aborted && generation===socialGeneration.current && isCurrentAccount(owner);
+  const keys={'/events':'events','/registrations':'registrations','/placements':'placements','/notices':'notices'};
+  const stop=startCampusRefresh({refreshSeconds:preferences.refreshSeconds,isCurrent:current,read:path=>request(path,{signal:abort.signal}),onValue:(path,value)=>setLive(previous=>current()?mergeWorkspace(previous,{[keys[path]]:Array.isArray(value)?value:[]}):previous)});
+  return()=>{stop();abort.abort();};
+ },[mode,offlineSnapshot,live.profile.id,academicSessionGeneration,preferences.refreshSeconds,isCurrentAccount]);
+ useEffect(()=>{
   if(mode!=='connected' || offlineSnapshot || !live.profile.id || !needsAcademicWorkspace(live.profile))return;
-  const abort=new AbortController(),owner=`connected:${live.profile.id}`;
-  const stop=startAcademicRefresh({getSnapshotStatus:()=>snapshotStatus.current,initialStatus:liveRef.current.syncStatus,isCurrent:()=>!abort.signal.aborted && isCurrentAccount(owner),
+  const abort=new AbortController(),owner=`connected:${live.profile.id}`,generation=socialGeneration.current;
+  const current=()=>!abort.signal.aborted && generation===socialGeneration.current && isCurrentAccount(owner);
+  const stop=startAcademicRefresh({getSnapshotStatus:()=>snapshotStatus.current,initialStatus:liveRef.current.syncStatus,isCurrent:current,refreshSeconds:preferences.refreshSeconds,
+   requestRefresh:()=>request('/academics/ams/refresh',{method:'POST',body:{},signal:abort.signal}),
+   onRefreshState:sourceRefresh=>setLive(previous=>current()?mergeWorkspace(previous,{sourceRefresh}):previous),
    readStatus:()=>request('/academics/sync-status',{signal:abort.signal}),
    readWorkspace:async()=>{const revision=++academicRevision.current;return {revision,value:await workspaceReader.current(owner,{signal:abort.signal})};},
-   onStatus:status=>setLive(previous=>mergeWorkspace(previous,{syncStatus:status})),
+   onStatus:status=>setLive(previous=>current()?mergeWorkspace(previous,{syncStatus:status}):previous),
    onWorkspace:({revision,value:overview},status)=>{
     if(revision!==academicRevision.current)return false;
     snapshotStatus.current=overview.syncStatus || overview.academic?.syncStatus || status;
     const issue=academicIssueSummary(overview.errors);if(issue)workspaceFailures.current.set('/academics/overview',issue);else clearFailure('/academics/overview');
-    setLive(previous=>mergeWorkspace(applyAcademic(previous,overview),{syncStatus:status}));
+    setLive(previous=>{
+     const campus={...campusIdentity.current};
+     for(const key of ['followingCount','followersCount'])if(typeof previous.profile[key]==='number')campus[key]=previous.profile[key];
+     return current()?mergeWorkspace(applyAcademic(previous,overview,campus),{syncStatus:status}):previous;
+    });
    }});
-  return()=>{stop();abort.abort();};
- },[mode,offlineSnapshot,live.profile.id,live.profile.accountRole,isCurrentAccount]);
+  academicRefresh.current=stop;
+  return()=>{stop();abort.abort();if(academicRefresh.current===stop)academicRefresh.current=null;};
+ },[mode,offlineSnapshot,live.profile.id,live.profile.accountRole,academicSessionGeneration,preferences.refreshSeconds,isCurrentAccount]);
+ const refreshUniversity=useCallback(()=>{
+  if(modeRef.current!=='connected' || offlineRef.current || !verifiedRef.current || !academicRefresh.current)return Promise.reject(new Error('Connect and verify your app session before syncing university records.'));
+  return academicRefresh.current.refreshSource();
+ },[]);
 
  useEffect(()=>{
   if(mode!=='connected' || offlineSnapshot || !live.profile.id)return;
@@ -156,7 +177,7 @@ export function CampusProvider({children}) {
   return()=>{abort.abort();clearInterval(timer);document.removeEventListener('visibilitychange',visible);};
  },[mode,offlineSnapshot,live.profile.id,isCurrentAccount]);
 
- const beginAccount=(restoring=false)=>{socialGeneration.current++;followControllers.current.clear();relationshipReads.current.clear();authAbort.current?.abort();authAbort.current=new AbortController();refreshAbort.current?.abort();calendarReader.current.invalidate();if(!restoring)setLoading(true);setError('');setMessage(null);return {ticket:gate.current.beginAccount(),signal:authAbort.current.signal};};
+ const beginAccount=(restoring=false)=>{academicRefresh.current?.();academicRefresh.current=null;socialGeneration.current++;followControllers.current.clear();relationshipReads.current.clear();authAbort.current?.abort();authAbort.current=new AbortController();refreshAbort.current?.abort();calendarReader.current.invalidate();if(!restoring)setLoading(true);setError('');setMessage(null);return {ticket:gate.current.beginAccount(),signal:authAbort.current.signal};};
  const connectAccount=async(path,options,success,supplied,restoring=false)=>{
   const {ticket,signal}=beginAccount(restoring);let adopted=false;
   if(restoring && modeRef.current!=='connected'){setSessionState('checking');setSessionError('');}
@@ -167,7 +188,7 @@ export function CampusProvider({children}) {
    if(!restoring)clearLocalLogout();
    campusIdentity.current=result.user;if(!same)snapshotStatus.current=null;
    const next={...(same?previous:blank()),profile:mergeCampusProfile(result.user,same?(previous.profile.officialProfile || previous.profile):{}),syncStatus:result.syncStatus || (same?previous.syncStatus:null)};
-   demoRegistrations.current?.invalidate();academicRevision.current++;accountKey.current=`connected:${result.user.id}`;setApiOwner(result.user.id);setCsrf(result.csrfToken);verifiedRef.current=true;setOffline(false);modeRef.current='connected';setMode('connected');setLive(next);setSessionState('ready');setSessionError('');setWelcomeStage(restoring?'':'syncing');
+   demoRegistrations.current?.invalidate();academicRevision.current++;accountKey.current=`connected:${result.user.id}`;setApiOwner(result.user.id);setCsrf(result.csrfToken);verifiedRef.current=true;setOffline(false);modeRef.current='connected';setMode('connected');setLive(next);setSessionState('ready');setSessionError('');setWelcomeStage(restoring?'':'syncing');setAcademicSessionGeneration(value=>value+1);
    await rememberVerifiedWorkspace(String(result.user.id),next).catch(()=>{});if(!gate.current.currentAccount(ticket))return false;
    adopted=true;void refresh(result.user);if(!gate.current.currentAccount(ticket))return false;if(success)notify(success);return true;
   }catch(e){if(!gate.current.currentAccount(ticket) || signal.aborted)return false;if(restoring){if(e.status===401)clearAccount();else if(modeRef.current==='connected'){verifiedRef.current=false;setOffline(true);setSessionState('ready');setLoading(false);setWelcomeStage('');}else {setSessionError('Check your connection and try again. Your college account may still be signed in.');setSessionState('error');}}throw e;}
@@ -296,7 +317,7 @@ export function CampusProvider({children}) {
   if(mode==='connected')return mutate(`/placements/${job.id}/${action}`,body,'PUT','Opportunity updated');
   updateDemo(d=>{const p=d.placements.find(p=>p.id===job.id);if(action==='save')p.saved=body.saved;else p.application=body.status;return d;});notify(action==='application'?'Demo application tracking updated':'Saved opportunities updated');
  }
- const value={isRelationshipReadCurrent,captureRelationshipRead,reconcileRelationshipRead,clock,time,mode,sessionState,sessionError,welcomeStage,finishWelcome,offlineSnapshot,isCurrentAccount,data:visibleData,today,loading,error,message,notify,refresh,signIn,resume,signOut,switchDemo,updateDemo,register,cancel,postAction,compose,editPost,deletePost,saveEvent,follow,placementAction,mutate,resetDemo:()=>{demoRegistrations.current.invalidate();demoRef.current=createDemo();setDemo(demoRef.current);notify('Demo data reset');}};
+ const value={isRelationshipReadCurrent,captureRelationshipRead,reconcileRelationshipRead,clock,time,mode,sessionState,sessionError,welcomeStage,finishWelcome,offlineSnapshot,isCurrentAccount,data:visibleData,today,loading,error,message,notify,refresh,refreshUniversity,automaticUniversityRefresh:preferences.refreshSeconds>0,signIn,resume,signOut,switchDemo,updateDemo,register,cancel,postAction,compose,editPost,deletePost,saveEvent,follow,placementAction,mutate,resetDemo:()=>{demoRegistrations.current.invalidate();demoRef.current=createDemo();setDemo(demoRef.current);notify('Demo data reset');}};
  return <CampusContext.Provider value={value}>{children}</CampusContext.Provider>;
 }
 export function useCampus() {return useContext(CampusContext);}
