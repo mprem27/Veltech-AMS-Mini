@@ -1,0 +1,19 @@
+name: Android dependency guard
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  android-dependency-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prevent Android tests without dependency installation
+        shell: bash
+        run: |
+          if grep -REn '^[[:space:]]*(-[[:space:]]*)?(run:[[:space:]]*)?node[[:space:]]+--test[[:space:]]+android/tests/\*\.test\.mjs' .github/workflows; then
+            echo "::error::Android tests must install dependencies using npm --prefix android ci first."
+            exit 1
+          fi
