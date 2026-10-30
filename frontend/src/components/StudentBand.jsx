@@ -1,6 +1,13 @@
 import {Avatar} from './UI';
-import {homeFacts} from '../lib/schedule';
+import {homeStudentIdentity} from '../lib/student-identity';
 import {ChevronRight} from 'lucide-react';
-export default function StudentBand({profile,onProfile}){
- return <section className="panel premium-student-band clarity-student-band"><button className="student-photo-button" onClick={onProfile} aria-label="Open student details"><Avatar name={profile.name} src={profile.photo || profile.image} size="large"/><span><strong>{profile.name || 'Student details'}</strong><small>{[profile.vtuNumber || profile.studentId,profile.section?`Section ${profile.section}`:'',profile.batch].filter(Boolean).join(' · ') || 'View your university record'}</small></span><ChevronRight size={18}/></button><details><summary>Basic student information<ChevronRight size={16}/></summary><dl className="student-ten-facts">{homeFacts(profile).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value || 'Not provided'}</dd></div>)}</dl></details></section>;
+
+// `profile` is an already selected official profile for existing callers.
+// Home passes its derived identity so its heading and facts share one source.
+export default function StudentBand({profile={},identity:providedIdentity,onProfile,compact=false}){
+ const identity=providedIdentity || homeStudentIdentity({officialProfile:profile});
+ return <section className={`student-band-v234 ${compact?'is-compact':'panel'}`} aria-label="College details">
+  {!compact?<button type="button" className="student-band-profile" onClick={onProfile} aria-label="Open student details"><Avatar name={identity.name || identity.universityId} src={identity.photo} size="large"/><span><strong>{identity.title}</strong>{identity.universityId&&identity.universityId!==identity.title?<small>{identity.universityId}</small>:null}</span><ChevronRight size={18}/></button>:null}
+  {identity.facts.length?<dl className="student-band-facts">{identity.facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>:<p className="student-band-unavailable">Official student details are not available yet.</p>}
+ </section>;
 }

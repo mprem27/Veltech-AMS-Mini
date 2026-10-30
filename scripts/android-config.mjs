@@ -1,3 +1,4 @@
+import {APP_ICON_512} from '../shared/app-branding.mjs';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -85,8 +86,8 @@ export function createTwaManifest(config, signingKeyPath) {
     themeColor: '#101C35', themeColorDark: '#101C35', navigationColor: '#101C35',
     navigationColorDark: '#101C35', navigationDividerColor: '#101C35',
     navigationDividerColorDark: '#101C35', backgroundColor: '#F5F7FB',
-    iconUrl: `${config.deploymentUrl}/icons/app-512.png`,
-    maskableIconUrl: `${config.deploymentUrl}/icons/app-512.png`,
+    iconUrl: `${config.deploymentUrl}${APP_ICON_512}`,
+    maskableIconUrl: `${config.deploymentUrl}${APP_ICON_512}`,
     webManifestUrl: `${config.deploymentUrl}/manifest.webmanifest`,
     fullScopeUrl: `${config.deploymentUrl}/`,
     appVersion: config.versionName, appVersionCode: config.versionCode,

@@ -1,39 +1,33 @@
-# Verification — student clarity update
+# Verification — 2.3.5
 
-Display version2.3.3; native code20305.
+| Suite | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Frontend | 453 | 0 | 0 |
+| Campus API | 416 | 0 | 0 |
+| Academic service | 227 | 0 | 1 |
+| Android helpers | 27 | 0 | 0 |
+| Total | 1,123 | 0 | 1 |
 
-## Automated checks
+The complete application suites, academic service and Android helpers passed. The optional original exam-reference PDF test remains skipped because the user-uploaded attachment is no longer mounted; no assertion was weakened. Tests used disposable local databases, not production or a newly provisioned PostgreSQL/FerretDB service. The locked-source production Vite/PWA build and actual signed Gradle Android release build passed. Workflow resolution contracts and actionlint passed locally; a hosted GitHub Actions run was not triggered.
 
-- Frontend:389/389.
-- Campus API:411/411.
-- Academic service:228/228.
-- Android helpers:16/16.
-- Total:1,044 tests, zero failures/skips.
-- Production Vite/PWA build passed.
-- Genuine Gradle release build, SDK signature/package/version/non-debug/alignment checks and independent publisher checks passed.
+## Browser validation
 
-## Browser checks
+The Browser plugin was unavailable. Installed Playwright and system Chromium checked the actual production frontend with fictional local accounts and real campus/academic APIs. Twelve web workflows covered first-time controlled verification, returning login, session restoration, official identity, regulation results, source-login rejection without app logout, responsive 320/390/430/1440px layouts, current PWA icons, encrypted offline recovery and console health.
 
-Browser plugin was unavailable; regular Playwright with system Chromium tested320px,390px and1440px widths.13 integration checks cover first-screen Home shortcuts, compact live class, academic hub, Marks semester/divisions, PDF/Excel, URL/back history, legacy course redirect, official regulation links, grouped More/settings, early event discovery and no page overflow. No app exceptions, framework overlays, console errors or external requests occurred in the sample preview.
+Twelve additional native-mode browser checks used packaged production assets, the exact native Content Security Policy, real local APIs and a simulated Android message endpoint. They covered the first-party pinned APK address, Android update/share/permission requests, login and retained cookies after reload, absence of PWA/update-reset controls, academic Excel save transport, no service-worker registration, blob-media previews and mobile layout. This simulation does not establish physical Android device behavior.
 
-The unmodified production app was also exercised through its real campus API with a separate fictional test database:7 checks cover login, academic records, refresh without reconnect/login, marks, offline restore, saved registered courses, and online reconnection/rule checks. These are controlled records, not proof of real upstream AMS responses.
+Twenty-one launch/motion browser checks covered fresh public openings, same-tab refresh, intact current artwork, no private workspace mount on the download page, route stability, native return/picker behavior, draft retention, responsive size, press feedback, reduced/disabled motion and console health. Animation checks used event/timer state; CSS press feedback waited for rendered frames. Expected anonymous 401 responses, controlled rejected-source responses and deliberate offline failures were identified separately. No unexplained runtime or CSP error remained.
 
-9 recorded walkthrough checks additionally exercise event ticket creation, community likes/saves/inline comments, full-screen reels, connections, placements, forms, inbox, downloads, dark theme, motion preference, desktop views and return to login. Together these are29 browser checks. See the delivered browser-checks.json and walkthrough for the final recorded evidence.
+## Review and native evidence
 
-## Independent review and corrections
+Independent review found and corrected an absolute/relative native APK address mismatch, late transfer cleanup on account revocation, stale document callbacks, reused Android request codes and missing source-archive wrapper directories. Failing regressions were recorded before fixes; all pass. Owner generations also prevent an export from resuming after signing away and back to the same account. Camera intent compilation and precise/approximate location permission wiring were corrected.
 
-A fresh reviewer found3 substantive issues; all were fixed in one regression pass: retain official degree/branch/principal through the encrypted snapshot; distinguish unavailable/loading policy metadata from a successful empty policy catalogue; prevent known non-credit grades receiving fallback credited points.7 focused review regressions also cover reconnecting and legacy snapshots missing programme, explicit degree/department suffixes, preservation of source numeric/published values, and malformed policies. Full suites passed afterward. The first requested reviewer model hit a usage limit before review; an available independent reviewer completed it.
+The APK is an Android Activity containing bundled React screens in Android System WebView. It does not launch the main interface through Chrome, Trusted Web Activity or a PWA shortcut. The origin- and main-frame-restricted device bridge has bounded payloads/transfers. API calls retain the first-party HTTPS, cookies, authorization and CSRF boundaries. TLS verification, WebView debugging restrictions and blocked external privileged navigation remain in place. APK updates verify SHA-256, package, newer version and current signer before explicit Android installer approval.
 
-No deferred minor findings were recorded.
+The actual SDK independently verified the public APK again. Its local anonymous latest and SHA-pinned endpoints returned identical verified bytes with content length, attachment and nosniff headers; a stale checksum received 409. Domain association remains a separate optional check and does not control the APK window. See [Android evidence](ANDROID-2.3-VERIFICATION.md) and [rollout guide](RELEASE-v2.3.5.md).
 
-## Visual comparison
+## Remaining checks
 
-The three-screen concept and latest rendered screenshots were opened with view_image. Checked first-viewport hierarchy, four action tiles, mobile academic entry, marks semester/division/search order, source grouping, readable type and navy/blue/maroon palette, existing logo treatment, mobile widths and reduced motion. User-provided HOV screenshots supply workflow reference only; this project's layout and navigation remain distinct. Intentional differences from the concept are actual data-driven copy/semesters/records, source-provenance controls, existing Lucide outline icons, and the unchanged real logo instead of the concept placeholder. Existing source photos replace concept illustrations; no invented college news is inserted into live accounts.
+No fresh real AMS or protected Home of VelTech authentication, production load/failover test, real SMTP/merchant delivery or physical Android installation/update was performed. Phone acceptance must cover WebView login/storage, save dialogs, camera/microphone/precise location, system notifications and installer approval. The current live website was not redeployed by this task. Preserve existing private configuration, signing identity and persistent volumes; do not reset data to apply an update.
 
-## Security and limits
-
-Original repositories were not changed; the isolated combined source was updated. Export excludes private configuration, student data, database volumes and signing keys. No production server/database, signing identity or Cloudflare policy was changed. No actual email or message to others was sent.
-
-Real AMS credentials/CAPTCHA/native Home of VelTech access, physical-phone installation/update acceptance, production load, live SMTP delivery and a fresh PostgreSQL/FerretDB profile were not verified. Source sessions still expire and need university verification; source cooldowns/concurrency remain bounded. The current public domain metadata could not be verified from this environment. New public GitHub hosting is blocked by integration write403.
-
-Before deployment read V2.3.3-STUDENT-CLARITY.md and ACADEMIC-REGULATIONS.md, including the explicit old-index migration step and existing APK signing-key compatibility.
+The user selected mprem27/Unieven-AI for this release's project-download publication. The download branch preserves the existing main branch. A public link is valid only after successful publication and hosted-byte verification; publication evidence is recorded separately from these application tests. Android installation links inside the application continue to use its own domain.

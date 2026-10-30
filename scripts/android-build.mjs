@@ -2,8 +2,8 @@ import {readFile,writeFile,access,rm,mkdir,copyFile} from 'node:fs/promises';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {createHash,X509Certificate} from 'node:crypto';
-import {readConfig,androidRoot,projectDirectory,repositoryRoot,argumentsFor,assertPublicDomain,configDigest,BUILD_TOOLS_VERSION,GRADLE_VERSION} from './android-config.mjs';
-import {deploymentResources} from './android-prepare.mjs';
+import {readConfig,androidRoot,projectDirectory,repositoryRoot,argumentsFor,configDigest,BUILD_TOOLS_VERSION,GRADLE_VERSION} from './android-config.mjs';
+import {localWebResources,WRAPPER_SHA256} from './android-prepare.mjs';
 import {verifiedCertificate,verifyApkIdentity,domainAssociation} from './android-release-tools.mjs';
 async function run(command,args,{capture=false,cwd=projectDirectory}={}){
  return new Promise((resolve,reject)=>{let output='';const child=spawn(command,args,{cwd,stdio:capture?['ignore','pipe','inherit']:'inherit',shell:false});if(capture)child.stdout.on('data',v=>{output+=v;});child.once('error',reject);child.once('exit',code=>code===0?resolve(output):reject(new Error(`${path.basename(command)} failed (exit ${code}). No release is confirmed.`)));});
@@ -13,11 +13,14 @@ try{
  if(options['--help']){console.log('Usage: node scripts/android-build.mjs [--config path] [--dry-run] [--require-domain-association]\nLinux/macOS or Windows signed release. SDK/JDK and a private release key required. Domain association is recorded separately; use --require-domain-association to gate delivery on its live deployment.');}
  else{
   const config=await readConfig(options['--config']),output=path.join(androidRoot,'out/veltech-ams-mini-release.apk');
-  if(options['--dry-run'])console.log(JSON.stringify({status:'build-plan-only',deploymentUrl:config.deploymentUrl,project:projectDirectory,output,tools:{node:'>=22.12.0',java:'17 or 21',gradle:GRADLE_VERSION,androidPlatform:36,buildTools:BUILD_TOOLS_VERSION},gates:['Public HTTPS deployment and PWA assets','Generated project matches config','Private release keystore','Android SDK and successful Gradle release build','APK identity, signature and alignment verification'],domainAssociation:'Recorded separately; optional strict live gate',note:'No network, signing, SDK installation, or APK creation performed.'},null,2));
+  if(options['--dry-run'])console.log(JSON.stringify({status:'build-plan-only',runtime:'android-native',deploymentUrl:config.deploymentUrl,project:projectDirectory,output,tools:{node:'>=22.12.0',java:'21',gradle:GRADLE_VERSION,androidPlatform:36,buildTools:BUILD_TOOLS_VERSION},gates:['Validated locally bundled frontend assets','Generated project matches config','Private release keystore','Android SDK and successful Gradle release build','APK identity, signature and alignment verification'],domainAssociation:'Recorded separately; optional strict live gate',note:'No network, signing, SDK installation, or APK creation performed.'},null,2));
   else{
-   await assertPublicDomain(config);await deploymentResources(config);
+
    const generated=JSON.parse(await readFile(path.join(projectDirectory,'velstudents-build.json'),'utf8'));
-   if(generated.configDigest!==configDigest(config))throw new Error('Android config changed. Run android-prepare.mjs before building.');
+   if(generated.runtime!=='android-native' || generated.configDigest!==configDigest(config))throw new Error('Android config changed. Run android-prepare.mjs before building.');
+   const web=await localWebResources(config,path.join(projectDirectory,'app/src/main/assets/web'));
+   if(web.sha256!==generated.assetSha256)throw new Error('Packaged frontend assets changed. Run android-prepare.mjs again.');
+   if(createHash('sha256').update(await readFile(path.join(projectDirectory,'gradle/wrapper/gradle-wrapper.jar'))).digest('hex')!==WRAPPER_SHA256)throw new Error('Generated Gradle wrapper checksum mismatch.');
    const signingKey=path.join(process.env.CAMPUS_ANDROID_KEY_DIRECTORY || path.join(androidRoot,'private'),config.signingKeyFile);await access(signingKey);
    const receiptFile=path.join(androidRoot,'out/signing-receipt.json');await mkdir(path.dirname(output),{recursive:true});await rm(output,{force:true});await rm(receiptFile,{force:true});
    let certificate;
@@ -45,7 +48,7 @@ try{
    let association=domainAssociation([],config,certificate);
    try{const response=await fetch(`${config.deploymentUrl}/.well-known/assetlinks.json`,{redirect:'error',signal:AbortSignal.timeout(20000)});if(response.ok && response.headers.get('content-type')?.includes('application/json'))association=domainAssociation(await response.json(),config,certificate);}catch{/* An installable signed APK does not require a deployed domain statement. */}
    const checksum=createHash('sha256').update(await readFile(output)).digest('hex');
-   const receipt={signatureVerified:true,alignmentVerified:true,certificateSha256:certificate.match(/../g).join(':'),apkSha256:checksum,packageId:config.packageId,versionName:config.versionName,versionCode:config.versionCode,deploymentUrl:config.deploymentUrl,domainAssociation:association};
+   const receipt={runtime:'android-native',webVersion:generated.webVersion,assetSha256:generated.assetSha256,signatureVerified:true,alignmentVerified:true,certificateSha256:certificate.match(/../g).join(':'),apkSha256:checksum,packageId:config.packageId,versionName:config.versionName,versionCode:config.versionCode,deploymentUrl:config.deploymentUrl,domainAssociation:association};
    await writeFile(receiptFile,JSON.stringify(receipt,null,2)+'\n');await writeFile(output+'.sha256',`${checksum}  ${path.basename(output)}\n`);
    console.log(`Verified signed release APK: ${output}\nSHA-256: ${checksum}\nDomain association: ${association.status}. ${association.note}\nTest this APK on a real Android phone before sharing it.`);
    if(options['--require-domain-association'] && !association.verified)throw new Error('The signed APK was built, but strict live domain association is pending. Deploy the generated assetlinks.json and rerun.');

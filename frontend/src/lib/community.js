@@ -1,3 +1,4 @@
+import {isNativeShell,shareNative} from './native-app.js';
 const idOf=value=>String(value?.id ?? value?._id ?? value ?? '');
 export const socialCount=value=>Array.isArray(value)?value.length:Number(value)||0;
 export const socialAuthor=item=>item?.author || item?.user || {};
@@ -29,5 +30,5 @@ export function withSuggestions(feed,members=[]) {
 }
 export async function shareContent(item,kind,notify) {
  const id=idOf(item),path=kind==='reel'?`/reels?reel=${encodeURIComponent(id)}`:`/community/posts/${encodeURIComponent(id)}`,url=`${location.origin}${location.pathname}#${path}`;
- try {if(navigator.share)await navigator.share({title:kind==='reel'?'Campus reel':'Campus post',text:item.text || item.caption || '',url});else {await navigator.clipboard.writeText(url);notify('Link copied');}}catch(error){if(error.name!=='AbortError')notify('Sharing is unavailable in this browser.','error');}
+ try {const value={title:kind==='reel'?'Campus reel':'Campus post',text:item.text || item.caption || '',url};if(isNativeShell())await shareNative(value);else if(navigator.share)await navigator.share(value);else {await navigator.clipboard.writeText(url);notify('Link copied');}}catch(error){if(error.name!=='AbortError')notify('Sharing is unavailable on this device.','error');}
 }

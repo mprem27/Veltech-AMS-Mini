@@ -5,7 +5,7 @@ export function academicNumber(value){
  if(typeof value==='string' && !/^\d+(?:\.\d+)?$/.test(value.trim()))return null;
  const number=Number(value);return Number.isFinite(number) && number>=0?number:null;
 }
-export function resultGradePoints(row){return academicNumber(row?.gradePoints ?? row?.gradePoint);}
+export function resultGradePoints(row){const value=academicNumber(row?.gradePoints ?? row?.gradePoint);return value!==null && value<=10?value:null;}
 export function weightedGpa(rows=[]){
  let credits=0,points=0,included=0,excluded=0;
  const attempts=new Map();

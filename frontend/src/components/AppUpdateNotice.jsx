@@ -2,10 +2,12 @@ import {useEffect,useState} from 'react';
 import {RefreshCw} from 'lucide-react';
 import {useCampus} from '../context/CampusContext';
 import {refreshAppAssets,deferUpdate,updateDeferred} from '../lib/update-policy';
+import {isNativeShell} from '../lib/native-app.js';
 export default function AppUpdateNotice(){
  const {mode,data}=useCampus(),owner=mode==='connected'?String(data?.profile?.id || ''):'browser';
  const [update,setUpdate]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{
+  if(isNativeShell())return;
   let active=true;
   const ready=worker=>{
    // The URL may now serve a newer build than the installed waiting worker.

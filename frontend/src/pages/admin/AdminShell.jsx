@@ -1,3 +1,4 @@
+import {APP_LOGO} from '../../lib/branding.js';
 import {lazy,Suspense,useEffect,useRef,useState} from 'react';
 import {Routes,Route,Navigate,NavLink,Link,useLocation,useNavigate} from 'react-router-dom';
 import {LayoutDashboard,Users,CalendarDays,ShieldCheck,GraduationCap,Mail,FileText,CalendarRange,ClipboardList,MessageSquare,History,Settings,Bell,Menu,X,LogOut,Grid2X2,BriefcaseBusiness,BookOpen,ChevronRight} from 'lucide-react';
@@ -42,7 +43,7 @@ export default function AdminShell(){
  return <div className="admin-app" data-admin-role={data.profile.adminAccessRole || 'owner'}>
   <a className="skip-link" href="#admin-main" onClick={e=>{e.preventDefault();document.getElementById('admin-main')?.focus();}}>Skip to administration</a>
   {open?<button className="admin-scrim" onClick={closeMenu} aria-label="Close administrator navigation"/>:null}
-  <aside ref={drawer} id="administrator-navigation" className={`admin-sidebar ${open?'is-open':''}`} role={open?'dialog':undefined} aria-modal={open?true:undefined} aria-label={open?'Administrator navigation':undefined}><Link className="admin-brand" to="/management" onClick={()=>setOpen(false)}><img src="/assets/original-logo.png" alt="veltech-ams-mini"/><span><strong>veltech mini</strong><small>Administration</small></span></Link><IconButton className="admin-mobile-close" label="Close admin navigation" onClick={closeMenu}><X size={21}/></IconButton>
+  <aside ref={drawer} id="administrator-navigation" className={`admin-sidebar ${open?'is-open':''}`} role={open?'dialog':undefined} aria-modal={open?true:undefined} aria-label={open?'Administrator navigation':undefined}><Link className="admin-brand" to="/management" onClick={()=>setOpen(false)}><img src={APP_LOGO} alt="veltech-ams-mini"/><span><strong>veltech mini</strong><small>Administration</small></span></Link><IconButton className="admin-mobile-close" label="Close admin navigation" onClick={closeMenu}><X size={21}/></IconButton>
    <nav className="admin-navigation-groups" aria-label="Administrator navigation">{groups.map(group=><section className="admin-nav-group" key={group.label}><h2>{group.label}</h2>{group.links.map(({to,label,icon,end})=>{const Icon=icons[icon];return <NavLink key={to} to={to} end={end} className={({isActive})=>isActive?'active':''} onClick={()=>setOpen(false)}><Icon size={19}/><span>{label}</span></NavLink>;})}</section>)}</nav>
    <div className="admin-sidebar-bottom"><div className="admin-sidebar-account"><Avatar name={data.profile.name} src={data.profile.image}/><span><strong>{data.profile.name}</strong><small>{adminRoleLabel(data.profile)}</small></span><IconButton label="Sign out of administration" onClick={logout}><LogOut size={18}/></IconButton></div></div>
   </aside>

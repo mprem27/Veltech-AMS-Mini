@@ -1,7 +1,8 @@
 export const ANDROID_PACKAGE_ID='in.velstudents.veltechams';
 export const ANDROID_INSTALL_URL='https://app.veltech-mini-ams.me/#/install';
 export const ANDROID_APK_URL='https://app.veltech-mini-ams.me/api/campus/app-release/latest.apk';
-export function androidInstallation({referrer='',search='',packageId=ANDROID_PACKAGE_ID}={}){
+export function androidInstallation({referrer='',search='',packageId=ANDROID_PACKAGE_ID,nativeRuntime}={}){
+ if(nativeRuntime?.runtime==='android-native' && nativeRuntime.packageId===packageId && Number.isInteger(nativeRuntime.versionCode) && nativeRuntime.versionCode>0)return {installed:true,versionCode:nativeRuntime.versionCode};
  let origin;try{origin=new URL(referrer);}catch{}
  const params=new URLSearchParams(search),claimed=params.get('androidPackage'),code=Number(params.get('androidVersionCode'));
  const trusted=origin?.protocol==='android-app:' && origin.hostname===(packageId || ANDROID_PACKAGE_ID);

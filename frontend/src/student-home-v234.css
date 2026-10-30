@@ -1,0 +1,46 @@
+/* Official identity stays readable without taking over the student dashboard. */
+.student-home-v234 .student-home-identity{margin:0 0 14px;padding:18px 20px;border:1px solid #dce7f3;border-top:3px solid #77bbf3;border-radius:18px;background:linear-gradient(120deg,#f3f9ff 0%,#fff 72%);box-shadow:0 4px 18px #193c6405;min-width:0}
+.student-home-heading{display:flex;align-items:flex-start;gap:14px;min-width:0}
+.student-home-photo{display:flex;flex:0 0 auto;padding:0;border:0;border-radius:15px;background:#e4effb;cursor:pointer}
+.student-home-photo .avatar.large{width:58px;height:58px;flex:0 0 58px;border:2px solid #fff;border-radius:15px;box-shadow:0 0 0 1px #d3e3f4;color:#244967;background:#e5f1ff;font-size:19px}
+.student-home-photo .avatar img{width:100%;height:100%;object-fit:cover;border-radius:13px}
+.student-home-v234 .student-home-heading .home-heading{display:flex;flex:1;align-items:flex-start;justify-content:space-between;gap:14px;min-width:0;margin:0}
+.student-home-v234 .home-heading>div:first-child{min-width:0;flex:1}
+.student-home-v234 .home-heading h1{margin:0;font-size:25px;line-height:1.25;letter-spacing:-.035em;font-weight:750;color:#17395c;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-overflow:clip;max-height:none;-webkit-line-clamp:unset}
+.student-home-v234 .home-heading p{margin:5px 0 0;font-size:12px;line-height:1.4;letter-spacing:.015em;color:#58728d;overflow-wrap:anywhere}
+.student-home-v234 .home-heading .heading-actions{display:flex;flex:0 0 auto;align-self:flex-start;width:auto;margin:0}
+.student-home-v234 .clarity-sync-button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 11px;background:#fff;border:1px solid #d9e5f2;border-radius:11px;color:#315879;font-size:12px}
+.student-band-v234{min-width:0}
+.student-band-v234.is-compact{margin:13px 0 0;padding:12px 0 0;border-top:1px solid #dce7f3}
+.student-band-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 20px;margin:0;padding:0}
+.student-band-facts>div{min-width:0}
+.student-band-facts dt{margin:0 0 3px;color:#637b94;font-size:10px;font-weight:500;line-height:1.3}
+.student-band-facts dd{margin:0;color:#214362;font-size:12px;font-weight:650;line-height:1.4;overflow-wrap:anywhere;white-space:normal}
+.student-band-unavailable{margin:0;color:#637b94;font-size:12px;line-height:1.5}
+.student-band-v234:not(.is-compact){padding:16px 18px;margin:0 0 14px}
+.student-band-profile{display:flex;align-items:center;gap:12px;width:100%;padding:0;margin:0 0 14px;border:0;background:transparent;text-align:left;color:#214362}
+.student-band-profile>.avatar{flex-shrink:0}
+.student-band-profile>span:not(.avatar){display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
+.student-band-profile strong{font-size:15px;line-height:1.4}
+.student-band-profile small{font-size:11px;color:#637b94}
+.student-home-photo:focus-visible,.student-band-profile:focus-visible{outline:3px solid #3e8bcd;outline-offset:4px}
+@media(max-width:760px){
+ .student-home-v234 .student-home-identity{padding:14px;margin-bottom:12px;border-radius:16px}
+ .student-home-heading{gap:11px}
+ .student-home-photo .avatar.large{width:49px;height:55px;flex-basis:49px;border-radius:12px;font-size:17px}
+ .student-home-photo .avatar img{border-radius:10px}
+ .student-home-v234 .student-home-heading .home-heading{gap:7px}
+ .student-home-v234 .home-heading h1{font-size:20px;line-height:1.3}
+ .student-home-v234 .home-heading p{font-size:10px;margin-top:4px}
+ .student-home-v234 .clarity-sync-button{width:36px;min-height:36px;padding:8px;border-radius:10px}
+ .student-home-v234 .clarity-sync-button>span{display:none}
+ .student-band-v234.is-compact{padding-top:11px;margin-top:12px}
+ .student-band-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+ .student-band-facts dt{font-size:10px;margin-bottom:2px}
+ .student-band-facts dd{font-size:11px;line-height:1.35}
+}
+[data-theme=dark] .student-home-v234 .student-home-identity{background:linear-gradient(120deg,#1b344e,#183047);border-color:#37546f;border-top-color:#77bbf3}
+[data-theme=dark] .student-home-v234 .home-heading h1,[data-theme=dark] .student-band-facts dd,[data-theme=dark] .student-band-profile{color:#e3effc}
+[data-theme=dark] .student-home-v234 .home-heading p,[data-theme=dark] .student-band-facts dt,[data-theme=dark] .student-band-unavailable,[data-theme=dark] .student-band-profile small{color:#adc2d8}
+[data-theme=dark] .student-band-v234.is-compact{border-color:#37546f}
+[data-theme=dark] .student-home-v234 .clarity-sync-button{background:#213d57;border-color:#49647d;color:#d7eaff}

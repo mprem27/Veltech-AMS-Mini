@@ -1,7 +1,8 @@
 const DATABASE='veltech-ams-mini-downloads',STORE='files',MAX_BYTES=50*1024*1024,MAX_FILE=15*1024*1024;
 let activeOwner='demo',ownerGeneration=0;
-export function setDownloadOwner(owner){const next=String(owner || 'demo');if(next!==activeOwner)ownerGeneration++;activeOwner=next;}
+export function setDownloadOwner(owner){const next=String(owner || 'demo');if(next===activeOwner)return;ownerGeneration++;activeOwner=next;globalThis.window?.dispatchEvent?.(new Event('campus:download-owner-changed'));}
 export function downloadOwner(){return activeOwner;}
+export function downloadContext(){return {owner:activeOwner,generation:ownerGeneration};}
 function database(){return new Promise((resolve,reject)=>{if(!globalThis.indexedDB){reject(new Error('Device download storage is unavailable in this browser.'));return;}const request=indexedDB.open(DATABASE,1);request.onupgradeneeded=()=>{const store=request.result.createObjectStore(STORE,{keyPath:'id'});store.createIndex('owner','owner');};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
 async function run(mode,fn){const db=await database();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,mode);let result,failure;fn(tx.objectStore(STORE),value=>{result=value;},error=>{failure=error;tx.abort();});tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(failure || tx.error || new Error('Device storage could not be updated.'));});}finally{db.close();}}
 export function listDeviceDownloads(owner=activeOwner){return run('readonly',(store,done)=>{const request=store.index('owner').getAll(owner);request.onsuccess=()=>done(request.result.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)));});}

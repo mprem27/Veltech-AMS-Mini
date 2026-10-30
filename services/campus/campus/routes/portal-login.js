@@ -31,7 +31,8 @@ export function registerPortalLogin(router,config){
  router.post('/academics/ams/refresh',config.auth,async(req,res)=>{
   const link=await AcademicLink.findOne({user:req.user._id}).select('+sealedToken');
   if(!link || !config.linkKey)fail(409,'Sign in with your AMS username and password to refresh your records.');
-  res.json(await academicLinks(config).read(req.user,'/campus/ams/refresh','POST',{}));
+  try{res.json(await academicLinks(config).read(req.user,'/campus/ams/refresh','POST',{}));}
+  catch(error){if(error.status===401)fail(409,'Sign in to the university source again to refresh your records. Your app account stays signed in.');throw error;}
  });
  router.post('/portal/challenge',async(req,res)=>{
   if(!config.linkKey)fail(503,'Configure the persistent academic encryption key before AMS sign-in.');
@@ -56,7 +57,7 @@ export function registerPortalLogin(router,config){
    if(!challenge || typeof challenge.challengeId!=='string' || !challenge.requiresCaptcha)fail(502,'AMS requested unsupported verification. Retry when the portal is available.');
    return res.json({verificationRequired:true,challenge});
   }
-  if(req.user?.portalPrincipal && req.user.portalPrincipal!==result.portalPrincipal){
+  if(req.user && (req.user.portalPrincipal!==result.portalPrincipal || req.user.portalAcademicId!==result.user?.id)){
    try{await config.academic.request(result.token,'/campus/ams/logout','POST',{});}catch{}
    fail(403,'Sign in with the AMS account already linked to this workspace. Sign out before switching accounts.');
   }
@@ -78,13 +79,14 @@ export function registerPortalLogin(router,config){
  };
  router.post('/portal/login',portalSignIn);
  router.post('/portal/sign-in',async(req,res)=>{
-  const {identity,password}=req.body || {};
-  if(typeof identity!=='string' || !identity.trim() || identity.length>200 || typeof password!=='string' || !password || password.length>200)fail(400,'Enter your username or email and password.');
+  const {identity,password,verifyUniversity}=req.body || {};
+  if(typeof identity!=='string' || !identity.trim() || identity.length>200 || typeof password!=='string' || !password || password.length>200 || (verifyUniversity!==undefined && typeof verifyUniversity!=='boolean'))fail(400,'Enter your username or email and password.');
   const clean=identity.trim().toLowerCase();
   const mailbox=/^(vtu[0-9]{3,12})(?:@veltech\.edu\.in)?$/.exec(clean);
   const user=await User.findOne({$or:[{email:clean},{username:clean},{recoveryEmail:clean,recoveryEmailVerifiedAt:{$type:'date'}},...(mailbox?[{portalPrincipal:mailbox[1]}]:[])]});
   if(user?.isActive===false)fail(401,'Incorrect username or password.');
-  if(req.body.challengeId===undefined && canUsePortalPassword(user) && mailbox?.[1]===user.portalPrincipal && Buffer.byteLength(password,'utf8')<=72 && await bcrypt.compare(password,user.password)){
+  if(req.body.challengeId===undefined && !verifyUniversity && canUsePortalPassword(user) && mailbox?.[1]===user.portalPrincipal){
+   if(Buffer.byteLength(password,'utf8')>72 || !await bcrypt.compare(password,user.password))fail(401,'Incorrect username or password.');
    if(req.user?.portalPrincipal && req.user.portalPrincipal!==user.portalPrincipal)fail(403,'Sign in with the AMS account already linked to this workspace. Sign out before switching accounts.');
    const {csrfToken}=await issueSession(user,res,config);return res.json({user:publicUser(user),csrfToken,source:'workspace-password'});
   }

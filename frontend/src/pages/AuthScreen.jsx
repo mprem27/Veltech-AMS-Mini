@@ -1,3 +1,4 @@
+import {APP_LOGO} from '../lib/branding.js';
 import {useState} from 'react';
 import {GraduationCap,ShieldCheck,ArrowLeft,Mail,KeyRound} from 'lucide-react';
 import {Button,Field,Feedback} from '../components/UI';
@@ -31,7 +32,7 @@ export default function AuthScreen({onClose=()=>{},onSuccess,compact=false,initi
   finally {setBusy(false);}
  }
  const content=<section className="identity-form-panel">
-  <div className="identity-form-brand"><img src="/assets/original-logo.png" alt="veltech-ams-mini logo"/><span>veltech-ams-mini<small>Your campus, connected.</small></span></div>
+  <div className="identity-form-brand"><img src={APP_LOGO} alt="veltech-ams-mini logo"/><span>veltech-ams-mini<small>Your campus, connected.</small></span></div>
   <div className="identity-heading"><span className="identity-step-icon">{step==='code'?<Mail size={23}/>:tab==='reset'?<KeyRound size={23}/>:<GraduationCap size={24}/>}</span><h1>{step==='code'?'Check your recovery email':step==='password'?'Choose an application password':tab==='login'?(loginArea==='admin'?'Administrator sign in':loginArea==='faculty'?'Faculty sign in':'Application sign-in'):'Recover application access'}</h1><p>{step==='code'?'Enter the six-digit code within five minutes. Keep this browser open.':tab==='login'?(loginArea?'Use the account issued by your college administrator.':'Use a provisioned account or your recovered application password.'):'Use your college VTU email or a recovery email you verified in Settings. This changes your application password; your AMS password stays the same.'}</p></div>
   <form onSubmit={submit} className="identity-form">
    {step==='details' && tab==='login'?<><Field label="Recovery email or provisioned email / username" autoComplete="username" value={form.identity} maxLength={200} required onChange={event=>update('identity',event.target.value)}/><Field label="Application password" type="password" autoComplete="current-password" value={form.password} maxLength={100} required onChange={event=>update('password',event.target.value)}/></>:null}
@@ -44,5 +45,5 @@ export default function AuthScreen({onClose=()=>{},onSuccess,compact=false,initi
   <p className="identity-security"><ShieldCheck size={16}/>Accounts are created through AMS sign-in or administrator provisioning. Application password resets sign out your devices.</p>
  </section>;
  if(compact)return <div className="identity-compact">{content}</div>;
- return <main className="identity-page"><aside className="identity-art"><div className="identity-orbit"/><img src="/assets/original-logo.png" alt=""/><span className="identity-eyebrow">ONE CONNECTED CAMPUS</span><h2>Study. Discover.<br/>Belong.</h2><p>Classes and attendance, memorable events, and a community that moves you forward.</p><div className="identity-art-footer"><ShieldCheck size={20}/><span>Your student records stay in your own account.</span></div></aside>{content}</main>;
+ return <main className="identity-page"><aside className="identity-art"><div className="identity-orbit"/><img src={APP_LOGO} alt=""/><span className="identity-eyebrow">ONE CONNECTED CAMPUS</span><h2>Study. Discover.<br/>Belong.</h2><p>Classes and attendance, memorable events, and a community that moves you forward.</p><div className="identity-art-footer"><ShieldCheck size={20}/><span>Your student records stay in your own account.</span></div></aside>{content}</main>;
 }

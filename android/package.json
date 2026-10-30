@@ -1,8 +1,8 @@
 {
   "name": "veltech-ams-mini-android",
-  "version": "2.3.3",
+  "version": "2.3.5",
   "private": true,
-  "description": "Pinned Bubblewrap tools for the Veltech AMS mini Trusted Web Activity",
+  "description": "Standalone Android Activity with bundled shared React screens and an origin-restricted device bridge",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -12,9 +12,5 @@
     "assetlinks": "node ../scripts/android-assetlinks.mjs",
     "build:release": "node ../scripts/android-build.mjs",
     "test": "node --test tests/*.test.mjs"
-  },
-  "dependencies": {
-    "@bubblewrap/cli": "1.27.0",
-    "@bubblewrap/core": "1.27.0"
   }
 }

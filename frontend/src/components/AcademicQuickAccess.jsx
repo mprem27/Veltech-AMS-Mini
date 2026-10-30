@@ -1,6 +1,7 @@
 import {ArrowUpRight,CalendarDays,ChartNoAxesColumn,ClipboardList,CalendarRange} from 'lucide-react';
 import {useCampus} from '../context/CampusContext';
 import useAcademicSummary from '../hooks/useAcademicSummary';
+import {academicSummaryLabels} from '../lib/academic-summary.js';
 import {visibleAcademicRows} from '../lib/academic-source';
 import {attendancePlan,subjectAttendance} from '../lib/attendance-tools';
 
@@ -10,12 +11,12 @@ export function useStudentSummary(){
 }
 export default function AcademicQuickAccess({navigate,summary,expanded=false}){
  const {data,mode}=useCampus(),subjects=(data.subjects || []).map(subjectAttendance),valid=subjects.length>0 && subjects.every(row=>row.valid),present=subjects.reduce((sum,row)=>sum+(row.present || 0),0),total=subjects.reduce((sum,row)=>sum+(row.total || 0),0),attendance=valid?attendancePlan(present,total,75):null;
- const cgpa=summary?.overall?.cgpa,calculated=summary?.overall?.cgpaSource!=='published';
+ const cgpa=summary?.overall?.cgpa,labels=summary?.labels || academicSummaryLabels(summary,mode);
  const percentage=summary?.percentage;
- const percentageLabel=percentage?.source==='published'?(mode==='demo'?'sample':'published'):percentage?.source==='project-rule' || summary?.estimatedPoints && summary?.overall?.cgpaSource!=='published'?'estimate':'calculated';
+ const resultsDetail=expanded?`${labels.cgpaCompact} · ${Number.isFinite(percentage?.value)?`${percentage.value.toFixed(2)}% · ${labels.percentageCompact}`:'Percentage unavailable'}`:Number.isFinite(cgpa)?labels.cgpaCompact:'Semester grades & CGPA';
  const rows=[
   ['attendance','Attendance',attendance?.percent!==null && attendance?.percent!==undefined?`${attendance.percent}%`:'View attendance','Subject totals & calendar',CalendarDays],
-  ['results','Results',Number.isFinite(cgpa)?`${cgpa.toFixed(2)} CGPA`:'View results',expanded && Number.isFinite(percentage?.value)?`${percentage.value.toFixed(2)}% · ${percentageLabel}`:calculated && Number.isFinite(cgpa)?'Calculated · all semesters':'Semester grades & CGPA',ChartNoAxesColumn],
+  ['results','Results',Number.isFinite(cgpa)?`${cgpa.toFixed(2)} ${labels.cgpa}`:'View results',resultsDetail,ChartNoAxesColumn],
   ['marks','Marks','Tests & internal','Unit tests, lab and internal',ClipboardList],
   ['timetable','Timetable',(data.classes || []).length?`${data.classes.length} classes today`:'View timetable','Today & full week',CalendarRange],
  ];

@@ -35,3 +35,4 @@ android/out/
 .campus-releases/
 app-releases/
 migration-reports/
+android/native-template/build/

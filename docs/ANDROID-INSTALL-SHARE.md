@@ -1,37 +1,41 @@
 # Install and share the Android APK
 
-Share this public page with students:
-
-**https://app.veltech-mini-ams.me/#/install**
-
-It provides the Android APK, current release details, and installation instructions before sign-in. Settings → Android app & updates offers the same APK actions. **Share download page** uses the device share sheet when available and otherwise copies the guide link. **Copy APK link** copies the stable direct attachment:
+Share **https://app.veltech-mini-ams.me/#/install** with students. It shows current APK details and instructions before sign-in. The stable direct link is:
 
 `https://app.veltech-mini-ams.me/api/campus/app-release/latest.apk`
 
-Both URLs use the app’s own domain. The direct URL always selects the latest locally published verified release and does not redirect to GitHub or another download host. Do not distribute CI artifact URLs or links to authenticated settings pages.
+Both links use the app's own domain. **Share download page** opens the available device share sheet or copies the guide link; **Copy APK link** copies the direct attachment. Share these links after publishing the verified release, not an authenticated settings page or GitHub Actions artifact.
 
-## On an Android phone
+## Install on Android
 
-1. Open the public page above and select **Download Android APK**.
-2. Open the browser’s Downloads and open `veltech-ams-mini-<version>.apk`. If Android asks, review the source and allow this browser to install the file.
-3. Review and confirm **Install** or **Update** in Android. Open the app from Android’s app drawer. Existing APK users need an update signed with the same certificate and a higher Android version code.
+1. Open the public install page and choose **Download Android APK**.
+2. Open the downloaded APK. If Android asks, review the source and approve that browser's permission to install this file.
+3. Review Android's **Install** or **Update** prompt, then open **Veltech mini** from the app drawer.
 
-The website reports **Download requested** after the link is pressed. It cannot confirm that the browser saved the APK or Android installed it. If nothing downloads, check the release again. If the server reports that the release changed, refresh the release details and use the new button.
+The 2.3.5 APK is package `in.velstudents.veltechams`, Android versionCode 20307. It opens bundled React screens in a native Android Activity using Android System WebView; Chrome does not host its main screen. The website and optional browser-installed PWA remain separate clients.
 
-Chrome’s menu item **Install app** or **Add to Home screen** installs a separate browser web app. Android may describe it as **From Chrome**, using the web manifest’s short name **Veltech mini**. That browser installation does not establish the Android package identity `in.velstudents.veltechams`. Browser standalone mode and URL query flags are never treated as proof that the APK is installed. The APK is a Trusted Web Activity: it uses a compatible browser to display the website, while its signed Android package and app-drawer entry are distinct from a Chrome-installed web app. Removing a browser web app is optional; the APK does not require deleting saved website data.
+The browser page reports **Download requested** after opening the attachment; it cannot confirm that the file was saved or installed. If the release changed, refresh its details and retry. Inside the native app, Settings → Android app & updates downloads the checked APK and opens Android's installer. Opening that installer does not confirm installation.
 
-Android, the browser, and Play Protect control prompts and reputation warnings. A valid signature and working domain association cannot guarantee that a device suppresses warnings. Review warnings and stop if the source or package identity differs. Do not turn off Play Protect or other device protections. The web page cannot install silently or override the device’s decision.
+Updates require the same package/signing certificate and a higher versionCode. A first update from the old TWA may ask you to sign in once because Chrome and WebView use separate storage. Later same-key native updates preserve cookies and saved app data. Do not clear storage or uninstall for a routine update; expired sessions still require a normal login.
 
-## Delivery and integrity
+Android and Play Protect control source approval and reputation warnings. A valid signature or domain association cannot suppress them. Review the source/package and stop if they differ from the expected release; keep device protections enabled.
 
-Release metadata at `/api/campus/app-release` is public and contains no account information. The UI validates the package, version, size, SHA-256, and exact relative pinned URL `/api/campus/app-release/apk?sha=<sha256>` before exposing its primary download. The browser downloads this same-origin attachment directly, preserving the website origin in the download manager instead of using a JavaScript Blob URL. The server serves only the local APK named by its checked publication manifest, checks its SHA-256, and requires the expected checksum on the pinned endpoint. A changed checksum returns HTTP 409. The stable share link selects the latest verified release at the time it is opened.
+## Files and device permissions
 
-The browser does not repeat the hash check in JavaScript before saving. HTTPS protects transport; server publication and hash checks protect release selection; Android verifies the APK’s signature during installation. Operators can independently compare the downloaded file to the displayed SHA-256. No remote redirect, caller-supplied file URL, new account permission, or new authentication mechanism is used. The exported byte-verification helper remains available for independent checks and existing tests.
+The APK saves exported files through Android's save picker and uses its share sheet. Choose a destination or cancel. Camera, microphone and location use explicit Android permissions when requested; declining leaves other features available. Optional native alerts respect notification permission/preferences. Background delivery while the APK is closed is not promised.
 
-## Deployment checks
+The whole-logo opening animation runs on fresh opening and may replay after a longer background return. Ordinary navigation and short permission/file-picker returns do not restart it. Reduced-motion and disabled-animation preferences remain respected.
 
-Deploy the frontend, the verified release directory, and the generated `/.well-known/assetlinks.json` for **app.veltech-mini-ams.me** using the existing deployment guide. Metadata and both APK routes must work without signing in. Preserve `Cache-Control: no-store`, APK content type and attachment disposition. Bypass edge caching and HTML/challenge substitution for these existing public release endpoints; keep account and academic API protections intact. Do not publish signing keys or put them into Docker images.
+## APK updates and website updates
 
-Check the public metadata version/package/hash, download its exact pinned URL and compare the file’s SHA-256. Confirm the stable link returns the APK without an external redirect. Check an old checksum returns 409 after publishing a new release. Verify `/.well-known/assetlinks.json` over public HTTPS without redirects or challenge pages and with the expected package and signing certificate; a local signing receipt is not proof that the public association is live. Then test an actual Android installation and same-key update. A website deployment alone cannot replace an APK already on a phone.
+The APK's screens are packaged with that version. Accepting a signed APK update changes those screens; **Later · 24 hours** defers its reminder for the current account. A website deployment cannot replace the APK on your phone.
 
-Asset refresh and **Later** retain their existing behavior: website updates use the service worker lifecycle, retain sessions/private caches/saved downloads, and never reset or reinstall the native app.
+Website/PWA clients retain their opt-in service-worker updates, sessions, saved records and downloads. In a browser, **Install app** / **Add to Home screen** installs the separate web app. This PWA action is not offered inside the native APK. Browser standalone mode and query parameters never prove that the signed Android package is installed.
+
+## Delivery checks for operators
+
+`/api/campus/app-release` is public and contains no account information. The UI validates package, version, size, SHA-256 and the exact pinned URL `/api/campus/app-release/apk?sha=<sha256>`. The server serves only its locally published verified APK, checks its hash and returns 409 if the pinned checksum is stale. `latest.apk` selects the verified release current when opened; neither route redirects to another host.
+
+Browser downloads use the direct same-origin attachment and rely on HTTPS, server publication/hash checks and Android's signature check; the browser does not hash the full APK in JavaScript before saving. The native updater additionally checks SHA-256, package, version and installed signing identity before invoking the installer, and rejects redirects. Operators should compare actual downloaded bytes with the published hash.
+
+Use [the AWS/Cloudflare guide](ANDROID-UPDATE-DEPLOYMENT.md) to publish the frontend/API and release directory. Keep public release routes accessible without sign-in, edge caching or challenge/HTML substitution while retaining private API authentication. Digital Asset Links remain a separate optional association check. Verify the downloaded APK and test a real installation/same-key update before distribution. See [the 2.3.5 checklist](RELEASE-v2.3.5.md).

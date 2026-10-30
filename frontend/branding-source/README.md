@@ -16,3 +16,5 @@ with a short fade/settle, without independently rotating or deforming the centre
 The older five aligned PNG paths are regenerated for cached-client compatibility;
 new introduction code does not assemble or animate these parts separately.
 Original project reference remains at public/assets/project-original-logo.png.
+
+2.3.4 serves these same approved image bytes through versioned `hybrid-logo-v234.png`, `app-v234-192.png` and `app-v234-512.png` URLs. The central constants live in `shared/app-branding.mjs`; app, manifest and native generator use them. The old paths remain compatible aliases.

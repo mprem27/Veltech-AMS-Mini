@@ -1,0 +1,25 @@
+/* One intact emblem, followed by a quiet settle and handoff to the live app. */
+.app-launch{gap:20px;background:#f7faff;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));transition:opacity 180ms ease-out}
+.app-launch-mark{width:min(300px,74vw,44dvh);height:min(300px,74vw,44dvh);perspective:none;isolation:auto}
+.app-launch-mark .hybrid-logo-mark,.app-launch-mark .app-launch-static{display:block;width:100%;height:100%;object-fit:contain;filter:none;transform-origin:center;will-change:auto}
+.app-launch-mark .hybrid-logo-mark{animation:native-mark-arrive 620ms cubic-bezier(.22,.7,.24,1) both}
+.app-launch>strong{color:#27356a;font-size:23px;letter-spacing:-.04em;animation:native-name-arrive 280ms ease-out 160ms both}
+.app-launch-progress{width:112px;height:3px;overflow:hidden;border-radius:3px;background:#dce3f0;animation:native-name-arrive 200ms ease-out 180ms both}
+.app-launch-progress>span{display:block;width:100%;height:100%;border-radius:inherit;background:#27356a;transform-origin:left center;animation:native-opening-progress 800ms cubic-bezier(.22,.65,.3,1) both}
+.app-launch[data-phase=settled] .app-launch-progress>span,.app-launch[data-phase=leaving] .app-launch-progress>span{background:#354880}
+.app-launch[data-transition=leaving]{opacity:0;pointer-events:none}
+.app-launch[data-motion=reduced],.app-launch[data-motion=reduced] *{animation:none!important;transition:none!important;transform:none!important;opacity:1!important}
+:root[data-theme=dark] .app-launch{background:#12243c}
+:root[data-theme=dark] .app-launch>strong{color:#e2eeff}
+:root[data-theme=dark] .app-launch-progress{background:#304563}
+:root[data-theme=dark] .app-launch-progress>span{background:#9eafe4}
+@keyframes native-mark-arrive{from{opacity:.72;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes native-name-arrive{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes native-opening-progress{0%{transform:scaleX(.08)}65%{transform:scaleX(.78)}100%{transform:scaleX(1)}}
+
+/* Local press feedback adds no route transitions or component remounts. */
+.app-launch-content :where(.button,.icon-button,.phone-bottom-nav button){transition:background-color 160ms ease,border-color 160ms ease,transform 120ms ease-out,opacity 120ms ease-out}
+.app-launch-content :where(.button,.icon-button,.phone-bottom-nav button):active:not(:disabled){transform:scale(.98);opacity:.86}
+:root[data-motion=reduced] .app-launch-content :where(.button,.icon-button,.phone-bottom-nav button){transition:none}
+:root[data-motion=reduced] .app-launch-content :where(.button,.icon-button,.phone-bottom-nav button):active{transform:none}
+@media(prefers-reduced-motion:reduce){.app-launch,.app-launch *{animation:none!important;transition:none!important;transform:none!important;opacity:1!important}.app-launch-content :where(.button,.icon-button,.phone-bottom-nav button){transition:none}.app-launch-content :where(.button,.icon-button,.phone-bottom-nav button):active{transform:none}}

@@ -187,7 +187,9 @@ export function CampusProvider({children}) {
    if(!same){await Promise.allSettled([clearWorkspaceCache(),...(previous.profile.id?[clearDeviceDownloads(String(previous.profile.id))]:[])]);if(!gate.current.currentAccount(ticket))return false;}
    if(!restoring)clearLocalLogout();
    campusIdentity.current=result.user;if(!same)snapshotStatus.current=null;
-   const next={...(same?previous:blank()),profile:mergeCampusProfile(result.user,same?(previous.profile.officialProfile || previous.profile):{}),syncStatus:result.syncStatus || (same?previous.syncStatus:null)};
+   // Only a completed university sign-in replaces an expired source attempt.
+   // Restoring the app's own session must not claim to renew AMS access.
+   const next={...(same?previous:blank()),...(result.source==='ams-manual-login'?{sourceRefresh:{state:'idle'}}:{}),profile:mergeCampusProfile(result.user,same?(previous.profile.officialProfile || previous.profile):{}),syncStatus:result.syncStatus || (same?previous.syncStatus:null)};
    demoRegistrations.current?.invalidate();academicRevision.current++;accountKey.current=`connected:${result.user.id}`;setApiOwner(result.user.id);setCsrf(result.csrfToken);verifiedRef.current=true;setOffline(false);modeRef.current='connected';setMode('connected');setLive(next);setSessionState('ready');setSessionError('');setWelcomeStage(restoring?'':'syncing');setAcademicSessionGeneration(value=>value+1);
    await rememberVerifiedWorkspace(String(result.user.id),next).catch(()=>{});if(!gate.current.currentAccount(ticket))return false;
    adopted=true;void refresh(result.user);if(!gate.current.currentAccount(ticket))return false;if(success)notify(success);return true;

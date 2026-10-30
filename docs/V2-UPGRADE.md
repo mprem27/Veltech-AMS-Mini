@@ -1,5 +1,7 @@
 # veltech-ams-mini · 2.0.0 setup and upgrade
 
+This remains the Windows Docker/database setup guide. For the current **2.3.5 / Android 20307** release, also read [the release checklist](RELEASE-v2.3.5.md). Existing database profiles, private configuration and volumes remain unchanged.
+
 ## New Windows installation
 
 1. Install Docker Desktop and start its Linux container engine. No Ubuntu terminal,
@@ -215,14 +217,22 @@ After configuring production, run `node scripts/production-check.mjs --postgres 
 
 ## Android installation and direct updates
 
-Your public deployment URL is intentionally left for you to add later in
-**`android/config.local.json` → `deploymentUrl`**, copied from
-`android/config.example.json`. Follow `docs/ANDROID.md` to generate the TWA,
-configure your real HTTPS domain/Digital Asset Links and build a signed APK on
-Windows. Keep the existing package ID and signing key for an upgrade; increase
-`versionCode`. The current example release is 2.1.0 / 20100. Do not lose the signing key.
+Current release configuration is `android/config.release.json`: origin
+`https://app.veltech-mini-ams.me`, package `in.velstudents.veltechams`, version
+**2.3.5 / 20307**. Follow [ANDROID.md](ANDROID.md) to build the production
+frontend, then package it into the native Android Activity/System WebView:
 
-After `npm --prefix android run build:release` has verified the APK and produced
+```powershell
+node scripts/android-prepare.mjs --config android/config.release.json --local-web frontend/dist
+node scripts/android-build.mjs --config android/config.release.json
+```
+
+Keep the existing signing key for an upgrade and increase `versionCode`.
+Preparation uses local assets; live domain association is an optional separate
+gate. For an independent deployment, copy `android/config.example.json` to
+private `android/config.local.json` and configure its HTTPS origin explicitly.
+
+After the build has verified the APK and produced
 `android/out/signing-receipt.json`, publish its public files:
 
 ```powershell
@@ -237,8 +247,10 @@ package ID), then recreate the campus service. In Docker, one way to copy is:
 
 ```powershell
 docker compose exec campus mkdir -p /app/media/app-releases
-docker compose cp ./app-releases/. campus:/app/media/app-releases
+Get-ChildItem .\app-releases\*.apk | ForEach-Object { docker compose cp $_.FullName campus:/app/media/app-releases/ }
+docker compose cp ./app-releases/release.json campus:/app/media/app-releases/release.json.next
 docker compose exec -u root campus chown -R node:node /app/media/app-releases
+docker compose exec campus mv /app/media/app-releases/release.json.next /app/media/app-releases/release.json
 ```
 
 Create that directory as the container's `node` user first if needed. With a
@@ -247,18 +259,20 @@ all commands. Both release files must be readable by the campus service user.
 Keep keystores, signing passwords and private env files off the web server.
 
 Settings shows the release only when metadata and the actual APK checksum agree.
-Download streams the binary directly from the app origin; it does not redirect to
-a hosting page. Android's browser download manager saves it and Android asks the
-user to approve installation. Silent installation is not provided. TWA launcher
-metadata identifies the installed release; older wrappers may show version unknown.
-Web installation does not prove that an APK is installed elsewhere on the device.
+Browser downloads stream directly from the app origin. The native updater checks
+the pinned APK's checksum/package/version/signing identity and opens Android's
+installer. Android controls source approval and installation warnings. The native
+bridge identifies the installed release; browser standalone mode or query flags
+cannot establish APK installation.
 
-Updating preserves the same-origin browser session and restores it on reopening;
-no password is saved and no forced logout is performed. An intentionally revoked
-or expired sign-in still requires authentication. This ZIP includes Android
-packaging source, **not a signed APK**: your HTTPS URL and operator-owned signing
-key are still required. Test the built APK and update on real phones before
-student distribution.
+The first TWA-to-native upgrade may need one login because Chrome and WebView
+storage are separate. Later same-key native updates preserve cookies, IndexedDB
+and app-private data; expired/revoked sessions still require authentication.
+Never clear app data or uninstall for a normal upgrade. The APK bundles its static
+UI, while `/api/*` uses the existing HTTPS backend. Website/PWA service-worker
+updates remain separate and do not replace the installed APK's screens. Building
+requires the retained private signing key, which is excluded from delivery.
+Test the actual phone's installation and update before student distribution.
 
 ## What to upload to GitHub
 

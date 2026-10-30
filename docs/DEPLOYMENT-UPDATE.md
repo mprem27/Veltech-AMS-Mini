@@ -1,6 +1,6 @@
 # Setup, update and install
 
-This is the complete combined **veltech-ams-mini** application. The package stays at **1.8.0**. Use a current Node.js 24 LTS and Docker Desktop with Linux containers on Windows. No Ubuntu distribution or Bash setup script is required. MongoDB Atlas remains supported.
+This is the complete combined **veltech-ams-mini 2.3.5** application. Use Docker Desktop with Linux containers and PowerShell on Windows; no Ubuntu distribution or Bash setup script is required. Node.js 24 is needed only for local frontend development/builds. New Docker installations default to PostgreSQL/FerretDB; existing Atlas installations retain their profile. See [Windows setup](V2-UPGRADE.md) and [the current release checklist](RELEASE-v2.3.5.md).
 
 ## Existing Windows installation
 
@@ -24,7 +24,7 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 powershell -ExecutionPolicy Bypass -File .\Start.ps1
 ```
 
-The setup prompts for your own Atlas connection and keeps generated configuration in `.private`. Add your deployment IP to Atlas network access. The private examples document all variables. For React development, `npm run setup`, then `npm run dev:api` and `npm run dev` in separate PowerShell windows. A frontend-only preview does not provide live student records; the academic service must also be running for those.
+Setup keeps generated configuration in `.private`; new installations use the supplied PostgreSQL/FerretDB Docker profile. For a new Atlas installation only, use `Setup.ps1 -Database Atlas` and configure its private network access. Keep an existing installation's database profile and credentials unchanged. For React development, `npm run setup`, then `npm run dev:api` and `npm run dev` in separate PowerShell windows. A frontend-only preview still needs the combined API for real accounts/source access.
 
 ## Deploy the complete app
 
@@ -42,18 +42,20 @@ Do not enable secure cookies on plain localhost HTTP. Do enable them for hosted 
 
 Configure SMTP using [EMAIL-SMTP.md](EMAIL-SMTP.md). Put credentials only in private configuration. Test your real sender and password recovery after deployment; free provider limits and outbound SMTP availability depend on the chosen host. Mailpit is only for local development.
 
-Before releasing the URL, check public health with the supplied production checker, then test your own login, reload, logout, one source sync, recovery email, downloads and a phone install. Keep the private academic API and MongoDB inaccessible from the public Internet. No deployment URL or real provider credentials are embedded in the downloadable project.
+Before releasing the URL, check public health with the supplied production checker, then test your own login, reload, logout, one source sync, recovery email, downloads and a phone install. Keep academic and database services private. The public Android release origin is `https://app.veltech-mini-ams.me`; private provider credentials are excluded from delivery.
 
 ## Install on a phone
 
-After hosting the complete application at a stable HTTPS address:
+For the Android APK, share **https://app.veltech-mini-ams.me/#/install** after publishing the verified release. Android controls source approval and Install/Update. The native Activity displays bundled React screens using Android System WebView; it does not launch Chrome for its main screen. Follow [ANDROID.md](ANDROID.md) for local build/signing and [ANDROID-UPDATE-DEPLOYMENT.md](ANDROID-UPDATE-DEPLOYMENT.md) for same-origin AWS/Cloudflare delivery. Version is 2.3.5/20307, package `in.velstudents.veltechams`.
+
+The optional browser/PWA can be installed separately after hosting the complete app at HTTPS:
 
 - Android Chrome: open the URL, then **Install app** or **Add to Home screen** in the browser menu.
 - iPhone Safari: open the URL, tap **Share → Add to Home Screen**.
 
 The PWA uses the existing logo, standalone display and service worker. Sign-in uses the existing rolling HttpOnly session; refresh and app updates restore a valid session. Do not clear browser/app site data if you want to retain that session. Actual logout, expiry or revoked sessions require sign-in again. AMS may separately request official verification when its upstream session expires.
 
-For a signed Android APK/TWA, follow [ANDROID.md](ANDROID.md). Add your real origin on line 2 of `android/config.local.json` after copying `android/config.example.json`. Keep signing keys private and publish the required Digital Asset Links on your site. This package includes Android build tooling; it does not include a signed, connected APK without your domain and signing identity.
+The native APK offers no PWA installation and does not register the website service worker. Its static UI updates through a same-key signed APK, while `/api/*` keeps using the existing backend. The first TWA-to-native update may require one login because browser/WebView storage is separate; later native updates preserve cookies and saved data. Keep the original signing key private. Domain association is an optional separate check, not a local-packaging prerequisite. Never clear app data or uninstall for a routine update.
 
 ## What changed
 

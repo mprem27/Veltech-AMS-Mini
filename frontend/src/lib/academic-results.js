@@ -1,16 +1,16 @@
-import {academicNumber,weightedGpa,percentageEstimate} from './gpa.js';
+import {academicNumber,resultGradePoints,weightedGpa,percentageEstimate} from './gpa.js';
 export const resultAssessmentFields={testMark1:'Test 1',testMark2:'Test 2',testMark3:'Test 3',midTestMark1:'Mid-test 1',midTestMark2:'Mid-test 2',labMark:'Lab',assignmentMark:'Assignment',internalMark:'Final internal'};
 export const hasResultMark=(row,field)=>row[field]!==undefined && row[field]!==null && String(row[field]).trim()!=='';
 export const resultReportLabel=row=>{const report=String(row.resultType || row.sourceReport || 'Results'),source=String(row.sourceReport || '');return source && source!==report?`${report} · ${source}`:report;};
 export function filterResults(rows=[],filters={}){
  const query=String(filters.query || '').trim().toLocaleLowerCase();
- return rows.filter(row=>(!filters.report || filters.report==='all' || resultReportLabel(row)===filters.report) && (!filters.semester || filters.semester==='all' || String(row.semester ?? '').trim()===filters.semester) && (!filters.session || filters.session==='all' || row.examinationSession===filters.session) && (!filters.assessment || filters.assessment==='all' || (Object.hasOwn(resultAssessmentFields,filters.assessment) && hasResultMark(row,filters.assessment))) && (!query || `${row.courseName || row.subjectName || ''} ${row.courseCode || row.subjectCode || ''}`.toLocaleLowerCase().includes(query)));
+ return rows.filter(row=>(!filters.report || filters.report==='all' || resultReportLabel(row)===filters.report) && (!filters.semester || filters.semester==='all' || semesterKey(row.semester)===semesterKey(filters.semester)) && (!filters.session || filters.session==='all' || row.examinationSession===filters.session) && (!filters.assessment || filters.assessment==='all' || (Object.hasOwn(resultAssessmentFields,filters.assessment) && hasResultMark(row,filters.assessment))) && (!query || `${row.courseName || row.subjectName || ''} ${row.courseCode || row.subjectCode || ''}`.toLocaleLowerCase().includes(query)));
 }
 // Published summaries are read verbatim. Calculated values are kept separate;
 // a semester GPA is never mistaken for an overall value or percentage.
 export function publishedResultSummary(summary=[]){
  const overall=summary.filter(row=>!String(row.semester ?? '').trim());
- const read=(pattern,percentage=false)=>{const values=[...new Set(overall.filter(row=>pattern.test(String(row.label || '').trim())).map(row=>academicNumber(percentage?String(row.value ?? '').trim().replace(/%$/,'').trim():row.value)).filter(value=>value!==null && (!percentage || value<=100)))];return values.length===1?values[0]:null;};
+ const read=(pattern,percentage=false)=>{const values=[...new Set(overall.filter(row=>pattern.test(String(row.label || '').trim())).map(row=>academicNumber(percentage?String(row.value ?? '').trim().replace(/%$/,'').trim():row.value)).filter(value=>value!==null && value<=(percentage?100:10)))];return values.length===1?values[0]:null;};
  return {cgpa:read(/^(?:overall\s+)?(?:cgpa|cumulative grade point average)$/i),percentage:read(/^(?:(?:overall|aggregate|cumulative)\s+)?(?:percentage|percentage\s*\(\s*%\s*\)|percentage\s*%|%)$/i,true)};
 }
 const course=row=>String(row.courseCode || row.subjectCode || row.code || '').trim().toUpperCase();
@@ -38,7 +38,7 @@ export function prepareResults(rows=[],credits=[],gradeScale=[],calculationScale
  return {grades:enriched.filter(row=>row.grade!==undefined && row.grade!==null && row.grade!==''),publishedRows:enriched.filter(row=>!row.grade && ['cgpa','gpa','sgpa','overallPercentage'].some(field=>row[field]!==undefined)),assessments:enriched.filter(row=>row.grade===undefined || row.grade===null || row.grade==='' || Object.keys(resultAssessmentFields).some(field=>hasResultMark(row,field)))};
 }
 export function resultSemesters(rows=[]){const labels=new Map();for(const row of rows){const label=String(row.semester ?? '').trim();if(label && !labels.has(semesterKey(label)))labels.set(semesterKey(label),label);}return [...labels.values()].sort((a,b)=>semesterKey(a).localeCompare(semesterKey(b),undefined,{numeric:true}));}
-export function resultMetrics(rows=[]){return weightedGpa(rows.map(row=>({...row,courseCode:course(row),...(row.creditClassificationConflict?{gradePoints:undefined,gradePoint:undefined}:{})})));}
+export function resultMetrics(rows=[]){return weightedGpa(rows.filter(row=>academicNumber(row.credits)!==0).map(row=>({...row,courseCode:course(row),...(row.creditClassificationConflict?{gradePoints:undefined,gradePoint:undefined}:{})})));}
 
 function calculationRows(rows){
  const seen=new Set();return rows.filter((row,index)=>{
@@ -88,16 +88,16 @@ export function resultReportGroups(rows=[]){
 
 export function resultTrend(rows=[],semester='all',assessment='all',summary=[]){
  if(assessment!=='all')return rows.map((row,index)=>({label:row.courseCode || `Course ${index+1}`,shortLabel:row.courseCode || `Course ${index+1}`,contextLabel:row.semester?`Sem ${row.semester}`:'Semester unavailable',detail:[row.courseName || row.courseCode || `Course ${index+1}`,row.semester?`Semester ${row.semester}`:'',resultAssessmentFields[assessment] || 'Assessment',resultReportLabel(row)].filter(Boolean).join(' · '),value:Object.hasOwn(resultAssessmentFields,assessment)?academicNumber(row[assessment]):null}));
- if(semester!=='all')return rows.map((row,index)=>({label:row.courseCode || `Course ${index+1}`,detail:row.courseName || row.courseCode || `Course ${index+1}`,value:academicNumber(row.gradePoints ?? row.gradePoint)}));
+ if(semester!=='all')return rows.map((row,index)=>({label:row.courseCode || `Course ${index+1}`,detail:row.courseName || row.courseCode || `Course ${index+1}`,value:resultGradePoints(row)}));
  const attempts=new Map();
  for(const row of rows){const code=course(row);if(code)attempts.set(code,(attempts.get(code) || 0)+1);}
  const semesters=resultSemesters([...rows,...summary.filter(row=>/^(?:gpa|sgpa|semester grade point average)$/i.test(String(row.label || '').trim()))]);
  if(rows.some(row=>!String(row.semester ?? '').trim()))semesters.push('');
  return semesters.map(label=>{
   const publishedRows=[...rows.filter(row=>semesterKey(row.semester)===semesterKey(label)).map(row=>row.gpa ?? row.sgpa),...summary.filter(row=>semesterKey(row.semester)===semesterKey(label) && /^(?:gpa|sgpa|semester grade point average)$/i.test(String(row.label || '').trim())).map(row=>row.value)];
-  const publishedValues=[...new Set(publishedRows.map(academicNumber).filter(value=>value!==null))];
+  const publishedValues=[...new Set(publishedRows.map(academicNumber).filter(value=>value!==null && value<=10))];
   if(publishedValues.length)return {label:label?`Semester ${label}`:'Semester not provided',shortLabel:label || '—',detail:publishedValues.length===1?'Published semester GPA':'Conflicting semester GPA values',value:publishedValues.length===1?publishedValues[0]:null};
-  const sourceRows=rows.filter(row=>String(row.semester ?? '').trim()===label),eligible=sourceRows.filter(row=>!course(row) || attempts.get(course(row))===1);
+  const sourceRows=rows.filter(row=>semesterKey(row.semester)===semesterKey(label)),eligible=sourceRows.filter(row=>!course(row) || attempts.get(course(row))===1);
   const calculated=resultMetrics(eligible),repeated=sourceRows.length-eligible.length,metrics={...calculated,excluded:calculated.excluded+repeated,complete:calculated.complete && repeated===0};
   return {label:label?`Semester ${label}`:'Semester not provided',shortLabel:label || '—',detail:`${metrics.included} courses · ${metrics.credits} credits${metrics.excluded?` · ${metrics.excluded} incomplete or repeated records`:''}`,value:metrics.complete?metrics.value:null};
  });

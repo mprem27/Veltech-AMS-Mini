@@ -107,3 +107,33 @@ test('source status respects manual refresh and expires an old capability even w
   globalThis.__universityCampus.data.syncStatus.sourceSession.expiresAt=Date.now()-1;await act(async()=>renderer.update(createElement(syncStatus,{detailed:true})));assert.match(renderedText(renderer),/Sign in to the university source again/);assert.doesNotMatch(renderedText(renderer),/University connection active/);
  }finally{if(renderer)await act(async()=>renderer.unmount());}
 });
+
+test('ordinary login stays local until the student explicitly chooses university verification',async()=>{
+ fixture();let renderer;const calls=[];globalThis.__universityRequest=async(path,options)=>{calls.push({path,...options});if(options.body.verifyUniversity)return {verificationRequired:true,challenge};throw Object.assign(new Error('Incorrect username or password.'),{status:401});};
+ try{
+  renderer=await mount(PortalLogin);assert.equal(calls.length,0);await change(renderer,'username','vtu00000');await change(renderer,'password','wrong-app-password');await submit(renderer);
+  assert.equal(calls[0].body.verifyUniversity,undefined);assert.doesNotMatch(renderedText(renderer),/FIXTURE/);
+  const verify=renderer.root.findAllByType('button').find(node=>node.children.includes('Verify university account'));assert.ok(verify,'Changed university passwords need an explicit verification action');await act(async()=>verify.props.onClick());
+  await change(renderer,'password','changed-university-password');await submit(renderer);assert.equal(calls[1].body.verifyUniversity,true);assert.match(renderedText(renderer),/FIXTURE/);
+  await change(renderer,'answer','manual-answer');await submit(renderer);assert.equal(calls[2].body.challengeId,challenge.challengeId);assert.equal(calls[2].body.answer,'manual-answer');
+ }finally{if(renderer)await act(async()=>renderer.unmount());}
+});
+
+test('expired university access offers explicit verification without resubmitting source refresh',async()=>{
+ fixture();globalThis.__universityCampus.data.syncStatus.sourceSession={state:'reconnect_required',refreshAvailable:false,expiresInSeconds:0};let renderer,calls=0;
+ globalThis.__universityCampus.refreshUniversity=async()=>{calls++;throw new Error('Should verify first');};
+ try{
+  renderer=await mount(AmsConnection);const sync=renderer.root.findAllByType('button').find(node=>node.props.className?.includes('secondary'));assert.equal(sync.props.disabled,true);assert.equal(calls,0);
+  const verify=renderer.root.findAllByType('button').find(node=>node.children.includes('Sign in to university source'));await act(async()=>verify.props.onClick());assert.equal(renderer.root.findAllByType('form').length,1);assert.match(renderedText(renderer),/app account stays signed in/i);
+ }finally{if(renderer)await act(async()=>renderer.unmount());}
+});
+
+test('closing university verification aborts its pending credential request and ignores its result',async()=>{
+ fixture();let renderer,release,options,work,resumes=0;globalThis.__universityCampus.resume=async()=>{resumes++;};
+ globalThis.__universityRequest=async(_path,requestOptions)=>{options=requestOptions;return new Promise(resolve=>{release=resolve;});};
+ try{
+  renderer=await mount(AmsConnection);const verify=renderer.root.findAllByType('button').find(node=>node.children.includes('Sign in to university source'));await act(async()=>verify.props.onClick());await change(renderer,'password','fictional-password');
+  await act(async()=>{work=renderer.root.findByType('form').props.onSubmit({preventDefault(){}});await settle();});await act(async()=>renderer.unmount());renderer=null;
+  assert.equal(options.signal?.aborted,true,'A departed source verification must cancel its request');release({user:{id:'owner'},csrfToken:'fixture'});await work;assert.equal(resumes,0);
+ }finally{release?.({});await work;if(renderer)await act(async()=>renderer.unmount());}
+});

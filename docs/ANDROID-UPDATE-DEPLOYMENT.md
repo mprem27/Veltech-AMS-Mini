@@ -1,75 +1,61 @@
 # Android and web update deployment
 
-The Android application ID stays `in.velstudents.veltechams`. Keep the existing
-private signing key outside source/export archives; never regenerate it for an
-update. Android requires the same signing certificate and a higher versionCode.
-Read V2.3.3-STUDENT-CLARITY.md before rollout: the public server currently lists a different certificate from the APK prepared in this workspace. The supplied Actions artifact URL returned 404 during verification: its package,
-version and signing certificate could not be established. Do not claim this
-release can replace that unknown APK without checking it independently.
+Current release: [2.3.5 changes and rollout checklist](RELEASE-v2.3.5.md), package `in.velstudents.veltechams`, Android 20307. The APK bundles React screens in a native Android Activity using Android System WebView. Website/PWA and APK deployment are separate; the existing AWS/Cloudflare backend and same-origin HTTPS API remain in place.
 
-## Manual AWS / Cloudflare deployment
+Keep the original signing key outside source/export archives. Android updates require the same certificate and a higher versionCode. Earlier public-domain evidence listed a different certificate from the workspace key; the inaccessible older Actions APK was not inspected. Compare the actual distributed APK's certificate before rollout and use its original key if needed. Never force uninstall or a data reset to hide a mismatch.
 
-1. Build signed Android release using the existing signing identity and the
-   documented Android build commands. The `Build signed Android release` workflow
-   restores that key from environment secrets and independently verifies the APK.
-   Download its artifact and retain the whole `public-release` directory. It has
-   `release.json` and a SHA-256-named APK. The workflow artifact URL is an
-   authenticated CI download, not a public student download link.
-2. Alternatively, generate the same directory locally with the Android SDK set:
+## Build and prepare
 
-   ```sh
-   node scripts/publish-android-release.mjs --apk=android/out/veltech-ams-mini-release.apk --receipt=android/out/signing-receipt.json --out=/tmp/public-release
+Follow [the Windows Android guide](ANDROID.md), or run **Build signed Android release** using the [existing signing secrets](GITHUB.md). The workflow artifact includes `public-release/release.json` and a checksum-named APK; an Actions artifact is not a public student link. Local preparation uses the production frontend:
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run build
+npm --prefix android ci
+node scripts/android-prepare.mjs --config android/config.release.json --local-web frontend/dist
+node scripts/android-build.mjs --config android/config.release.json
+node scripts/publish-android-release.mjs --apk=android/out/veltech-ams-mini-release.apk --receipt=android/out/signing-receipt.json --out=app-releases --notes="Native Android 2.3.5"
+```
+
+The build checks bundled version/artwork, APK identity/signature and alignment. It does not require live domain availability or association. `--require-domain-association` is an optional explicit gate. Keep the public receipt/checksum with the release; no private signing material is copied.
+
+## Manual AWS / Cloudflare rollout
+
+1. Back up existing databases, media, `.private` configuration and keys. Keep the same Compose project, database profile, volumes, cookie/encryption/VAPID keys and HTTPS origin. Do not run `down -v` or regenerate keys. Windows operators continue with Docker Desktop/PowerShell; no Ubuntu installation is required.
+2. Deploy source/frontend/API through the same reviewed AWS Compose process. Retain your production env file and PostgreSQL override if used. A typical existing production command is:
+
+   ```powershell
+   docker compose --env-file .env.production -f compose.production.yaml up -d --build academic campus
    ```
 
-3. Copy the verified directory to an AWS server path readable by the campus
-   process, e.g. `/srv/veltech/app-releases`. Preserve the APK and manifest
-   together. Set these **server** environment variables before restarting campus:
+   Keep the academic worker private and `/api/campus/*` on the same HTTPS hostname with existing secure cookies/origin checks/TLS.
+3. Copy the verified APK **first**, then `release.json`, into the persistent release directory shared by all campus replicas. For the existing media mount, container-visible settings remain:
 
    ```dotenv
-   CAMPUS_APK_DIRECTORY=/srv/veltech/app-releases
+   CAMPUS_PUBLIC_URL=https://app.veltech-mini-ams.me
+   CAMPUS_ORIGINS=https://app.veltech-mini-ams.me
+   CAMPUS_COOKIE_SECURE=true
+   CAMPUS_APK_DIRECTORY=/app/media/app-releases
    CAMPUS_ANDROID_PACKAGE_ID=in.velstudents.veltechams
    ```
 
-   For Docker mount it read-only and set `CAMPUS_APK_DIRECTORY=/app-releases`:
-   `-v /srv/veltech/app-releases:/app-releases:ro`. The manifest is read on each
-   request, so a later release can replace `release.json` atomically after its
-   APK is copied. Keep old SHA-named APKs until the rollout is checked.
-4. Deploy the frontend build and route `/api/campus/*` on the same HTTPS origin
-   through Cloudflare to the campus server. Bypass Cloudflare caching for
-   `/api/campus/app-release*`; preserve query
-   strings and `Cache-Control: no-store`. Do not rewrite API errors to index.html.
-5. Verify `GET /api/campus/app-release` returns `available:true`, expected package,
-   version, certificate and checksum. Download its exact `url`, compare its
-   SHA-256 with the manifest, then test an actual device upgrade. Publish the
-   generated `assetlinks.json` at `/.well-known/assetlinks.json` for the real
-   origin using the existing signing certificate. Never publish private keys.
+   For a bind mount such as `/srv/veltech/app-releases`, mount it read-only and set `CAMPUS_APK_DIRECTORY` to its **container** path. Preserve old SHA-named APKs until rollout is checked. The server reads the manifest on each request; replace it atomically on later releases.
+4. Bypass Cloudflare caching/challenge substitution for public `/api/campus/app-release*` routes. Preserve query strings, JSON/APK types, attachment disposition, no-store and nosniff. Do not rewrite API errors to `index.html`. Private account/academic APIs retain authentication and authorization.
+5. Verify metadata reports available, version 2.3.5/code 20307 and the expected package/certificate/hash. Download its exact pinned `url`, compare SHA-256 and confirm `latest.apk` serves an APK without external redirects. A stale pinned checksum must return 409 after the release changes. Public metadata/downloads work before sign-in and expose no student data.
+6. If maintaining Digital Asset Links, publish public `/.well-known/assetlinks.json` with the actual certificate and check HTTP 200/application/json without redirects/challenges. Association is separate from native screen hosting. Never publish signing private keys.
+7. Test a phone's install/same-key update, one-time TWA migration login, later native session/data retention, file save/cancel, sharing and granted/denied permissions. Signature/HTTP checks alone do not establish phone acceptance or live AMS behavior.
 
-Settings checks and validates the latest server metadata, then opens its exact
-same-origin, checksum-pinned APK attachment in the browser download manager.
-The server checks the local APK hash before serving it; the browser does not
-repeat that check in JavaScript before saving. Android alone confirms installation and may
-show installer or Play Protect prompts. An unknown installed version is labelled
-unknown; URL parameters alone cannot establish installation. A verified Android
-launch enables a global release check per authenticated owner, while
-visible and online. Returning to the foreground or reconnecting checks again
-after a 15-minute cooldown; simultaneous events share one in-flight request. Later defers that release for that owner for 24 hours.
+Student links:
 
-The stable public install address is
-`https://app.veltech-mini-ams.me/api/campus/app-release/latest.apk`.
-It serves the local verified APK directly. No GitHub download or external
-redirect is used for the APK. See [V2.3-UPGRADE.md](V2.3-UPGRADE.md) for the included
-public release folder and exact Docker copy commands.
+- `https://app.veltech-mini-ams.me/#/install`
+- `https://app.veltech-mini-ams.me/api/campus/app-release/latest.apk`
 
-Share `https://app.veltech-mini-ams.me/#/install` for the public APK page and guide.
-See [ANDROID-INSTALL-SHARE.md](ANDROID-INSTALL-SHARE.md) for the APK/browser-app
-distinction, device prompt limits, sharing fallback, and delivery checks.
+The browser saves the own-domain attachment; the native updater verifies its pinned download and opens Android's installer. Android controls source approval and Install/Update warnings. No silent installation or OS-warning bypass is provided. See [installation and sharing](ANDROID-INSTALL-SHARE.md).
 
-Web updates support Later for 24 hours per owner across pending web updates. Accepting the
-update checks the service worker registration, waits for installation when needed,
-activates the waiting worker and reloads after control changes. Settings offers
-“Refresh app assets” to Android and web users with an explicit confirmation and
-Later. It checks for new website assets and reloads without native reset or APK
-reinstallation. Active and waiting Workbox workers can share a precache, so this
-flow never deletes caches, cookies, local storage, IndexedDB or private downloads.
-A failed update check leaves the app running; declining never reloads. No real AMS
-or production writes are part of this process.
+## Keep the update paths separate
+
+The native APK does not register the website service worker or offer PWA installation. Its static UI changes with a signed APK update; `/api/*` remains live network traffic. A reload reopens the bundled version without clearing cookies, IndexedDB or saved records. Native foreground alerts respect permission/preferences; background push while closed is not promised. Release checks run for an authenticated account while visible/online, sharing in-flight requests and a 15-minute successful-check cooldown. **Later · 24 hours** defers that release for the current account.
+
+Browser/PWA updates retain the service-worker lifecycle and **Later** reminder. Accepting an update activates the waiting worker and reloads when ready; declining does not reload. **Refresh app assets** applies to the browser/PWA, preserves sessions/private caches/downloads and never resets or reinstalls Android.
+
+Project downloads may be published only in [vtu26418-design/Clinical](https://github.com/vtu26418-design/Clinical). Repository write access is currently unavailable; no GitHub publication or production AWS/Cloudflare deployment is claimed. Student APK delivery remains on the app's own domain after the operator publishes it there.

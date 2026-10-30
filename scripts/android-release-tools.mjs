@@ -9,7 +9,7 @@ export function domainAssociation(links,config,fingerprint){
  const verified=Array.isArray(links) && links.some(link=>link.relation?.includes('delegate_permission/common.handle_all_urls')
   && link.target?.namespace==='android_app' && link.target.package_name===config.packageId
   && Array.isArray(link.target.sha256_cert_fingerprints) && link.target.sha256_cert_fingerprints.some(v=>typeof v==='string' && /^(?:[a-f0-9]{2}:){31}[a-f0-9]{2}$/i.test(v) && v.replaceAll(':','').toUpperCase()===normalized));
- return {verified,status:verified?'verified':'pending',note:verified?'Live domain statement matches this APK certificate.':'Deploy assetlinks.json for this release certificate. Until domain verification succeeds, the app may open with browser controls.'};
+ return {verified,status:verified?'verified':'pending',note:verified?'Live domain statement matches this APK certificate.':'Domain association is not verified. The standalone APK opens in its own Android window; association is a separate optional website check.'};
 }
 export function verifyApkIdentity(output,config){
  const line=output.split('\n').find(v=>v.startsWith('package: ')) || '';

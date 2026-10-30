@@ -1,0 +1,23 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'in.velstudents.veltechams'
+    compileSdk 36
+    buildToolsVersion "36.1.0"
+    defaultConfig {
+        applicationId '__PACKAGE__'
+        minSdk 24
+        targetSdk 36
+        versionCode __VERSION_CODE__
+        versionName '__VERSION_NAME__'
+        buildConfigField 'String', 'DEPLOYMENT_ORIGIN', '"__ORIGIN__"'
+    }
+    buildFeatures { buildConfig true }
+    // Keep public .well-known assets in the same validated bundle as the web build.
+    androidResources { ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes { release { minifyEnabled false } }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.15.0'
+}

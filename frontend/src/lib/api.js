@@ -59,7 +59,7 @@ async function performRequest(path,{body,method='GET',headers,...options}={}){
   if(generation!==accountGeneration)throw new axios.CanceledError('The campus account changed.');
   if(axios.isCancel(error))throw error;
   const response=error.response,timedOut=['ECONNABORTED','ETIMEDOUT'].includes(error.code);
-  const changed=response?.data?.code==='ACCOUNT_CHANGED',revoked=response?.status===401 && !/^\/(?:login|portal\/sign-in|register|password)(?:\/|$)/.test(path) && (expectedOwner || path==='/session');
+  const changed=response?.data?.code==='ACCOUNT_CHANGED',revoked=response?.status===401 && !/^\/(?:login|portal\/(?:sign-in|login)|register|password)(?:\/|$)/.test(path) && (expectedOwner || path==='/session');
   if(changed || revoked){
    await Promise.allSettled([clearWorkspaceCache(),...(expectedOwner?[clearDeviceDownloads(expectedOwner)]:[])]);
    if(generation!==accountGeneration)throw new axios.CanceledError('The campus account changed.');

@@ -60,7 +60,10 @@ test('offline hooks restore only their remembered owner resource without making 
  try{
   await clearWorkspaceCache();await rememberVerifiedWorkspace('a',{profile:{id:'a',accountRole:'student'}});await saveWorkspaceResource('a','/academics/campus-documents',{documents:[{id:'one',title:'Own document'}]});navigator.onLine=false;
   axios.defaults.adapter=async()=>{calls++;throw new Error('Offline');};hook=await renderHook('/academics/campus-documents');
-  for(let i=0;i<30 && !hook.result.value;i++)await act(async()=>{await settle();});
+  // IndexedDB/WebCrypto completion is independent of a count of event-loop turns.
+  const deadline=Date.now()+2000;
+  while(hook.result.loading && Date.now()<deadline)await act(async()=>{await new Promise(resolve=>setTimeout(resolve,2));});
+  assert.equal(hook.result.loading,false,'Offline cache read must finish within the test deadline');
   assert.equal(hook.result.value.documents[0].title,'Own document');assert.equal(hook.result.stale,true);assert.equal(hook.result.loading,false);assert.equal(calls,0);
   globalThis.__resourceCampus={mode:'connected',data:{profile:{id:'b'}},offlineSnapshot:true};setApiOwner('b');await hook.render();assert.equal(hook.result.value,null);assert.equal(calls,0);
  }finally{if(hook)await hook.close();await clearWorkspaceCache();browser.restore();axios.defaults.adapter=previous;setApiOwner('');delete globalThis.indexedDB;}
