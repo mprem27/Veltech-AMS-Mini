@@ -7,7 +7,7 @@ from pymongo.errors import DuplicateKeyError
 from app.config.database import get_db
 from app.routes.campus_bridge import require_service
 from app.services.ams.manual_session import prepare_challenge,take_challenge
-from app.services.ams.ams_adapter import AmsAdapter,AmsAuthenticationError
+from app.services.ams.ams_adapter import AmsAdapter,AmsAuthenticationError,AmsChallengeRequired
 from app.services.ams.login_admission import SourceLoginBusy,source_login_admission
 from app.security.jwt import create_access_token
 from app.security.password import hash_password
@@ -18,8 +18,12 @@ from app.services.ams.sync_jobs import enqueue_sync
 from app.college.parser import parse_ams_profile
 from app.services.student_service import StudentService
 from app.services.ams.sync_status import report_module
+from app.security.permissions import get_current_user
+from app.models.attendance import ATTENDANCE_RECORDS
+from app.services.base import serialize_document
 
 router=APIRouter(prefix='/campus/portal-login',tags=['internal-campus'],dependencies=[Depends(require_service)])
+portal_router=APIRouter(prefix='/portal',tags=['portal'])
 class ChallengeInput(BaseModel):
     model_config=ConfigDict(extra='forbid')
     owner:str=Field(min_length=32,max_length=128,pattern=r'^[A-Za-z0-9_-]+$')
@@ -97,3 +101,38 @@ async def session(body:LoginInput,db=Depends(get_db)):
     finally:
         if portal and not retained:await adapter.logout(portal)
         elif not portal and prepared:await prepared['client'].aclose()
+
+
+# ---------------------------------------------------------------------------
+# /portal/challenge and /portal/sign-in — public aliases used by the frontend
+# ---------------------------------------------------------------------------
+@portal_router.post('/challenge')
+async def portal_challenge(body:ChallengeInput):
+    """Return a challenge/captcha descriptor for the AMS sign-in flow."""
+    try:
+        return await prepare_challenge('browser:'+body.owner)
+    except AmsChallengeRequired as exc:
+        raise HTTPException(422,f'AMS returned an unexpected login template: {exc}. Please try again.')
+    except SourceLoginBusy:
+        raise
+    except Exception:
+        raise HTTPException(502,'Could not load the AMS challenge. Retry when the portal is available.')
+
+@portal_router.post('/sign-in')
+async def portal_sign_in(body:LoginInput,db=Depends(get_db)):
+    """Sign in to AMS. Handles both CAPTCHA and no-CAPTCHA flows."""
+    challenge_id=body.challengeId
+    if not challenge_id:
+        try:
+            challenge=await prepare_challenge('browser:'+body.owner)
+        except AmsChallengeRequired as exc:
+            raise HTTPException(422,f'AMS returned an unexpected login template: {exc}. Load a fresh challenge and retry.')
+        except SourceLoginBusy:
+            raise
+        except Exception:
+            raise HTTPException(502,'Could not prepare AMS sign-in. Retry when the portal is available.')
+        if challenge.get('requiresCaptcha'):
+            return {'verificationRequired':True,'challenge':challenge}
+        challenge_id=challenge['challengeId']
+    # Delegate to the existing session handler logic
+    return await session(body.__class__.model_construct(**{**body.model_dump(),'challengeId':challenge_id}),db=db)

@@ -1,5 +1,5 @@
 import {Link} from 'react-router-dom';
-import {Users,ShieldCheck,CalendarDays,Ticket,ArrowUpRight,Mail,RefreshCw,GraduationCap,ClipboardList,FileText,CalendarRange,Plus,ArrowRight} from 'lucide-react';
+import {Users,ShieldCheck,CalendarDays,Ticket,ArrowUpRight,Mail,RefreshCw,GraduationCap,ClipboardList,FileText,CalendarRange,Plus,ArrowRight,Video} from 'lucide-react';
 import {useCampus} from '../../context/CampusContext';
 import {useLiveResource} from '../../hooks/useLiveResource';
 import {hasAdminAction,adminRoleLabel} from '../../../../shared/admin-access.mjs';
@@ -21,7 +21,8 @@ export default function AdminHome(){
   ...(can('notices')?[{to:'/admin/manage/notices',label:'Manage campus notices',detail:'News and updates for your campus',Icon:FileText}]:[]),
   ...(can('calendar')?[{to:'/academic-calendar',label:'Manage calendar',detail:'Holidays, substitute days and special classes',Icon:CalendarRange}]:[]),
   ...(can('administrators')?[{to:'/admin/manage/users',label:'Manage access',detail:'Limited administrator roles and account controls',Icon:ShieldCheck}]:[]),
-  ...(can('communications')?[{to:'/admin/messages',label:'Manage messages',detail:'Review communications and delivery status',Icon:Mail}]:[])
+  ...(can('communications')?[{to:'/admin/messages',label:'Manage messages',detail:'Review communications and delivery status',Icon:Mail}]:[]),
+  ...(can('notices')||can('events')?[{to:'/reels/create',label:'Publish a reel',detail:'Share a campus moment as a reel visible to all students',Icon:Video}]:[])
  ];
  const loading=overview.loading || examPlans.loading || calendar.loading;
  function reload(){void Promise.all([overview.reload(),examPlans.reload(),calendar.reload()]);}

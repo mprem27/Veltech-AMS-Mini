@@ -1,4 +1,4 @@
-import {ADMIN_ACTIONS,ADMIN_PERMISSIONS,adminActionsFor,canAccessAcademics,hasAdminAction} from '../../../shared/admin-access.mjs';
+﻿import {ADMIN_ACTIONS,ADMIN_PERMISSIONS,adminActionsFor,canAccessAcademics,hasAdminAction} from '../../../shared/admin-access.mjs';
 import {calendarDateRange} from './academic-calendar.js';
 
 const NAV_GROUPS=[
@@ -13,7 +13,8 @@ const NAV_GROUPS=[
   {to:'/admin/manage/notices',label:'News & notices',icon:'BookOpen',permission:'notices'},
   {to:'/forms',label:'Forms & responses',phoneLabel:'Forms',icon:'FileText',permission:'forms',end:false},
   {to:'/admin/manage/placements',label:'Placements',icon:'BriefcaseBusiness',permission:'placements'},
-  {to:'/admin/messages',label:'Messages & email',phoneLabel:'Messages',icon:'Mail',permission:'communications'}
+  {to:'/admin/messages',label:'Messages & email',phoneLabel:'Messages',icon:'Mail',permission:'communications'},
+  {to:'/reels/create',label:'Publish reel',phoneLabel:'Reels',icon:'Video',permission:'notices'}
  ]},
  {label:'Operations',links:[
   {to:'/academic-calendar',label:'Calendar & holidays',phoneLabel:'Calendar',icon:'CalendarRange',permission:'calendar'},

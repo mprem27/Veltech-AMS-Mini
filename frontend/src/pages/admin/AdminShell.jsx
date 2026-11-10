@@ -1,4 +1,4 @@
-import {APP_LOGO} from '../../lib/branding.js';
+﻿import {APP_LOGO} from '../../lib/branding.js';
 import {lazy,Suspense,useEffect,useRef,useState} from 'react';
 import {Routes,Route,Navigate,NavLink,Link,useLocation,useNavigate} from 'react-router-dom';
 import {LayoutDashboard,Users,CalendarDays,ShieldCheck,GraduationCap,Mail,FileText,CalendarRange,ClipboardList,MessageSquare,History,Settings,Bell,Menu,X,LogOut,Grid2X2,BriefcaseBusiness,BookOpen,ChevronRight} from 'lucide-react';
@@ -17,7 +17,7 @@ const EventEditor=lazy(()=>import('../EventEditor'));
 const AccountDetails=lazy(()=>import('./AdminAccountDetails'));
 const ExamScheduleEditor=lazy(()=>import('../ExamScheduleEditor'));
 const AdminHome=lazy(()=>import('./AdminHome')),Directory=lazy(()=>import('./AdminDirectory')),Moderation=lazy(()=>import('./AdminModeration')),Messages=lazy(()=>import('./AdminMessages')),AccessHistory=lazy(()=>import('./AdminAccessHistory')),Management=lazy(()=>import('../Management')),FacultyExams=lazy(()=>import('../FacultyExams')),Forms=lazy(()=>import('../Forms')),FormBuilder=lazy(()=>import('../Forms').then(m=>({default:m.FormBuilder}))),FormDetails=lazy(()=>import('../Forms').then(m=>({default:m.FormDetails}))),FormResponses=lazy(()=>import('../Forms').then(m=>({default:m.FormResponses}))),Calendar=lazy(()=>import('../../components/AcademicCalendarAdmin')),AcademicAdmin=lazy(()=>import('../AcademicAdmin')),AppFeedback=lazy(()=>import('../../components/AppFeedback')),SettingsPage=lazy(()=>import('../Settings')),Notifications=lazy(()=>import('../Notifications')),EventOperations=lazy(()=>import('../EventOperations'));
-const icons={LayoutDashboard,Users,CalendarDays,ShieldCheck,GraduationCap,Mail,FileText,CalendarRange,ClipboardList,MessageSquare,History,Settings,BriefcaseBusiness,BookOpen};
+const icons={LayoutDashboard,Users,CalendarDays,ShieldCheck,GraduationCap,Mail,FileText,CalendarRange,ClipboardList,MessageSquare,History,Settings,BriefcaseBusiness,BookOpen,Video};
 const managementPermissions={events:'events',notices:'notices',audit:'audit',support:'support',reports:'moderation'};
 
 export default function AdminShell(){
@@ -60,7 +60,7 @@ export default function AdminShell(){
     <Route path="/faculty-exams" element={allowed('examinations',<FacultyExams/>)}/><Route path="/faculty-exams/new" element={allowed('examinations',<ExamScheduleEditor/>)}/><Route path="/faculty-exams/:id" element={allowed('examinations',<ExamScheduleEditor/>)}/>
     <Route path="/schedules/manage" element={allowed('calendar',<Schedules manage/>)}/><Route path="/academic-calendar" element={allowed('calendar',<Calendar/>)}/><Route path="/academic-admin" element={canAccessAcademics(data.profile)?<AcademicAdmin/>:denied}/>
     <Route path="/forms" element={allowed('forms',<Forms/>)}/><Route path="/forms/new" element={allowed('forms',<FormBuilder/>)}/><Route path="/forms/:id/edit" element={allowed('forms',<FormBuilder/>)}/><Route path="/forms/:id" element={allowed('forms',<FormDetails/>)}/><Route path="/forms/:id/responses" element={allowed('forms',<FormResponses/>)}/><Route path="/app-feedback/manage" element={allowed('support',<AppFeedback mode="manage"/>)}/><Route path="/settings/*" element={<SettingsPage/>}/><Route path="/notifications" element={<Notifications openNotice={notice=>{if(can('notices'))route('/admin/manage/notices');else notify(notice.title);}}/>}/><Route path="*" element={<Navigate to="/management" replace/>}/>
-   </Routes></Suspense><footer className="developer-credit">Developed by VEL STUDENTS</footer></main>
+   </Routes></Suspense><footer className="developer-credit">Developed by Vel Tech Students</footer></main>
   </div>
   <nav className="admin-phone-nav" aria-label="Administrator phone navigation">{phoneLinks.map(({to,label,phoneLabel,icon,end})=>{const Icon=icons[icon];return <NavLink key={to} to={to} end={end}><Icon size={21}/><span>{phoneLabel || label}</span></NavLink>;})}<button onClick={()=>setOpen(true)} aria-expanded={open} aria-controls="administrator-navigation" className={open?'is-open':''}><Grid2X2 size={21}/><span>More</span></button></nav>
   {message?.text?<div className={`toast ${message.type}`} role="status"><ShieldCheck size={18}/><span>{message.text}</span><IconButton label="Dismiss notification" onClick={()=>notify('')}><X size={15}/></IconButton></div>:null}

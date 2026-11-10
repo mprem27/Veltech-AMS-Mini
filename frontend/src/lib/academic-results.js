@@ -1,4 +1,20 @@
 import {academicNumber,resultGradePoints,weightedGpa,percentageEstimate} from './gpa.js';
+
+export function semesterToYearLabel(semesterNum) {
+  const num = parseInt(semesterNum);
+  if (!Number.isFinite(num) || num < 1) return semesterNum ? `Sem ${semesterNum}` : 'Unknown';
+  const year = Math.ceil(num / 2);
+  const semInYear = num % 2 === 0 ? 2 : 1;
+  return `Year ${year} · Sem ${semInYear} (Sem ${semesterNum})`;
+}
+
+export function semesterToYearShort(semesterNum) {
+  const num = parseInt(semesterNum);
+  if (!Number.isFinite(num) || num < 1) return semesterNum ? `S${semesterNum}` : '?';
+  const year = Math.ceil(num / 2);
+  const semInYear = num % 2 === 0 ? 2 : 1;
+  return `Y${year}S${semInYear}`;
+}
 export const resultAssessmentFields={testMark1:'Test 1',testMark2:'Test 2',testMark3:'Test 3',midTestMark1:'Mid-test 1',midTestMark2:'Mid-test 2',labMark:'Lab',assignmentMark:'Assignment',internalMark:'Final internal'};
 export const hasResultMark=(row,field)=>row[field]!==undefined && row[field]!==null && String(row[field]).trim()!=='';
 export const resultReportLabel=row=>{const report=String(row.resultType || row.sourceReport || 'Results'),source=String(row.sourceReport || '');return source && source!==report?`${report} · ${source}`:report;};

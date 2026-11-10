@@ -33,3 +33,14 @@
  .settings-nav-symbol>svg{width:23px;height:23px}.settings-v15-nav small{display:none}.settings-v15-nav strong{font-size:14px;font-weight:550}.settings-v15-nav>a.active{background:var(--panel,#fff);box-shadow:none}
 }
 @media(max-width:900px){.settings-v15 .settings-v15-nav>a .settings-nav-symbol{background:transparent;color:#2878b6}.settings-v15 .settings-v15-nav>a.active .settings-nav-symbol{background:transparent;color:#2878b6}}
+
+/* =========================================================
+   Login Page Improvements
+   ========================================================= */
+.portal-login-info-banner{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-size:12px;color:#15803d;margin:10px 0}
+.portal-login-info-banner svg{flex-shrink:0;color:#16a34a}
+.captcha-label-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.captcha-label-row strong{font-size:13px;font-weight:600;color:#374151}
+.login-form-hint{font-size:11px;color:#64748b;margin:4px 0 0;line-height:1.5}
+/* Settings v15 live-sync tab */
+.settings-v15-content .live-sync-settings{padding:0}
