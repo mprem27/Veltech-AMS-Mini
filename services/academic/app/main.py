@@ -150,6 +150,7 @@ app.include_router(campus_bridge.router, prefix=API_PREFIX)
 app.include_router(exam_seating.router, prefix=API_PREFIX)
 app.include_router(exam_schedule.router, prefix=API_PREFIX)
 app.include_router(portal_login.router, prefix=API_PREFIX)
+app.include_router(portal_login.portal_router, prefix=API_PREFIX)
 app.include_router(live_data.router, prefix=API_PREFIX)
 
 

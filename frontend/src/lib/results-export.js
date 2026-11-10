@@ -17,7 +17,7 @@ function worksheet(rows){
  return `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="20" width="24" customWidth="1"/></cols><sheetData>${rows.map((row,index)=>`<row r="${index+1}">${row.map((value,column)=>{const address=letters(column)+(index+1);return typeof value==='number' && Number.isFinite(value)?`<c r="${address}"><v>${value}</v></c>`:`<c r="${address}" t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`;}).join('')}</row>`).join('')}</sheetData></worksheet>`;
 }
 const scope=report=>report.filters.semester==='all'?'All source semesters':`Semester ${report.filters.semester}`;
-const metadata=report=>[['veltech ams mini | Academic results',report.mode],['Scope',scope(report)],['Category',report.view==='grades'?'Final results':'Assessment & internal'],['Generated (UTC)',report.generatedAt],['Source report filter',report.filters.report],['Examination session filter',report.filters.session],['Assessment filter',resultAssessmentFields[report.filters.assessment] || 'All assessment fields'],['Subject search',report.filters.query || 'All subjects'],['Selected records',report.recordCount],['Overall CGPA (source)',report.summary.cgpa ?? 'Not published'],['Overall percentage (source)',report.summary.percentage ?? 'Not published'],['Notes',report.notes]];
+const metadata=report=>[['Veltech Mini AMS | Academic results',report.mode],['Scope',scope(report)],['Category',report.view==='grades'?'Final results':'Assessment & internal'],['Generated (UTC)',report.generatedAt],['Source report filter',report.filters.report],['Examination session filter',report.filters.session],['Assessment filter',resultAssessmentFields[report.filters.assessment] || 'All assessment fields'],['Subject search',report.filters.query || 'All subjects'],['Selected records',report.recordCount],['Overall CGPA (source)',report.summary.cgpa ?? 'Not published'],['Overall percentage (source)',report.summary.percentage ?? 'Not published'],['Notes',report.notes]];
 export function resultsXlsx(report){
  const sheets=[{name:'Selection summary',rows:metadata(report)}],names=new Set(['selection summary']);
  for(const group of report.groups){
@@ -88,7 +88,7 @@ export function resultsPdf(report){
  const objects=['','<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'],pageIds=[];
  pages.forEach((content,index)=>{
   const pageId=objects.length,contentId=pageId+1;pageIds.push(pageId);
-  content+=`\n0.87 0.91 0.95 RG 38 53 m 557 53 l S\nBT /F1 8 Tf 0.42 0.51 0.61 rg 38 36 Td (veltech ams mini | ${escape(scope(report))} | Page ${index+1} of ${pages.length}) Tj ET`;
+  content+=`\n0.87 0.91 0.95 RG 38 53 m 557 53 l S\nBT /F1 8 Tf 0.42 0.51 0.61 rg 38 36 Td (Veltech Mini AMS | ${escape(scope(report))} | Page ${index+1} of ${pages.length}) Tj ET`;
   objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`,`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
  });
  objects[2]=`<< /Type /Pages /Kids [${pageIds.map(id=>`${id} 0 R`).join(' ')}] /Count ${pages.length} >>`;

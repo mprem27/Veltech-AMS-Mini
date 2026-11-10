@@ -1,12 +1,13 @@
 import {useState} from 'react';
 import {Calculator,Plus,Trash2} from 'lucide-react';
 import {weightedGpa,semesterGpas,percentageEstimate} from '../lib/gpa';
+import {semesterToYearLabel} from '../lib/academic-results';
 import {Button,Field} from './UI';
 const emptyRow=id=>({id,name:'',semester:'1',credits:'',gradePoints:''});
 const display=value=>value===null?'—':value.toFixed(2);
 function CalculationSummary({rows,label}){
  const total=weightedGpa(rows),semesters=semesterGpas(rows);
- return <div className="gpa-summary"><div className="gpa-stat"><span>{label} {total.complete?(label==='Manual'?'CGPA':'course average'):'weighted average'}</span><strong>{display(total.value)}</strong><small>{total.included} {total.included===1?'course':'courses'} · {total.credits} credits</small></div>{semesters.filter(item=>item.value!==null).map(item=><div className="gpa-stat" key={item.semester}><span>{item.semester==='Not provided'?'Semester unavailable':`Semester ${item.semester}`} · {item.complete?'GPA':'partial average'}</span><strong>{display(item.value)}</strong><small>{item.included} {item.included===1?'course':'courses'} · {item.credits} credits</small></div>)}{total.excluded?<p className="gpa-coverage">{total.excluded} {total.excluded===1?'record is':'records are'} excluded: explicit credits and grade points are required, and repeated source course attempts are excluded. This is not a complete CGPA.</p>:null}</div>;
+ return <div className="gpa-summary"><div className="gpa-stat"><span>{label} {total.complete?(label==='Manual'?'CGPA':'course average'):'weighted average'}</span><strong>{display(total.value)}</strong><small>{total.included} {total.included===1?'course':'courses'} · {total.credits} credits</small></div>{semesters.filter(item=>item.value!==null).map(item=><div className="gpa-stat" key={item.semester}><span>{item.semester==='Not provided'?'Semester unavailable':!isNaN(Number(item.semester))?semesterToYearLabel(Number(item.semester)):`Semester ${item.semester}`} · {item.complete?'GPA':'partial average'}</span><strong>{display(item.value)}</strong><small>{item.included} {item.included===1?'course':'courses'} · {item.credits} credits</small></div>)}{total.excluded?<p className="gpa-coverage">{total.excluded} {total.excluded===1?'record is':'records are'} excluded: explicit credits and grade points are required, and repeated source course attempts are excluded. This is not a complete CGPA.</p>:null}</div>;
 }
 export default function GpaCalculator({results=[],mode='connected',accountKey=''}){
  return <GpaCalculatorForm key={`${mode}:${accountKey}`} results={results} mode={mode}/>;

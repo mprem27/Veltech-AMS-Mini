@@ -79,7 +79,7 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
         super.onCreate(state);
         cleanCacheDirectory("captures"); cleanCacheDirectory("updates");
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            showFailure("Update Android System WebView, then reopen Veltech AMS mini."); return;
+            showFailure("Update Android System WebView, then reopen Veltech Mini AMS."); return;
         }
         try {
             FrameLayout root = new FrameLayout(this); root.setBackgroundColor(Color.rgb(16,28,53));

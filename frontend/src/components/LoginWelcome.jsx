@@ -65,7 +65,7 @@ function WelcomeScreen({profile,syncStatus,loading,onComplete,onOpen,preferences
    {identified && progress.total>0?<p className="welcome-module-count">{progress.available} of {progress.total} sections updated</p>:null}
    {identified?<><div className="welcome-actions"><button type="button" disabled={!progress.enoughReady && !finished && !canContinue} onClick={onOpen}>{staff?'Open workspace':'Open Home'}<ArrowRight size={16}/></button>{!finished?<button type="button" aria-pressed={waiting} onClick={()=>setWaiting(true)}><Clock3 size={15}/>{waiting?'Waiting for sync…':'Wait for all sections'}</button>:null}</div><p className="welcome-wait-note">{waiting?'Your workspace opens when this sync finishes.':progress.enoughReady?'Your main records are ready. Remaining sections can sync in Home.':'Your records are arriving. You can keep waiting here.'}</p></>:null}
   </div>
-  <footer className="welcome-credit">Developed by VEL STUDENTS</footer>
+  <footer className="welcome-credit">Developed by Vel Tech Students</footer>
  </section>;
 }
 

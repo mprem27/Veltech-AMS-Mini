@@ -1,7 +1,7 @@
 {
   "deploymentUrl": "https://example.invalid",
   "packageId": "in.velstudents.veltechams",
-  "appName": "Veltech AMS mini",
+  "appName": "Veltech Mini AMS",
   "launcherName": "Veltech mini",
   "versionName": "2.3.5",
   "versionCode": 20307,
