@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -89,7 +90,7 @@ test('Home distinguishes published CGPA and unavailable percentage from calculat
  const estimate=summarize('UGE2021');assert.match(quick(estimate),/85\.00%.*project estimate/i);
 });
 
-const vite=await createServer({root:new URL('..',import.meta.url).pathname,server:{middlewareMode:true,hmr:false},appType:'custom'});
+const vite=await createServer({root:fileURLToPath(new URL('..',import.meta.url)),server:{middlewareMode:true,hmr:false},appType:'custom'});
 try{
  const {default:ResultsDashboard}=await vite.ssrLoadModule('/src/components/ResultsDashboard.jsx');
  await test('Results gives its overall estimate the same explicit provenance as Home',()=>{

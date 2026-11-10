@@ -1,5 +1,4 @@
 import LiveReminderHub from '../components/LiveReminderHub';
-import LiveSyncBadge from '../components/LiveSyncBadge';
 import {ChevronRight,RefreshCw,Wifi} from 'lucide-react';
 import {useCampus} from '../context/CampusContext';
 import {displayDate,attendancePercent} from '../lib/attendance';
@@ -11,8 +10,8 @@ import ClassTimeline from '../components/ClassTimeline';
 import SourceSyncStatus from '../components/SourceSyncStatus';
 import HomeReels from '../components/HomeReels';
 import AcademicQuickAccess,{useStudentSummary} from '../components/AcademicQuickAccess';
-import '../student-home-v234.css';
-import '../live-sync.css';
+
+function LiveSyncBadge({interval=5000}){return <div className="live-sync-badge" role="status" aria-live="polite"><span className="live-sync-dot" aria-hidden="true"/><span className="live-sync-label">Live data</span></div>;}
 
 function OverallAttendanceCard({subjects=[]}){
  const marked=subjects.filter(s=>s.present!=null&&s.total!=null);

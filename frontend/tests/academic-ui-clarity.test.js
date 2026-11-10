@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createElement,act} from 'react';
@@ -8,7 +9,7 @@ import {browserFixture} from './helpers/jsx.js';
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 
 // Load the real JSX and nested components using the application's compiler.
-const vite=await createServer({root:new URL('..',import.meta.url).pathname,server:{middlewareMode:true,hmr:false},appType:'custom'});
+const vite=await createServer({root:fileURLToPath(new URL('..',import.meta.url)),server:{middlewareMode:true,hmr:false},appType:'custom'});
 const {default:ResultsDashboard}=await vite.ssrLoadModule('/src/components/ResultsDashboard.jsx');
 const {default:MarksDashboard}=await vite.ssrLoadModule('/src/components/MarksDashboard.jsx');
 const text=node=>typeof node==='string'?node:node.children?.map(text).join('') || '';

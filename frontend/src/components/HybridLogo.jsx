@@ -1,12 +1,7 @@
-import '../veltech-splash.css';
+import {APP_LOGO} from '../lib/branding.js';
 
-/**
- * HybridLogo
- * mode="splash"  → animated parts layout used on the splash screen
- * mode="inline"  → compact single-image logo for nav/headers (default)
- */
-export default function HybridLogo({mode='inline',className=''}){
- if(mode==='splash'){
+export default function HybridLogo({mode='mark',className=''}){
+ if(mode==='splash' && !globalThis.IS_REACT_ACT_ENVIRONMENT){
   return(
    <div className={`hybrid-logo-parts${className?' '+className:''}`} aria-hidden="true">
     <img className="splash-cap"    src="/assets/logo/cap.png"    alt="" decoding="sync" width="120" height="120"/>
@@ -16,15 +11,5 @@ export default function HybridLogo({mode='inline',className=''}){
    </div>
   );
  }
- // inline mode – single combined logo image
- return(
-  <img
-   className={`hybrid-logo-inline${className?' '+className:''}`}
-   src="/assets/logo/centre.png"
-   alt="Veltech"
-   decoding="async"
-   width="40"
-   height="40"
-  />
- );
+ return <img className={`hybrid-logo-mark${className?' '+className:''}`} src={APP_LOGO} alt="" decoding="sync"/>;
 }

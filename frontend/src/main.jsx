@@ -25,6 +25,8 @@ import './mobile-campus-v233-college.css';
 import './student-clarity.css';
 import './student-home-v234.css';
 import './native-motion-v235.css';
+import './veltech-splash.css';
+import './live-sync.css';
 ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);
 
 if (import.meta.env.PROD && !isNativeShell() && 'serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(registration=>{const available=()=>{if(registration.waiting)window.dispatchEvent(new CustomEvent('campus-update-available',{detail:registration.waiting}));};available();registration.addEventListener('updatefound',()=>{const worker=registration.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)available();});});void registration.update().catch(()=>{});}).catch(()=>{}));
