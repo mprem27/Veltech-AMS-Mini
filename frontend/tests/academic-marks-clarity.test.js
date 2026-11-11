@@ -32,6 +32,8 @@ test('zero, absence and unpublished marks keep honest text; maxima are field-spe
  assert.equal(marks.markCell(rows[0],'testMark1').text,'0 / 30');
  assert.equal(marks.markCell(rows[0],'midTestMark1').text,'Absent');
  assert.equal(marks.markCell(rows[1],'midTestMark1').text,'Not published');
+ assert.equal(marks.markCell({testMark1:'?'},'testMark1').text,'Not published');
+ assert.equal(marks.selectMarks([{courseCode:'CS103',semester:'III',testMark1:'?'}],{division:'unit'}).rows.length,1,'the subject stays visible when the source marks are unpublished');
  assert.equal(marks.markCell({},'testMark2').text,'Not updated');
  assert.equal(marks.markCell({testMark1:18,maximumMark:30},'testMark1').text,'18');
  assert.equal(marks.markCell({testMark1:18,testMark1Max:30,testMark1Maximum:20},'testMark1').text,'18');

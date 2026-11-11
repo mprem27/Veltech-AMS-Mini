@@ -20,15 +20,17 @@ Named roles are **Event administrator**, **Examination administrator**, **Commun
 
 | Role | Initial areas |
 | --- | --- |
-| Event administrator | Events, entry operations and participant exports |
+| Event administrator | Events, entry operations, participant exports and community publishing |
 | Examination administrator | Examination publications/seating; calendar view/create/update |
 | Community moderator | Content review/removal; support view/update |
-| News editor | Notices and campus communications |
+| News editor | Notices, campus communications and community publishing |
 | Student support administrator | Account view, support view/update and academic read |
 | Account and access administrator | Student/faculty account management and limited-admin management |
 | Custom access | Only the module/actions explicitly selected |
 
 Every role is intersected with the grantor's current permissions. A restricted creator cannot use a template to grant extra actions. Only the owner or an admin with **Create and manage limited admins → Create** may create admin accounts. Department-scoped duties still use the faculty/coordinator/organizer roles; these admin templates apply to their selected app modules.
+
+Administrators with **Community posts and reels → Create** see separate **Publish post** and **Publish reel** actions in Management. Both open the shared validated composer and publish under the administrator account into the student Community feed. Direct URLs are checked against the same Create grant. Reels require an MP4 or WebM video; posts may be text-only or include an image/video. **News & notices** remains a separate campus noticeboard.
 
 Use **Assign role** on the same account to edit these limits later. Saving role/permission changes closes that account's sessions. Deactivation closes sessions and blocks login while retaining records and tickets. Owner administrators cannot be demoted/deactivated through this page. A limited admin can manage only its directly created admins whose grants remain within its own current granting ceiling. Grants are independent explicit assignments, not inherited from the creator; changing the creator does not silently change another admin's saved grants. The owner can review/change each administrator directly.
 

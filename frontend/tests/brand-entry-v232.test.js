@@ -31,7 +31,7 @@ test('shared logo keeps the university emblem intact in a single undistorted ima
   await act(async()=>{view=create(React.createElement(HybridLogo));});
   const layers=view.root.findAllByType('img');
   assert.equal(layers.length,1);
-  assert.equal(layers[0].props.src,'/assets/hybrid-logo-v235.png');
+  assert.equal(layers[0].props.src,'/assets/hybrid-logo-v236.png');
   assert.equal(layers[0].props.className,'hybrid-logo-mark');
   assert.ok(layers.every(node=>node.props.alt==='' && node.props.decoding==='sync'));
  }finally{if(view)await act(async()=>view.unmount());}

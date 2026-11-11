@@ -1,6 +1,6 @@
 # Setup, update and install
 
-This is the complete combined **veltech-ams-mini 2.3.5** application. Use Docker Desktop with Linux containers and PowerShell on Windows; no Ubuntu distribution or Bash setup script is required. Node.js 24 is needed only for local frontend development/builds. New Docker installations default to PostgreSQL/FerretDB; existing Atlas installations retain their profile. See [Windows setup](V2-UPGRADE.md) and [the current release checklist](RELEASE-v2.3.5.md).
+This is the complete combined **veltech-ams-mini 2.3.6** application. Use Docker Desktop with Linux containers and PowerShell on Windows; no Ubuntu distribution or Bash setup script is required. Node.js 24 is needed only for local frontend development/builds. New Docker installations default to PostgreSQL/FerretDB; existing Atlas installations retain their profile. See [Windows setup](V2-UPGRADE.md) and [the current release checklist](RELEASE-v2.3.6.md).
 
 ## Existing Windows installation
 
@@ -46,7 +46,7 @@ Before releasing the URL, check public health with the supplied production check
 
 ## Install on a phone
 
-For the Android APK, share **https://app.veltech-mini-ams.me/#/install** after publishing the verified release. Android controls source approval and Install/Update. The native Activity displays bundled React screens using Android System WebView; it does not launch Chrome for its main screen. Follow [ANDROID.md](ANDROID.md) for local build/signing and [ANDROID-UPDATE-DEPLOYMENT.md](ANDROID-UPDATE-DEPLOYMENT.md) for same-origin AWS/Cloudflare delivery. Version is 2.3.5/20307, package `in.velstudents.veltechams`.
+For the Android APK, share **https://app.veltech-mini-ams.me/#/install** after publishing the verified release. Android controls source approval and Install/Update. The native Activity displays bundled React screens using Android System WebView; it does not launch Chrome for its main screen. Follow [ANDROID.md](ANDROID.md) for local build/signing and [ANDROID-UPDATE-DEPLOYMENT.md](ANDROID-UPDATE-DEPLOYMENT.md) for same-origin AWS/Cloudflare delivery. Version is 2.3.6/20308, package `in.velstudents.veltechams`.
 
 The optional browser/PWA can be installed separately after hosting the complete app at HTTPS:
 

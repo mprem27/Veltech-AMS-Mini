@@ -12,7 +12,7 @@ Both links use the app's own domain. **Share download page** opens the available
 2. Open the downloaded APK. If Android asks, review the source and approve that browser's permission to install this file.
 3. Review Android's **Install** or **Update** prompt, then open **Veltech mini** from the app drawer.
 
-The 2.3.5 APK is package `in.velstudents.veltechams`, Android versionCode 20307. It opens bundled React screens in a native Android Activity using Android System WebView; Chrome does not host its main screen. The website and optional browser-installed PWA remain separate clients.
+The 2.3.6 APK is package `in.velstudents.veltechams`, Android versionCode 20308. It opens bundled React screens in a native Android Activity using Android System WebView; Chrome does not host its main screen. The website and optional browser-installed PWA remain separate clients.
 
 The browser page reports **Download requested** after opening the attachment; it cannot confirm that the file was saved or installed. If the release changed, refresh its details and retry. Inside the native app, Settings → Android app & updates downloads the checked APK and opens Android's installer. Opening that installer does not confirm installation.
 
@@ -38,4 +38,4 @@ Website/PWA clients retain their opt-in service-worker updates, sessions, saved 
 
 Browser downloads use the direct same-origin attachment and rely on HTTPS, server publication/hash checks and Android's signature check; the browser does not hash the full APK in JavaScript before saving. The native updater additionally checks SHA-256, package, version and installed signing identity before invoking the installer, and rejects redirects. Operators should compare actual downloaded bytes with the published hash.
 
-Use [the AWS/Cloudflare guide](ANDROID-UPDATE-DEPLOYMENT.md) to publish the frontend/API and release directory. Keep public release routes accessible without sign-in, edge caching or challenge/HTML substitution while retaining private API authentication. Digital Asset Links remain a separate optional association check. Verify the downloaded APK and test a real installation/same-key update before distribution. See [the 2.3.5 checklist](RELEASE-v2.3.5.md).
+Use [the AWS/Cloudflare guide](ANDROID-UPDATE-DEPLOYMENT.md) to publish the frontend/API and release directory. Keep public release routes accessible without sign-in, edge caching or challenge/HTML substitution while retaining private API authentication. Digital Asset Links remain a separate optional association check. Verify the downloaded APK and test a real installation/same-key update before distribution. See [the 2.3.6 checklist](RELEASE-v2.3.6.md).

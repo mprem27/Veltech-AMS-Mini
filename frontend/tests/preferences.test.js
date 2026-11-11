@@ -5,7 +5,9 @@ test('app settings preserve meaningful choices and reject invalid stored options
  const settings=normalizePreferences({theme:'dark',textSize:'large',motion:'reduced',refreshSeconds:0,browserAlerts:true});
  assert.equal(settings.theme,'dark');assert.equal(settings.refreshSeconds,0);assert.equal(settings.browserAlerts,true);
  const malformed=normalizePreferences({theme:'bad',refreshSeconds:1,browserAlerts:'true'});
- assert.equal(malformed.theme,'light');assert.equal(malformed.refreshSeconds,60);assert.equal(malformed.browserAlerts,false);
+ assert.equal(malformed.theme,'light');assert.equal(malformed.refreshSeconds,120);assert.equal(malformed.browserAlerts,false);
+ assert.equal(normalizePreferences({refreshSeconds:30}).refreshSeconds,120,'old intervals normalize to the supported two-minute minimum');
+ assert.equal(normalizePreferences({refreshSeconds:300}).refreshSeconds,300);
 });
 test('social device settings accept only explicit supported values',()=>{
  const p=normalizePreferences({autoplayReels:false,showLikeCounts:false,recommendationMode:'following',shareProfileLinks:false});

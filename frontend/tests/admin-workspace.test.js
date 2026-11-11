@@ -29,6 +29,17 @@ test('overview data resources never request unassigned modules or actions',()=>{
  assert.equal(paths.calendar,'/academic-calendar/manage?from=2026-10-22&to=2026-11-21');
 });
 
+test('community publishing links require create access and expose both post and reel routes',()=>{
+ const publisher={role:'admin',adminPermissions:['community'],adminActionPermissions:{community:['view','create']}};
+ const links=workspace.adminNavigationFor(publisher).flatMap(group=>group.links);
+ assert.ok(links.some(link=>link.to==='/admin/posts/new' && link.label==='Publish post'));
+ assert.ok(links.some(link=>link.to==='/admin/reels/new' && link.label==='Publish reel'));
+ assert.equal(workspace.adminPageTitle('/admin/posts/new',workspace.adminNavigationFor(publisher)),'Publish post');
+ assert.equal(workspace.adminPageTitle('/admin/reels/new',workspace.adminNavigationFor(publisher)),'Publish reel');
+ const viewOnly=workspace.adminNavigationFor({...publisher,adminActionPermissions:{community:['view']}}).flatMap(group=>group.links);
+ assert.equal(viewOnly.some(link=>link.to==='/admin/posts/new' || link.to==='/admin/reels/new'),false);
+});
+
 test('overview metrics require both authorized access and real numeric data',()=>{
  assert.equal(typeof workspace.adminOverviewMetrics,'function');
  const counts={students:100,faculty:8,administrators:2,activeEvents:5,registrations:20,attended:12};
@@ -42,6 +53,8 @@ test('permission search finds module groups and only exposes grantable actions',
  assert.deepEqual(groups.flatMap(group=>group.modules.map(module=>module.key)),['examinations']);
  assert.deepEqual(groups[0].modules[0].actions,['view','create']);
  assert.equal(workspace.adminPermissionGroups(limited,'unassigned').length,0);
+ const community=workspace.adminPermissionGroups(owner,'community').flatMap(group=>group.modules);
+ assert.equal(community.some(module=>module.key==='community' && module.label==='Community posts and reels'),true);
 });
 
 test('permission changes keep legacy grants within the grantor action ceiling',()=>{

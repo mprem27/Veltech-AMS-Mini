@@ -41,6 +41,7 @@ export function markCell(row,field){
  if(raw!==null && typeof raw==='object')return {text:'Source value unavailable',state:'unavailable',value:null,maximum:null,note:'Unrecognized source mark format.'};
  if(raw===null || raw===undefined || String(raw).trim()==='')return {text:'Not updated',state:'unavailable',value:null,maximum:null,note:''};
  const text=String(raw).trim(),value=academicNumber(raw);
+ if(/^\?+$/.test(text))return {text:'Not published',state:'unavailable',value:null,maximum:null,note:''};
  const supplied=[row[`${field}Max`],row[`${field}Maximum`],row.markMaximums?.[field]].filter(item=>item!==undefined && item!==null && String(item).trim()!=='');
  const maxima=[...new Set(supplied.map(academicNumber).filter(item=>item!==null && item>0))];
  const invalid=supplied.some(item=>academicNumber(item)===null || academicNumber(item)<=0);

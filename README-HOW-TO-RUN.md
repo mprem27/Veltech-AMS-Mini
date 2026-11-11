@@ -1,241 +1,98 @@
-# Veltech Mini AMS — How to Run
+# Veltech Mini AMS 2.3.6 — Run guide
 
-> Developed by Vel Tech Students · A student-built companion for Vel Tech Rangarajan Dr. Sagunthala R&D Institute of Science and Technology, Avadi, Chennai.
+## Full application on Windows
 
----
+### Requirements
 
-## What Is This?
+- Windows 10 or 11
+- Docker Desktop with Linux containers and Compose v2
+- Node.js 22.12 or later for frontend development and Android packaging
+- PowerShell
 
-**Veltech Mini AMS** is a full-stack student companion app that connects to the official Vel Tech AMS portal and provides:
+### First setup
 
-- 📊 **Live attendance** — polled every 5 seconds while you're online
-- 📅 **Timetable & schedules** — your personal class schedule
-- 📝 **Results & marks** — displayed with Year · Semester labels (e.g. "Year 2 · Sem 1")
-- 🎬 **Reels & community** — campus social feed with admin reel publishing
-- 🔔 **Notifications** — absence alerts, event updates, campus notices
-- 🎓 **Logo splash animation** — animated Vel Tech branded splash screen on launch
-
----
-
-## Architecture
-
-```
-veltech-ams-mini/
-├── frontend/           React + Vite PWA (student web app)
-├── services/academic/  Python FastAPI (AMS scraper + attendance API)
-├── services/campus/    Node.js Express (social, events, users)
-├── android/            WebView APK wrapper
-├── shared/             Shared JS modules (admin-access, etc.)
-└── compose.yaml        Docker Compose (all services)
-```
-
----
-
-## Prerequisites
-
-| Tool | Version | Purpose |
-|------|---------|---------|
-| **Docker Desktop** | Latest (with Compose v2) | Run all backend services |
-| **Node.js** | 20+ | Frontend dev / Android build scripts |
-| **PowerShell** | 7+ (Windows) | Setup & start scripts |
-| **Android Studio** *(optional)* | Hedgehog+ | Build the APK |
-| **Java JDK** *(optional)* | 17+ | Required for APK build |
-
----
-
-## Quick Start (Recommended — Full Stack)
-
-### 1. First-time Setup
+Open PowerShell in the extracted project directory and run:
 
 ```powershell
-cd P:\Final_Year_Project\claud\ams\veltech-ams-mini
 .\Setup.ps1
 ```
 
-This will:
-- Generate private config & encryption keys in `.private/`
-- Build Docker images for all services
-- Create the first administrator account (you'll be prompted)
-- Start all services
+The setup script creates local database and application configuration under `.private/`, builds the services and starts the app. If the database is empty, it prompts you to create the first administrator. Keep `.private/` and its keys in a private backup; do not share them or place them in the ZIP.
 
-### 2. Start the App (after setup)
+Open **http://localhost:4100** after setup. Subsequent starts and shutdowns use:
 
 ```powershell
 .\Start.ps1
-```
-
-Then open **http://localhost:4100** in your browser.
-
-### 3. Stop the App
-
-```powershell
 .\Stop.ps1
 ```
 
----
-
-## Running Individual Services (Dev Mode)
-
-### Frontend Only (React Dev Server)
+Useful service checks:
 
 ```powershell
-cd frontend
-npm install
-npm run dev
+docker compose ps
+docker compose logs --tail 100 campus academic
 ```
-Opens at **http://localhost:5173** (points to backend at port 4100).
 
-### Academic Service Only (FastAPI)
+Do not remove database volumes when stopping the application.
+
+## Frontend development
+
+Run the normal setup first so the campus API is available on port 4100. Then:
 
 ```powershell
-cd services/academic
-pip install -r requirements.txt
-python run.py
+npm --prefix frontend ci
+npm --prefix frontend run dev
 ```
-Runs at **http://localhost:8001**
 
-### Campus Service Only (Node.js)
+Open **http://localhost:5173**. The Vite server proxies `/api/campus` to the local campus service. Use `npm --prefix frontend run build` to create the production web bundle.
+
+## AMS sign-in and data refresh
+
+Use the single sign-in screen and your own university username and password. The app reuses an existing verified workspace password when supported. Otherwise, it signs in to AMS and asks for the university challenge only if AMS returns one. CAPTCHA and other university verification remain in control of the university portal.
+
+After sign-in, the app keeps a short-lived authorized AMS session for source refresh. It checks sync progress every second while a refresh is running and shows each updated section as the saved records arrive. Automatic AMS requests are limited to a two-minute minimum while the app is open, connected and visible. Manual sync uses the same limit. If the portal is slow, unavailable or asks you to sign in again, previously saved records remain available.
+
+The university may change its login page, challenge or data layout. Live sign-in and data availability require a working university session and cannot be confirmed without the student's own credentials and the university service being available.
+
+## Student marks and results
+
+Open **Academics → Marks** for unit tests, mid-terms, lab, assignment and internal marks. Reports retain the source semester and examination session. Semester labels map semesters 1–2 to Year 1, 3–4 to Year 2, and so on. A `?` from the source is shown as **Not published**, not as a mark. Missing data remains visibly unavailable rather than being calculated from unrelated fields.
+
+## Admin and faculty publishing
+
+Sign in with the administrator account created during setup. Open **Management → Publish post** or **Publish reel**. The owner can publish both. Limited administrators need **Community posts and reels → Create** in their assigned role; event administrator and news editor presets include this grant. The composer validates image/video types and size and publishes into the student Community feed. Reels require a video. Existing campus notices remain in **News & notices**.
+
+## Phone notifications
+
+Enable system or browser alerts in **Settings → Notifications** and allow the permission on the device. The installed Android app can show new inbox alerts while it is open. Browser/PWA background delivery and notifications while the native APK is closed require a configured push subscription/provider. An enabled foreground alert setting does not create that server subscription by itself.
+
+## Build the Android APK
+
+The project uses a native Android Activity with the shared React screens bundled into Android System WebView. Website/PWA deployment and APK delivery are separate.
+
+Building a signed update requires the existing `velstudents-release.keystore` and alias, JDK 21, Android SDK platform 36 and Build-Tools 36.1.0. The source ZIP intentionally does not include the keystore or passwords. Keep the same signing key and package ID `in.velstudents.veltechams` for an in-place update.
+
+After restoring the existing key privately, from the project root:
 
 ```powershell
-cd services/campus
-npm install
-node server.js
-```
-Runs at **http://localhost:4100**
-
----
-
-## Environment Variables
-
-The setup script generates these automatically. For manual setup, copy `.env.example`:
-
-```env
-CAMPUS_PUBLIC_PORT=4100          # Port the app runs on
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+npm --prefix frontend ci
+npm --prefix frontend run build
+npm --prefix android ci
+npm --prefix android test
+node .\scripts\android-prepare.mjs --config .\android\config.release.json --local-web frontend\dist
+node .\scripts\android-build.mjs --config .\android\config.release.json
 ```
 
-For `.private/campus.env` and `.private/academic.env` — run `.\Setup.ps1` to generate these with proper secrets. **Never commit `.private/` to git.**
+The verified APK is written to `android/out/veltech-ams-mini-release.apk`. Follow [the Android guide](docs/ANDROID.md) for key restoration, signature checks, phone installation and release delivery. A signed APK build is not possible without the existing signing key.
 
----
-
-## Student Login
-
-1. Open the app at `http://localhost:4100`
-2. The splash screen shows the Vel Tech logo animation
-3. Click **Sign in**
-4. For first time: use **"First time? Verify AMS account"** to link your university AMS account
-5. For returning users: use your saved app password (no CAPTCHA needed)
-6. If AMS requires verification, a CAPTCHA challenge will appear inline — enter it and continue
-
----
-
-## Admin Login
-
-1. Use the admin credentials you set during `.\Setup.ps1`
-2. Go to **Management** in the sidebar
-3. Admin features:
-   - Publish exam schedules, events, notices
-   - Publish **Reels** (via "Publish reel" in the Publishing nav)
-   - Manage users and roles
-   - View audit logs, moderation
-
----
-
-## Settings Overview
-
-| Setting | Location | What it does |
-|---------|----------|-------------|
-| **Live Sync** | Settings → Live Sync | Control AMS poll interval (5s / 30s / 1min / manual) |
-| **Notifications** | Settings → Notifications | Absence alerts, sound, quiet hours |
-| **Appearance** | Settings → Appearance & alerts | Light/dark, text size, animation |
-| **University records** | Settings → University records | Reconnect AMS, force sync |
-| **Academic alerts** | Settings → Academic alerts | Push notifications for academic updates |
-| **Device permissions** | Settings → Device permissions | Camera (event QR scan), location, notifications |
-| **Feed & privacy** | Settings → Feed & privacy | Reel quality, show stories, autoplay |
-| **Your activity** | Settings → Your activity | Your posts, saved, liked, archive |
-| **Android app** | Settings → Android app & updates | Download APK, check for updates |
-
----
-
-## Building the Android APK
-
-### Prerequisites
-- Android Studio (Hedgehog or later)
-- JDK 17+
-- Android SDK 34
-
-### Steps
+## Verification commands
 
 ```powershell
-# 1. Build the frontend first
-cd frontend
+npm --prefix frontend test
+npm --prefix services/campus test
+npm --prefix android test
 npm run build
-
-# 2. Run the Android build script
-cd ..
-node android-build.mjs
-
-# 3. OR open in Android Studio:
-#    File > Open > android/native-template
-#    Build > Generate Signed APK
 ```
 
-The APK output goes to `android/native-template/app/build/outputs/apk/`
-
-### Install on Android Device
-
-```bash
-adb install app-release.apk
-```
-
-Or transfer the APK to your phone and open it in Files.
-
----
-
-## Live AMS Data Polling
-
-The app polls the AMS data every **5 seconds** (configurable in Settings → Live Sync) while:
-- You are signed in with a connected university account
-- The page/tab is visible (pauses in background)
-- You are online
-
-The polling calls `/portal/live-data` which reads the latest synced data from the database — no additional AMS login needed during polling.
-
----
-
-## Troubleshooting
-
-### "Setup.ps1 not found"
-Make sure you're in the project root: `cd P:\Final_Year_Project\claud\ams\veltech-ams-mini`
-
-### Docker containers not starting
-```powershell
-docker compose logs   # Check which service failed
-docker compose down   # Stop all
-.\Start.ps1           # Restart
-```
-
-### "Unable to validate your login" on AMS
-This is the AMS portal's response. The app will show a CAPTCHA challenge if required. Enter it and try again.
-
-### Port 4100 already in use
-Edit `.env` and change `CAMPUS_PUBLIC_PORT=4100` to another port, then restart.
-
-### Frontend not showing updates
-```powershell
-cd frontend
-npm run build  # Rebuild
-# Then restart Docker: .\Stop.ps1 && .\Start.ps1
-```
-
----
-
-## Project Links
-
-- **Official AMS Portal**: https://ams.veltech.edu.in
-- **Vel Tech University**: https://www.veltech.edu.in
-- **GitHub**: https://github.com/mprem27/Veltech-AMS-Mini
-
----
-
-*Veltech Mini AMS — Developed by Vel Tech Students*  
-*Not affiliated with the official Vel Tech university portal.*
+Python academic-service tests are documented in [services/academic/README.md](services/academic/README.md). A local test/build does not verify access to the live AMS portal, production deployment or acceptance by a physical phone.

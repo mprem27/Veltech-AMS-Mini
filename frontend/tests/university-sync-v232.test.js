@@ -108,14 +108,12 @@ test('source status respects manual refresh and expires an old capability even w
  }finally{if(renderer)await act(async()=>renderer.unmount());}
 });
 
-test('ordinary login stays local until the student explicitly chooses university verification',async()=>{
- fixture();let renderer;const calls=[];globalThis.__universityRequest=async(path,options)=>{calls.push({path,...options});if(options.body.verifyUniversity)return {verificationRequired:true,challenge};throw Object.assign(new Error('Incorrect username or password.'),{status:401});};
+test('one login form requests a university challenge only when AMS requires it',async()=>{
+ fixture();let renderer,resumes=0;globalThis.__universityCampus.resume=async()=>{resumes++;return true;};const calls=[];globalThis.__universityRequest=async(path,options)=>{calls.push({path,...options});if(!options.body.challengeId)return {verificationRequired:true,challenge};return {user:{id:'owner'},csrfToken:'fixture-session'};};
  try{
-  renderer=await mount(PortalLogin);assert.equal(calls.length,0);await change(renderer,'username','vtu00000');await change(renderer,'password','wrong-app-password');await submit(renderer);
-  assert.equal(calls[0].body.verifyUniversity,undefined);assert.doesNotMatch(renderedText(renderer),/FIXTURE/);
-  const verify=renderer.root.findAllByType('button').find(node=>node.children.includes('Verify university account'));assert.ok(verify,'Changed university passwords need an explicit verification action');await act(async()=>verify.props.onClick());
-  await change(renderer,'password','changed-university-password');await submit(renderer);assert.equal(calls[1].body.verifyUniversity,true);assert.match(renderedText(renderer),/FIXTURE/);
-  await change(renderer,'answer','manual-answer');await submit(renderer);assert.equal(calls[2].body.challengeId,challenge.challengeId);assert.equal(calls[2].body.answer,'manual-answer');
+  renderer=await mount(PortalLogin);assert.equal(calls.length,0);assert.doesNotMatch(renderedText(renderer),/Verify university account|FIXTURE/);await change(renderer,'username','vtu00000');await change(renderer,'password','university-password');await submit(renderer);
+  assert.equal(calls.length,1);assert.equal(calls[0].path,'/portal/sign-in');assert.equal(calls[0].body.verifyUniversity,undefined);assert.match(renderedText(renderer),/FIXTURE/);assert.equal(renderer.root.findAllByType('form').length,1);
+  await change(renderer,'answer','manual-answer');await submit(renderer);assert.equal(calls.length,2);assert.equal(calls[1].body.challengeId,challenge.challengeId);assert.equal(calls[1].body.answer,'manual-answer');assert.equal(calls[1].body.verifyUniversity,undefined);assert.equal(resumes,1);
  }finally{if(renderer)await act(async()=>renderer.unmount());}
 });
 

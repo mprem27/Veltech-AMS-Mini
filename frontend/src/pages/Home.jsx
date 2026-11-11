@@ -10,8 +10,7 @@ import ClassTimeline from '../components/ClassTimeline';
 import SourceSyncStatus from '../components/SourceSyncStatus';
 import HomeReels from '../components/HomeReels';
 import AcademicQuickAccess,{useStudentSummary} from '../components/AcademicQuickAccess';
-
-function LiveSyncBadge({interval=5000}){return <div className="live-sync-badge" role="status" aria-live="polite"><span className="live-sync-dot" aria-hidden="true"/><span className="live-sync-label">Live data</span></div>;}
+import LiveSyncBadge from '../components/LiveSyncBadge';
 
 function OverallAttendanceCard({subjects=[]}){
  const marked=subjects.filter(s=>s.present!=null&&s.total!=null);
@@ -51,8 +50,8 @@ export default function Home({navigate,openEvent,openNotice}){
    <OverallAttendanceCard subjects={data.subjects}/>
    <div className="home-live-info panel">
     <div className="home-live-heading"><Wifi size={15}/><span>Live data</span></div>
-    <p className="home-live-hint">AMS attendance is checked every 5 seconds while you are online.</p>
-    <LiveSyncBadge interval={5000}/>
+   <p className="home-live-hint">Sync progress updates every second while university records are being refreshed. Automatic requests run at a two-minute minimum.</p>
+   <LiveSyncBadge/>
    </div>
   </section>
   <LiveReminderHub navigate={navigate} openNotice={openNotice}/>

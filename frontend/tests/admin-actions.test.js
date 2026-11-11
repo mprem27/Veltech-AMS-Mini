@@ -7,6 +7,12 @@ test('limited admin module access does not grant unassigned update or delete act
  assert.equal(access.hasAdminAction(limited,'events','create'),true);assert.equal(access.hasAdminAction(limited,'events','delete'),false);assert.equal(access.hasAdminAction(limited,'events','update'),false);
  assert.equal(access.hasAdminAction({...limited,isActive:false},'events','view'),false);
 });
+test('community publishing requires an explicit create action',()=>{
+ assert.equal(typeof access.canPublishCommunity,'function');
+ assert.equal(access.canPublishCommunity({role:'admin',adminPermissions:['community'],adminActionPermissions:{community:['view']}}),false);
+ assert.equal(access.canPublishCommunity({role:'admin',adminPermissions:['community'],adminActionPermissions:{community:['view','create']}}),true);
+ assert.equal(access.canPublishCommunity({role:'student',adminPermissions:['community']}),false);
+});
 test('owners and existing module-only grants remain compatible while new action maps fail closed',()=>{
  assert.equal(typeof access.hasAdminAction,'function');
  assert.equal(access.hasAdminAction({role:'admin'},'events','delete'),true);
@@ -24,6 +30,8 @@ test('new action grants cannot exceed the grantor and unknown grants are rejecte
 test('named administrator roles include only actions the creating admin may grant',()=>{
  assert.equal(typeof access.adminRoleGrant,'function');
  const owner=access.adminRoleGrant({role:'admin'},'event_admin');assert.ok(owner.permissions.includes('events'));assert.ok(owner.actions.events.includes('delete'));
+ assert.deepEqual(owner.actions.community,['view','create']);
+ const news=access.adminRoleGrant({role:'admin'},'news_editor');assert.deepEqual(news.actions.community,['view','create']);
  const child=access.adminRoleGrant(limited,'event_admin');assert.deepEqual(child.permissions,['events']);assert.deepEqual(child.actions.events,['view','create']);assert.equal(child.role,'event_admin');
  assert.equal(child.permissions.includes('administrators'),false);
 });

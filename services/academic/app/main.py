@@ -23,7 +23,7 @@ from app.scheduler.scheduler import (
 )
 
 from app.services.auth_service import AuthService
-from app.routes import campus, campus_bridge, portal_login, exam_seating, exam_schedule, live_data
+from app.routes import campus, campus_bridge, portal_login, exam_seating, exam_schedule
 from app.utils.logger import setup_logging
 
 
@@ -150,8 +150,6 @@ app.include_router(campus_bridge.router, prefix=API_PREFIX)
 app.include_router(exam_seating.router, prefix=API_PREFIX)
 app.include_router(exam_schedule.router, prefix=API_PREFIX)
 app.include_router(portal_login.router, prefix=API_PREFIX)
-app.include_router(portal_login.portal_router, prefix=API_PREFIX)
-app.include_router(live_data.router, prefix=API_PREFIX)
 
 
 # =========================================================

@@ -21,7 +21,7 @@ try{
    await act(async()=>{renderer=create(createElement(MarksDashboard,{results:rows,mode:'demo'}));});
    await act(async()=>renderer.root.findByProps({'aria-label':'Semester 2'}).props.onClick());
    assert.equal(renderer.root.findAllByType('article').length,2);
-   assert.match(text(renderer.root),/Absent/);assert.match(text(renderer.root),/Mid-term/);
+   assert.match(text(renderer.root),/Absent/);assert.match(text(renderer.root),/Mid-term/);assert.match(text(renderer.root),/Year 1 · Semester 2/);
    await act(async()=>renderer.root.findAllByType('button').find(node=>text(node)==='Lab').props.onClick());
    assert.equal(renderer.root.findAllByType('article').length,1);
    assert.equal(renderer.root.findAllByType('figure').length,0,'Marks has no graph');

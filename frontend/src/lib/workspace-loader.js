@@ -147,7 +147,7 @@ export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapsho
   // visibility/focus event or a newly verified account resumes checking.
   syncing=progressExpected;
   if(blocked || !syncing && (refreshSeconds===0 || latest?.sourceSession?.refreshAvailable===false))return;
-  later(failures?Math.max(1000,next-now()):syncing?2000:30000);
+  later(failures?Math.max(1000,next-now()):syncing?1000:30000);
  };
  const resume=()=>{if(current() && !blocked && (refreshSeconds!==0 || latest?.state==='syncing') && visible() && now()>=next){unschedule(timer);void poll();}};
  if(refreshSeconds!==0 || initialStatus?.state==='syncing')later(initialStatus?.state==='syncing'?750:30000);

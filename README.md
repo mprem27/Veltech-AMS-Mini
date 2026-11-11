@@ -1,29 +1,45 @@
-> Administration and university publishing: [University publishing, bulk seating, Windows upgrade and configuration guide](docs/UNIVERSITY-PUBLISHING.md).
+# Veltech Mini AMS
 
-# veltech-ams-mini
+Combined student, faculty and administrator workspace · **2.3.6**.
 
-Combined student, faculty and administrator workspace · **2.3.5**.
+Veltech Mini AMS is a student-built web app and Android WebView app for attendance, timetables, marks, campus notices, events and student community features. The Android package keeps the existing application ID and signing identity. Website/PWA updates and signed APK updates are separate.
 
-Start with [the 2.3.5 release and rollout checklist](docs/RELEASE-v2.3.5.md). The Android APK now opens its bundled React screens inside a native Android Activity using Android System WebView. Its API still uses **https://app.veltech-mini-ams.me**. Website/PWA updates and signed APK updates are separate.
+## Run on Windows
 
-The [student identity and university sync guide](docs/V2.3.4-STUDENT-SYNC.md) still covers account login, source verification and calculation rules.
-
-Start with [the Windows Docker setup and upgrade guide](docs/V2-UPGRADE.md). New installations use PostgreSQL through FerretDB. Existing configuration is preserved until you complete a verified migration.
+Install Docker Desktop and Node.js 22.12 or later. In PowerShell, from the project root:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Setup.ps1
+.\Setup.ps1
 ```
 
-Open **http://localhost:4100** after setup. The same login identifies the account role. No Ubuntu terminal is required.
+When setup finishes, open **http://localhost:4100**. To start or stop later:
 
-- [Upgrade, migration, roles, events, placements and app updates](docs/V2-UPGRADE.md)
-- [SMTP configuration](docs/EMAIL-SMTP.md)
-- [Android signing and packaging](docs/ANDROID.md)
-- [Android installation and sharing](docs/ANDROID-INSTALL-SHARE.md)
-- [Verification and limitations](docs/VERIFICATION.md)
+```powershell
+.\Start.ps1
+.\Stop.ps1
+```
 
-The source package excludes secrets, student data, database files and signing keys. Building a signed APK requires the retained release key and configured deployment URL; local frontend packaging does not require the domain to be available. PostgreSQL software is free; hosted disk and service limits still apply.
+Setup generates local secrets and configuration in `.private/`. Keep that directory private and retain its keys for later restarts. It is intentionally excluded from source archives.
 
-For the original Atlas setup only, choose `Setup.ps1 -Database Atlas`. Existing Atlas installations can continue using their original configuration.
+For a development frontend server, keep the backend running and use:
 
-Developed by VEL STUDENTS.
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+Open **http://localhost:5173**. See [the full run guide](README-HOW-TO-RUN.md) for backend, APK and sync details.
+
+## Version 2.3.6
+
+- One sign-in form uses the linked AMS session; the app shows a challenge only when the university requests it.
+- AMS sync progress is checked every second while a refresh is running. New source requests use a two-minute minimum and keep the last successful records if a refresh fails.
+- Test, assignment, lab and internal marks are grouped by year and semester. Unknown `?` marks display as unpublished.
+- The logo splash animation now completes on web and Android before the screen opens.
+- Administrators with Community publishing access can create posts and reels from their management workspace; limited-role access is checked before either composer opens.
+
+See [2.3.6 changes, verification and release notes](docs/RELEASE-v2.3.6.md), [Windows upgrade guidance](docs/V2-UPGRADE.md), [Android build and signing](docs/ANDROID.md), and [verification limits](docs/VERIFICATION.md).
+
+The app is not affiliated with the official university portal. It reads only the data available to the student's own verified AMS account and does not bypass university login or CAPTCHA requirements.
+
+Developed by Vel Tech Students.

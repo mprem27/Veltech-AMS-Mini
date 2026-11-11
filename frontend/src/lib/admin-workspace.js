@@ -11,6 +11,8 @@ const NAV_GROUPS=[
   {to:'/admin/manage/events',label:'Events',icon:'CalendarDays',permission:'events'},
   {to:'/campus-documents/manage',label:'Campus documents',icon:'FileText',academic:true},
   {to:'/admin/manage/notices',label:'News & notices',icon:'BookOpen',permission:'notices'},
+  {to:'/admin/posts/new',label:'Publish post',icon:'FileText',permission:'community',action:'create'},
+  {to:'/admin/reels/new',label:'Publish reel',phoneLabel:'Reels',icon:'Video',permission:'community',action:'create'},
   {to:'/forms',label:'Forms & responses',phoneLabel:'Forms',icon:'FileText',permission:'forms',end:false},
   {to:'/admin/manage/placements',label:'Placements',icon:'BriefcaseBusiness',permission:'placements'},
   {to:'/admin/messages',label:'Messages & email',phoneLabel:'Messages',icon:'Mail',permission:'communications'},
@@ -33,13 +35,15 @@ const NAV_GROUPS=[
 ];
 
 export function adminNavigationFor(profile){
- return NAV_GROUPS.map(group=>({...group,links:group.links.filter(link=>link.updatePermission?hasAdminAction(profile,link.updatePermission,'update'):link.academic?canAccessAcademics(profile):link.permissions?link.permissions.some(key=>hasAdminAction(profile,key,'view')):!link.permission || hasAdminAction(profile,link.permission,'view')).map(link=>({end:true,...link}))})).filter(group=>group.links.length);
+ return NAV_GROUPS.map(group=>({...group,links:group.links.filter(link=>link.updatePermission?hasAdminAction(profile,link.updatePermission,'update'):link.academic?canAccessAcademics(profile):link.permissions?link.permissions.some(key=>hasAdminAction(profile,key,'view')):link.action?hasAdminAction(profile,link.permission,link.action):!link.permission || hasAdminAction(profile,link.permission,'view')).map(link=>({end:true,...link}))})).filter(group=>group.links.length);
 }
 
 export function adminPageTitle(pathname,groups){
  if(['/admin/manage/users','/admin/roles'].includes(pathname))return 'Roles & accounts';
  if(pathname.startsWith('/admin/directory/'))return 'Account details';
  if(pathname==='/faculty-exams/new')return 'New exam schedule';
+ if(pathname==='/admin/posts/new')return 'Publish post';
+ if(pathname==='/admin/reels/new')return 'Publish reel';
  if(pathname.startsWith('/faculty-exams/'))return 'Review exam schedule';
  if(pathname==='/events/new')return 'Create event';
  if(/^\/events\/[^/]+\/edit$/.test(pathname))return 'Edit event';
@@ -64,7 +68,7 @@ export function adminOverviewMetrics(profile,counts={}){
 
 const PERMISSION_GROUPS=[
  {label:'People & access',keys:['accounts','administrators']},
- {label:'Publishing',keys:['examinations','events','notices','forms','placements','communications']},
+ {label:'Publishing',keys:['examinations','events','notices','community','forms','placements','communications']},
  {label:'Campus operations',keys:['calendar','moderation','academics.read','academics.write','academics.rules']},
  {label:'System & support',keys:['support','audit']}
 ];

@@ -13,7 +13,7 @@ function notificationDestination(value){
 self.addEventListener('push',event=>{
  let payload={};try{payload=event.data?.json() || {};}catch{}
  const title=typeof payload.title==='string'?payload.title:'New campus notification';
- const options={body:typeof payload.body==='string'?payload.body:typeof payload.message==='string'?payload.message:'Open your campus inbox to read the update.',icon:'/icons/app-v235-192.png',tag:payload.notificationId?`campus:${payload.notificationId}`:'campus-update',silent:payload.silent!==false,data:{url:notificationDestination(payload.url || payload.link)}};
+ const options={body:typeof payload.body==='string'?payload.body:typeof payload.message==='string'?payload.message:'Open your campus inbox to read the update.',icon:'/icons/app-v236-192.png',tag:payload.notificationId?`campus:${payload.notificationId}`:'campus-update',silent:payload.silent!==false,data:{url:notificationDestination(payload.url || payload.link)}};
  event.waitUntil(self.registration.showNotification(title,options));
 });
 self.addEventListener('notificationclick',event=>{

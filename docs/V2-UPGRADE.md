@@ -1,6 +1,6 @@
 # veltech-ams-mini · 2.0.0 setup and upgrade
 
-This remains the Windows Docker/database setup guide. For the current **2.3.5 / Android 20307** release, also read [the release checklist](RELEASE-v2.3.5.md). Existing database profiles, private configuration and volumes remain unchanged.
+This remains the Windows Docker/database setup guide. For the current **2.3.6 / Android 20308** release, also read [the release checklist](RELEASE-v2.3.6.md). Existing database profiles, private configuration and volumes remain unchanged.
 
 ## New Windows installation
 
@@ -219,7 +219,7 @@ After configuring production, run `node scripts/production-check.mjs --postgres 
 
 Current release configuration is `android/config.release.json`: origin
 `https://app.veltech-mini-ams.me`, package `in.velstudents.veltechams`, version
-**2.3.5 / 20307**. Follow [ANDROID.md](ANDROID.md) to build the production
+**2.3.6 / 20308**. Follow [ANDROID.md](ANDROID.md) to build the production
 frontend, then package it into the native Android Activity/System WebView:
 
 ```powershell

@@ -1,70 +1,54 @@
 import {useState} from 'react';
-import {RefreshCw,Clock,WifiOff,CheckCircle2} from 'lucide-react';
+import {RefreshCw} from 'lucide-react';
 import {useCampus} from '../context/CampusContext';
-import {useLiveSync} from '../hooks/useLiveSync';
-import {Field,Button,SectionTitle} from './UI';
+import {useAppPreferences} from '../context/AppPreferences';
+import {Field,Button,Feedback,SectionTitle} from './UI';
+import SourceSyncStatus from './SourceSyncStatus';
 import '../live-sync.css';
 
 const INTERVALS=[
- {label:'Every 5 seconds (live)',value:5000},
- {label:'Every 30 seconds',value:30000},
- {label:'Every minute',value:60000},
  {label:'Manual only',value:0},
+ {label:'Every 2 minutes',value:120},
+ {label:'Every 5 minutes',value:300},
+ {label:'Every 10 minutes',value:600},
 ];
 
-function timeAgo(date){
- if(!date)return 'Never';
- const secs=Math.floor((Date.now()-date.getTime())/1000);
- if(secs<10)return 'Just now';
- if(secs<60)return `${secs} seconds ago`;
- const mins=Math.floor(secs/60);
- if(mins<60)return `${mins} minute${mins===1?'':'s'} ago`;
- return `${Math.floor(mins/60)} hour${Math.floor(mins/60)===1?'':'s'} ago`;
-}
-
 export default function LiveSyncSettings(){
- const {mode,refreshUniversity,notify}=useCampus();
- const [interval,setIntervalMs]=useState(5000);
- const [busy,setBusy]=useState(false);
- const {lastSync,syncing,error}=useLiveSync({interval,enabled:mode==='connected'&&interval>0});
-
+ const {mode,refreshUniversity}=useCampus();
+ const {preferences,update}=useAppPreferences();
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  async function manualSync(){
-  if(busy)return;
-  setBusy(true);
-  try{await refreshUniversity();notify('University records synced.');}
-  catch(e){notify(e.message||'Sync failed','error');}
+  if(busy || mode!=='connected')return;
+  setBusy(true);setError('');setMessage('');
+  try{
+   await refreshUniversity();
+   setMessage('Sync requested. Updated records will appear as each section finishes.');
+  }catch(e){setError(e?.message || 'The university sync could not start.');}
   finally{setBusy(false);}
  }
-
- return(
-  <div className="live-sync-settings">
-   <section className="panel settings-section">
-    <SectionTitle title="Live AMS Sync"/>
-    <p className="muted">Control how often this app checks for new attendance and academic data from AMS while you are connected.</p>
-    <div className="live-sync-status-row">
-     {syncing?<><RefreshCw size={15} className="spin"/><span>Syncing now…</span></>
-      :error?<><WifiOff size={15}/><span className="live-sync-error-text">{error}</span></>
-      :lastSync?<><CheckCircle2 size={15} style={{color:'#16a34a'}}/><span>Last live check: {timeAgo(lastSync)}</span></>
-      :<><Clock size={15}/><span>Auto-sync pending…</span></>}
-    </div>
-    <Field label="Auto-sync interval">
-     <select value={interval} onChange={e=>setIntervalMs(Number(e.target.value))} disabled={mode!=='connected'}>
-      {INTERVALS.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
-     </select>
-    </Field>
-    {interval===0&&<p className="muted">Auto-sync is off. Use the button below to sync manually.</p>}
-    <Button variant="secondary" busy={busy||syncing} disabled={mode!=='connected'} onClick={manualSync}>
-     <RefreshCw size={15}/>Sync university records now
-    </Button>
-   </section>
-   <section className="panel settings-section">
-    <SectionTitle title="How live sync works"/>
-    <dl className="academic-source-key">
-     <div><dt>Auto polling</dt><dd>The app reads your AMS data at the chosen interval while this tab is active and you are online.</dd></div>
-     <div><dt>No new login needed</dt><dd>Your active AMS session is reused. If it expires, the Connections page will prompt you to sign in again.</dd></div>
-     <div><dt>Battery &amp; data friendly</dt><dd>Polling pauses when the page is hidden or you go offline, resuming when you return.</dd></div>
-    </dl>
-   </section>
-  </div>
- );
+ return <div className="live-sync-settings">
+  <section className="panel settings-section">
+   <SectionTitle title="University data refresh"/>
+   <p className="muted">AMS records refresh through your verified university session. Sync progress is checked every second while a refresh is running. New requests are limited to one every two minutes so the app does not overload the university portal.</p>
+   <SourceSyncStatus detailed/>
+   <Field label="Automatic AMS refresh">
+    <select value={preferences.refreshSeconds} onChange={e=>update({refreshSeconds:Number(e.target.value)})} disabled={mode!=='connected'}>
+     {INTERVALS.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>
+   </Field>
+   {preferences.refreshSeconds===0?<p className="muted">Automatic requests are off. Use the button below when you want to fetch new records.</p>:null}
+   <Button variant="secondary" busy={busy} disabled={mode!=='connected' || busy} onClick={manualSync}>
+    <RefreshCw size={15}/>Sync university records now
+   </Button>
+   <Feedback error={error} success={message}/>
+  </section>
+  <section className="panel settings-section">
+   <SectionTitle title="What refreshes"/>
+   <dl className="academic-source-key">
+    <div><dt>University records</dt><dd>Attendance, results and other records available from the AMS account linked to this workspace.</dd></div>
+    <div><dt>Visible and online</dt><dd>Automatic checks pause when this app is hidden or offline. They resume when you return or reconnect.</dd></div>
+    <div><dt>Saved data</dt><dd>The latest successful records remain available if AMS is slow, temporarily unavailable or asks you to sign in again.</dd></div>
+   </dl>
+  </section>
+ </div>;
 }

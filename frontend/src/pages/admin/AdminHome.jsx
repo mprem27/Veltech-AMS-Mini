@@ -2,7 +2,7 @@ import {Link} from 'react-router-dom';
 import {Users,ShieldCheck,CalendarDays,Ticket,ArrowUpRight,Mail,RefreshCw,GraduationCap,ClipboardList,FileText,CalendarRange,Plus,ArrowRight,Video} from 'lucide-react';
 import {useCampus} from '../../context/CampusContext';
 import {useLiveResource} from '../../hooks/useLiveResource';
-import {hasAdminAction,adminRoleLabel} from '../../../../shared/admin-access.mjs';
+import {canPublishCommunity,hasAdminAction,adminRoleLabel} from '../../../../shared/admin-access.mjs';
 import {adminOverviewMetrics,adminOverviewResources} from '../../lib/admin-workspace';
 import {Button,Feedback} from '../../components/UI';
 
@@ -18,11 +18,11 @@ export default function AdminHome(){
  const actions=[
   ...(can('examinations')?[{to:hasAdminAction(profile,'examinations','create')?'/faculty-exams/new':'/faculty-exams',label:hasAdminAction(profile,'examinations','create')?'Create exam schedule':'Review exam schedules',detail:'Import, review and publish course-matched exams',Icon:GraduationCap}]:[]),
   ...(can('events')?[{to:hasAdminAction(profile,'events','create')?'/events/new':'/admin/manage/events',label:hasAdminAction(profile,'events','create')?'Create event':'Manage events',detail:'Campus events, registrations and entry',Icon:CalendarDays}]:[]),
+  ...(canPublishCommunity(profile)?[{to:'/admin/posts/new',label:'Publish a post',detail:'Share a campus update with students',Icon:FileText},{to:'/admin/reels/new',label:'Publish a reel',detail:'Share a campus video with students',Icon:Video}]:[]),
   ...(can('notices')?[{to:'/admin/manage/notices',label:'Manage campus notices',detail:'News and updates for your campus',Icon:FileText}]:[]),
   ...(can('calendar')?[{to:'/academic-calendar',label:'Manage calendar',detail:'Holidays, substitute days and special classes',Icon:CalendarRange}]:[]),
   ...(can('administrators')?[{to:'/admin/manage/users',label:'Manage access',detail:'Limited administrator roles and account controls',Icon:ShieldCheck}]:[]),
   ...(can('communications')?[{to:'/admin/messages',label:'Manage messages',detail:'Review communications and delivery status',Icon:Mail}]:[]),
-  ...(can('notices')||can('events')?[{to:'/reels/create',label:'Publish a reel',detail:'Share a campus moment as a reel visible to all students',Icon:Video}]:[])
  ];
  const loading=overview.loading || examPlans.loading || calendar.loading;
  function reload(){void Promise.all([overview.reload(),examPlans.reload(),calendar.reload()]);}

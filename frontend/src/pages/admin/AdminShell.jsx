@@ -4,11 +4,12 @@ import {Routes,Route,Navigate,NavLink,Link,useLocation,useNavigate} from 'react-
 import {LayoutDashboard,Users,CalendarDays,ShieldCheck,GraduationCap,Mail,FileText,CalendarRange,ClipboardList,MessageSquare,History,Settings,Bell,Menu,X,LogOut,Grid2X2,BriefcaseBusiness,BookOpen,ChevronRight,Video} from 'lucide-react';
 import {useCampus} from '../../context/CampusContext';
 import {useAppPreferences} from '../../context/AppPreferences';
-import {hasAdminAction,isAdminOwner,canAccessAcademics,adminRoleLabel} from '../../../../shared/admin-access.mjs';
+import {canPublishCommunity,hasAdminAction,isAdminOwner,canAccessAcademics,adminRoleLabel} from '../../../../shared/admin-access.mjs';
 import {adminNavigationFor,adminPageTitle} from '../../lib/admin-workspace';
 import {Avatar,IconButton} from '../../components/UI';
 import RouteLoading from '../../components/RouteLoading';
 import '../../admin-workspace.css';
+const SocialCreate=lazy(()=>import('../SocialCreate'));
 const PublishingDirectory=lazy(()=>import('./PublishingDirectory'));
 const CampusDocuments=lazy(()=>import('../CampusDocuments'));
 const Schedules=lazy(()=>import('../Schedules'));
@@ -54,6 +55,7 @@ export default function AdminShell(){
     <Route path="/admin/publishing-choices" element={hasAdminAction(data.profile,'accounts','update')?<PublishingDirectory/>:denied}/><Route path="/campus-documents/manage" element={canAccessAcademics(data.profile)?<CampusDocuments/>:denied}/>
     <Route path="/admin/directory" element={can('accounts') || can('administrators')?<Directory/>:denied}/><Route path="/admin/directory/:id" element={can('accounts') || can('administrators')?<AccountDetails/>:denied}/>
     <Route path="/events/new" element={allowed('events',<EventEditor/>)}/><Route path="/events/:id/edit" element={allowed('events',<EventEditor/>)}/>
+    <Route path="/admin/posts/new" element={canPublishCommunity(data.profile)?<SocialCreate admin/>:denied}/><Route path="/admin/reels/new" element={canPublishCommunity(data.profile)?<SocialCreate admin/>:denied}/><Route path="/reels/create" element={<Navigate to="/admin/reels/new" replace/>}/>
     <Route path="/admin/roles" element={allowed('administrators',<Management initialTab="users" embedded/>)}/>
     {['events','users','notices','audit','support','reports'].map(tab=><Route key={tab} path={'/admin/manage/'+tab} element={(tab==='users'?can('accounts') || can('administrators'):can(managementPermissions[tab]))?<Management initialTab={tab} embedded/>:denied}/>)}
     <Route path="/admin/manage/placements" element={allowed('placements',<AdminPlacements/>)}/><Route path="/admin/moderation" element={allowed('moderation',<Moderation/>)}/><Route path="/admin/messages" element={allowed('communications',<Messages/>)}/><Route path="/messages" element={<Navigate to="/admin/messages" replace/>}/><Route path="/admin/access-history" element={allowed('audit',<AccessHistory/>)}/><Route path="/event-operations" element={allowed('events',<EventOperations/>)}/>

@@ -1,6 +1,6 @@
 # Android release: Windows and CI
 
-Release **2.3.5 / 20307**, package **in.velstudents.veltechams**, uses `android/config.release.json` and **https://app.veltech-mini-ams.me**. Keep the existing package and signing identity for every update.
+Release **2.3.6 / 20308**, package **in.velstudents.veltechams**, uses `android/config.release.json` and **https://app.veltech-mini-ams.me**. Keep the existing package and signing identity for every update.
 
 The APK opens a native Android Activity with the production React UI bundled inside Android System WebView. Chrome, a Trusted Web Activity and a browser-installed PWA no longer host its primary screen. These are shared React screens, not a rewrite into native Android widgets. Bundled static resources belong to that APK release; `/api/*` requests still use the existing same-origin HTTPS backend and its cookie/authorization rules. External HTTPS links open externally. Network access remains necessary for login, live sync and server actions; existing owner-bound saved records retain their offline behavior.
 
@@ -61,7 +61,7 @@ Linux/macOS builds use the same prepare/build commands with `ANDROID_HOME`, `JAV
 With the Android SDK configured, independently verify the actual APK and prepare a local directory:
 
 ```powershell
-node scripts/publish-android-release.mjs --apk=android/out/veltech-ams-mini-release.apk --receipt=android/out/signing-receipt.json --out=app-releases --notes="Native Android 2.3.5"
+node scripts/publish-android-release.mjs --apk=android/out/veltech-ams-mini-release.apk --receipt=android/out/signing-receipt.json --out=app-releases --notes="Native Android 2.3.6"
 ```
 
 This rechecks signature, identity and alignment, copies `<sha256>.apk`, and atomically replaces `release.json`. Copy those public files to the existing persistent media release directory, APK first and manifest last. All campus replicas must read the same directory. Keep old APKs until rollout is checked. For the existing Docker media mount, retain these server settings:
@@ -93,4 +93,4 @@ File exports use Android's save picker; sharing uses the system share sheet. Cam
 
 Website/PWA updates use their service-worker lifecycle and **Later** preference without deleting sessions/downloads. The native APK does not register that website service worker or offer PWA installation; changing its bundled UI requires a signed APK update. Reloading the native screen reopens its bundled version.
 
-Before distribution, test an actual phone's launcher, login/logout, navigation/back/keyboard, AMS sync, two-account isolation, saved records, file save/cancel, sharing, denied/granted permissions, notifications and same-key update persistence. With an authorized USB device, `adb install -r android/out/veltech-ams-mini-release.apk` updates without requesting a data reset. Keep device, live AMS and production checks separate from build evidence. See [the release checklist](RELEASE-v2.3.5.md).
+Before distribution, test an actual phone's launcher, login/logout, navigation/back/keyboard, AMS sync, two-account isolation, saved records, file save/cancel, sharing, denied/granted permissions, notifications and same-key update persistence. With an authorized USB device, `adb install -r android/out/veltech-ams-mini-release.apk` updates without requesting a data reset. Keep device, live AMS and production checks separate from build evidence. See [the release checklist](RELEASE-v2.3.6.md).

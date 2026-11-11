@@ -10,7 +10,7 @@ import {validateConfig,GRADLE_SHA256} from '../../scripts/android-config.mjs';
 import {APP_ICON_192,APP_ICON_512,APP_LOGO,APP_VERSION} from '../../shared/app-branding.mjs';
 import * as preparation from '../../scripts/android-prepare.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
-const config=validateConfig({deploymentUrl:'https://campus.velstudents.in',packageId:'in.velstudents.veltechams',appName:'Veltech AMS mini',launcherName:'Veltech mini',versionName:APP_VERSION,versionCode:20307,signingKeyFile:'velstudents-release.keystore',signingKeyAlias:'velstudents'});
+const config=validateConfig({deploymentUrl:'https://campus.velstudents.in',packageId:'in.velstudents.veltechams',appName:'Veltech AMS mini',launcherName:'Veltech mini',versionName:APP_VERSION,versionCode:20308,signingKeyFile:'velstudents-release.keystore',signingKeyAlias:'velstudents'});
 async function fixture(directory){
  await mkdir(path.join(directory,'assets'),{recursive:true});await mkdir(path.join(directory,'icons'),{recursive:true});
  await writeFile(path.join(directory,'index.html'),'<!doctype html><html><script type="module" src="/assets/app-123.js"></script></html>');
@@ -30,7 +30,7 @@ test('generator bundles validated local assets and a hardened standalone Android
  try{const web=path.join(temporary,'web'),target=path.join(temporary,'android');await fixture(web);await preparation.generateProject(config,target,await preparation.localWebResources(config,web));
   const xml=await readFile(path.join(target,'app/src/main/AndroidManifest.xml'),'utf8');
   assert.match(xml,/android:name="\.MainActivity"/);assert.match(xml,/android:allowBackup="false"/);assert.match(xml,/android:usesCleartextTraffic="false"/);assert.doesNotMatch(xml,/trusted|customtabs|autoVerify/);
-  const gradle=await readFile(path.join(target,'app/build.gradle'),'utf8');assert.match(gradle,/androidx.webkit:webkit:/);assert.doesNotMatch(gradle,/androidbrowserhelper|bubblewrap/);assert.match(gradle,/buildToolsVersion "36\.1\.0"/);assert.match(gradle,/versionCode 20307/);
+  const gradle=await readFile(path.join(target,'app/build.gradle'),'utf8');assert.match(gradle,/androidx.webkit:webkit:/);assert.doesNotMatch(gradle,/androidbrowserhelper|bubblewrap/);assert.match(gradle,/buildToolsVersion "36\.1\.0"/);assert.match(gradle,/versionCode 20308/);
   assert.equal((await readFile(path.join(target,'app/src/main/assets/web/assets/app-123.js'),'utf8')),'document.title="Veltech";');
   const build=JSON.parse(await readFile(path.join(target,'velstudents-build.json'),'utf8'));assert.equal(build.runtime,'android-native');assert.equal(build.webVersion,APP_VERSION);assert.equal(build.assetSha256.length,64);
   assert.equal(createHash('sha256').update(await readFile(path.join(target,'gradle/wrapper/gradle-wrapper.jar'))).digest('hex'),preparation.WRAPPER_SHA256);

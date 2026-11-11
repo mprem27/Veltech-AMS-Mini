@@ -24,7 +24,7 @@ test('release config accepts a public HTTPS origin and preserves the hash router
   assert.equal(manifest.host, 'campus.velstudents.in');
   assert.equal(manifest.startUrl, '/?androidPackage=in.velstudents.veltechams&androidVersionCode=18#/home');
   assert.equal(manifest.webManifestUrl, 'https://campus.velstudents.in/manifest.webmanifest');
-  assert.equal(manifest.iconUrl, 'https://campus.velstudents.in/icons/app-v235-512.png');
+  assert.equal(manifest.iconUrl, 'https://campus.velstudents.in/icons/app-v236-512.png');
   assert.equal(manifest.maskableIconUrl, manifest.iconUrl);
   assert.equal(manifest.fallbackType, 'customtabs');
   assert.equal(manifest.enableNotifications, true);

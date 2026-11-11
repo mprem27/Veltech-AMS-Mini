@@ -1,10 +1,10 @@
 {
     "deploymentUrl":  "https://app.veltech-mini-ams.me",
     "packageId":  "in.velstudents.veltechams",
-    "appName":  "Veltech Mini AMS",
-    "launcherName":  "Veltech Mini",
-    "versionName":  "2.3.5",
-    "versionCode":  20307,
+    "appName":  "Veltech AMS mini",
+    "launcherName":  "Veltech mini",
+    "versionName":  "2.3.6",
+    "versionCode":  20308,
     "signingKeyFile":  "velstudents-release.keystore",
     "signingKeyAlias":  "velstudents"
 }

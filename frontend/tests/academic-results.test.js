@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {prepareResults,resultSemesters,resultMetrics,resultReportGroups,resultTrend,creditReportSections,creditColumnLabel} from '../src/lib/academic-results.js';
+import {prepareResults,resultSemesters,resultMetrics,resultReportGroups,resultTrend,creditReportSections,creditColumnLabel,semesterToYearLabel,semesterToYearShort,hasResultMark} from '../src/lib/academic-results.js';
+test('year and semester labels handle Arabic and Roman source terms without repeating raw numbering',()=>{
+ assert.equal(semesterToYearLabel('Semester III'),'Year 2 · Semester 1');
+ assert.equal(semesterToYearLabel('6'),'Year 3 · Semester 2');
+ assert.equal(semesterToYearShort('II'),'Y1S2');
+ assert.equal(semesterToYearLabel('SS2526'),'Semester SS2526');
+});
+test('question marks are treated as unpublished assessment marks',()=>{
+ assert.equal(hasResultMark({testMark1:'?'},'testMark1'),false);
+ assert.equal(hasResultMark({labMark:'18'},'labMark'),true);
+});
 test('final grades and assessment reports remain separate and source semester labels survive',()=>{
  const data=prepareResults([{courseCode:'CS101',semester:'II',grade:'A',resultType:'Regular'},{courseCode:'CS101',semester:'SS2526',testMark1:'20',resultType:'Test marks'}],[],[]);
  assert.equal(data.grades.length,1);assert.equal(data.assessments.length,1);assert.deepEqual(resultSemesters(data.grades),['II']);

@@ -15,10 +15,10 @@ export default function AppLaunch({children,onDone}){
   if(!enabled){active.current=false;setPending(false);onDone?.();return;}
   const timers=[];
   if(!reduced){
-   timers.push(setTimeout(()=>setPhase('settled'),620));
-   timers.push(setTimeout(()=>setPhase('leaving'),900));
+   timers.push(setTimeout(()=>setPhase('settled'),850));
+   timers.push(setTimeout(()=>setPhase('leaving'),3000));
   }
-  timers.push(setTimeout(()=>{active.current=false;setPending(false);onDone?.();},reduced?180:1100));
+  timers.push(setTimeout(()=>{active.current=false;setPending(false);onDone?.();},reduced?180:3400));
   return()=>timers.forEach(clearTimeout);
  },[pending,enabled,reduced]);
 
@@ -51,7 +51,7 @@ export default function AppLaunch({children,onDone}){
      <div className="app-launch-mark" aria-hidden="true">
       {reduced?<img className="app-launch-static" src={APP_LOGO} alt=""/>:<HybridLogo mode="splash"/>}
      </div>
-     <strong>veltech mini</strong>
+     <strong className="splash-title">Veltech Mini Ams</strong>
      {reduced?null:<div className="app-launch-progress" aria-hidden="true"><span/></div>}
      <span className="splash-footer">Developed by Vel Tech Students</span>
     </div>
