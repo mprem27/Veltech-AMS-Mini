@@ -1,4 +1,4 @@
-﻿import {ADMIN_ACTIONS,ADMIN_PERMISSIONS,adminActionsFor,canAccessAcademics,hasAdminAction} from '../../../shared/admin-access.mjs';
+import {ADMIN_ACTIONS,ADMIN_PERMISSIONS,adminActionsFor,canAccessAcademics,hasAdminAction} from '../../../shared/admin-access.mjs';
 import {calendarDateRange} from './academic-calendar.js';
 
 const NAV_GROUPS=[

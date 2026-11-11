@@ -1,4 +1,4 @@
-﻿import {APP_LOGO} from '../../lib/branding.js';
+import {APP_LOGO} from '../../lib/branding.js';
 import {lazy,Suspense,useEffect,useRef,useState} from 'react';
 import {Routes,Route,Navigate,NavLink,Link,useLocation,useNavigate} from 'react-router-dom';
 import {LayoutDashboard,Users,CalendarDays,ShieldCheck,GraduationCap,Mail,FileText,CalendarRange,ClipboardList,MessageSquare,History,Settings,Bell,Menu,X,LogOut,Grid2X2,BriefcaseBusiness,BookOpen,ChevronRight,Video} from 'lucide-react';

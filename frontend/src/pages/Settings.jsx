@@ -1,4 +1,4 @@
-﻿import {APP_LOGO,APP_VERSION} from '../lib/branding.js';
+import {APP_LOGO,APP_VERSION} from '../lib/branding.js';
 import EventPolicySettings from '../components/EventPolicySettings';
 import {useState,useSyncExternalStore} from 'react';
 import {Link,useLocation} from 'react-router-dom';

@@ -1,4 +1,4 @@
-﻿import {Link} from 'react-router-dom';
+import {Link} from 'react-router-dom';
 import {BookOpen,FileText,ChartNoAxesColumn,Wallet,FolderOpen,ExternalLink,Download,ArrowLeft,ClipboardList,Info,LayoutGrid} from 'lucide-react';
 import {useCampus} from '../context/CampusContext';
 import {useLiveResource} from '../hooks/useLiveResource';
