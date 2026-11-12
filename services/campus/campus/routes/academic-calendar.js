@@ -1,3 +1,4 @@
+import {requireAdminAction} from '../services/admin-access.js';
 import {sameDepartment,departmentQuery} from '../../../../shared/publishing-directory.mjs';
 import {hasAdminPermission} from '../../../../shared/admin-access.mjs';
 import User from '../../models/User.js';
@@ -35,7 +36,7 @@ async function managementScope(user){
  return {department:departmentQuery(department),$or:[{scope:'department'},{scope:'students',studentIds:{$not:{$elemMatch:{$nin:students.map(s=>s._id)}}}}]};
 }
 function present(row,manage=false){
- return {id:String(row._id),date:row.date,mode:row.mode,label:row.label,reason:row.reason || '',scope:row.scope,department:row.department || '',followDay:row.followDay || '',classes:(row.classes || []).map(c=>({courseCode:c.courseCode,courseName:c.courseName,startTime:c.startTime,endTime:c.endTime,room:c.room || '',faculty:c.faculty || ''})),source:'administrator',updatedAt:row.updatedAt,createdAt:row.createdAt,...(manage?{archivedAt:row.archivedAt || null,studentIds:(row.studentIds || []).map(String),targetCount:row.studentIds?.length || 0}:{})};
+ return {id:String(row._id),date:row.date,mode:row.mode,label:row.label,reason:row.reason || '',scope:row.scope,department:row.department || '',followDay:row.followDay || '',classes:(row.classes || []).map(c=>({courseCode:c.courseCode,courseName:c.courseName,startTime:c.startTime,endTime:c.endTime,room:c.room || '',faculty:c.faculty || ''})),source:'administrator',updatedAt:row.updatedAt,createdAt:row.createdAt,...(manage?{historyRemovedAt:row.historyRemovedAt || null,archivedAt:row.archivedAt || null,studentIds:(row.studentIds || []).map(String),targetCount:row.studentIds?.length || 0}:{})};
 }
 async function input(body,user){
  const fields=['date','mode','label','reason','scope','department','studentIds','followDay','classes'];
@@ -83,11 +84,18 @@ async function input(body,user){
 }
 
 export function registerAcademicCalendar(router,config){
+ router.post('/academic-calendar/:id/history',config.auth,async(req,res)=>{
+  const scope=await managementScope(req.user);if(campusRole(req.user)==='admin')requireAdminAction(req.user,'calendar','delete');
+  if(typeof req.body?.removed!=='boolean')fail(400,'Choose the history removal state.');
+  const row=await AcademicCalendarEntry.findOneAndUpdate({_id:validateId(req.params.id),...scope,archivedAt:{$ne:null}},{$set:{historyRemovedAt:req.body.removed?new Date():null,updatedBy:req.user._id}},{returnDocument:'after'});if(!row)fail(404,'Archive this entry in your assigned scope before removing its history.');
+  await Audit.create({actor:req.user._id,action:req.body.removed?'calendar.history.remove':'calendar.history.restore',target:row.id});res.json({entry:present(row,true)});
+ });
  router.get('/academic-calendar/manage',config.auth,async(req,res)=>{
-  if(Object.keys(req.query).some(key=>!['from','to','history'].includes(key)) || req.query.history!==undefined && !['true','false'].includes(req.query.history))fail(400,'Use valid date and history filters.');
+  if(req.query.removed!==undefined && !['true','false'].includes(req.query.removed))fail(400,'Use a valid removed-history filter.');
+  if(Object.keys(req.query).some(key=>!['from','to','history','removed'].includes(key)) || req.query.history!==undefined && !['true','false'].includes(req.query.history))fail(400,'Use valid date and history filters.');
   const scope=await managementScope(req.user),range=rangeInput({from:req.query.from,to:req.query.to}),admin=campusRole(req.user)==='admin';
   const [entries,students,departments]=await Promise.all([
-   AcademicCalendarEntry.find({...scope,...range,...(req.query.history==='true'?{}:{archivedAt:null})}).sort({date:1,updatedAt:-1}).limit(1000).lean(),
+   AcademicCalendarEntry.find({...scope,...range,...(req.query.removed==='true'?{}:{historyRemovedAt:null}),...(req.query.history==='true'?{}:{archivedAt:null})}).sort({date:1,updatedAt:-1}).limit(1000).lean(),
    User.find({role:'student',isActive:{$ne:false},...(admin?{}:{department:departmentQuery(req.user.department)})}).select('_id name studentId department').sort({name:1,_id:1}).limit(1000).lean(),
    admin?User.distinct('department',{department:{$nin:['',null]},isActive:{$ne:false}}):Promise.resolve([req.user.department.trim()]),
   ]);

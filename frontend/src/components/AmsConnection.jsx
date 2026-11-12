@@ -4,6 +4,7 @@ import {ExternalLink,RefreshCw,ArrowRight} from 'lucide-react';
 import {useCampus} from '../context/CampusContext';
 import {request,setCsrf} from '../lib/api';
 import {Button,Field,Feedback,SectionTitle} from './UI';
+import SecondaryResults from './SecondaryResults';
 import SourceSyncStatus from './SourceSyncStatus';
 import {syncMutationFeedback} from '../lib/sync-feedback';
 
@@ -33,12 +34,12 @@ export default function AmsConnection({initialReconnect=false,onConnected}){
  async function reconnect(event,fresh=false){
   event?.preventDefault();const ticket=generation.current,abort=new AbortController();pending.current?.abort();pending.current=abort;setBusy(true);setError('');setSuccess('');setNeedsLogin(true);
   try{const result=await request('/portal/reconnect',{method:'POST',body:{...(password?{password}:{}),rememberPassword:remember,...(!fresh && challenge?{challengeId:challenge.challengeId,answer}:{})},signal:abort.signal});await adopt(result,ticket,abort.signal);}
-  catch(e){if(ticket===generation.current && !abort.signal.aborted){setError(e.message);if(e.status===400){setChallenge(null);setAnswer('');setPasswordRequired(true);}}}
+  catch(e){if(ticket===generation.current && !abort.signal.aborted){setError(e.message);if(e.status===400){setChallenge(null);setAnswer('');setPasswordRequired(!saved);}}}
   finally{if(ticket===generation.current && !abort.signal.aborted)setBusy(false);}
  }
  async function sync(){setBusy(true);setError('');try{const value=await refreshUniversity();feedback(value,'Sync started. Records update on this page.');}catch(e){if([401,403,409].includes(e.status) || /sign in|expired/i.test(e.message))await reconnect(null,true);else setError(e.message);}finally{setBusy(false);}}
  async function forget(){setBusy(true);try{await request('/portal/connection',{method:'DELETE',body:{}});setSaved(false);setPasswordRequired(true);setSuccess('Saved AMS password removed. Enter it next time you reconnect.');}catch(e){setError(e.message);}finally{setBusy(false);}}
- return <div className="ams-settings"><section className="panel settings-section"><SectionTitle title="University records & sync"/><SourceSyncStatus detailed/>
+ return <div className="ams-settings">{!initialReconnect?<SecondaryResults/>:null}<section className="panel settings-section"><SectionTitle title="University records & sync"/><SourceSyncStatus detailed/>
  {mode==='connected'?<><div className="ams-refresh-actions"><Button variant="secondary" busy={busy} disabled={busy || offlineSnapshot || expired} onClick={sync}><RefreshCw size={16}/>Sync university records</Button><button type="button" className="text-button" disabled={busy || offlineSnapshot} onClick={event=>reconnect(event,true)}>Link or reconnect AMS</button></div>
  {needsLogin?<form className="ams-login-inline" onSubmit={reconnect}><h3>{challenge?'Complete AMS verification':'Link your AMS connection'}</h3><p className="muted">Your app account stays signed in. {saved && !passwordRequired?'Your saved AMS password is used securely on the server. Enter only the official CAPTCHA below.':'Enter your current university password. The university may also request CAPTCHA.'}</p><Field label="University ID"><input value={username} readOnly autoComplete="username"/></Field>
  {passwordRequired?<Field label="University password" type="password" autoComplete="current-password" maxLength={200} required disabled={busy || offlineSnapshot} value={password} onChange={e=>setPassword(e.target.value)}/>:<button type="button" className="text-button" onClick={()=>setPasswordRequired(true)}>Use a different AMS password</button>}

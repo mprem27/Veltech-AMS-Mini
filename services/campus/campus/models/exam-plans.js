@@ -6,7 +6,7 @@ const schema=new Schema({
  department:{type:String,default:'',maxlength:120,index:true},regulation:{type:String,default:'',maxlength:40},batch:{type:String,default:'',maxlength:40},semester:{type:String,default:'',maxlength:30},section:{type:String,default:'',maxlength:30},instructions:{type:String,default:'',maxlength:3000},
  rows:{type:[Schema.Types.Mixed],default:[]},warnings:{type:[String],default:[]},document:documentSchema,publishedDocument:documentSchema,
  revision:{type:Number,default:0},publishedRevision:Number,publishedTitle:String,publishedAt:Date,status:{type:String,enum:['draft','published','withdrawn'],default:'draft'},
- deletedAt:Date,createdBy:{type:Schema.Types.ObjectId,required:true},createdByName:String,jobToken:{type:String,select:false},lockedUntil:Date,
+ historyRemovedAt:Date,deletedAt:Date,createdBy:{type:Schema.Types.ObjectId,required:true},createdByName:String,jobToken:{type:String,select:false},lockedUntil:Date,
 },{timestamps:true,collection:'exam_plans'});
 schema.index({status:1,department:1,updatedAt:-1});
 export const ExamPlan=mongoose.models.CampusExamPlan || mongoose.model('CampusExamPlan',schema);

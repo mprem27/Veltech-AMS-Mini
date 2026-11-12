@@ -18,6 +18,6 @@ class LoginLatencyTests(unittest.IsolatedAsyncioTestCase):
     try:result=await asyncio.wait_for(session(LoginInput(owner='a'*64,username='fixture',password='not-retained'),db=db),1.5)
     except asyncio.TimeoutError:self.fail('Verified login waited for slow academic/profile retrieval')
     self.assertIn('token',result);self.assertTrue(result['syncPending']);self.assertEqual(result['syncStatus']['state'],'syncing')
-    await asyncio.wait_for(entered.wait(),1);self.assertFalse(completed.is_set());release.set();await asyncio.wait_for(completed.wait(),1)
+    await asyncio.wait_for(entered.wait(),1);self.assertTrue(completed.is_set(),'Academic reports must not wait for profile-photo enrichment');release.set();await asyncio.wait_for(completed.wait(),1)
   finally:
    release.set();await store.close_all();client.drop_database(db.name);client.close()

@@ -21,6 +21,7 @@ final class NativeBridge implements WebViewCompat.WebMessageListener, Closeable 
     interface Completion { void complete(JSONObject result, String error); }
     interface Host {
         JSONObject hello() throws Exception;
+        JSONObject pushToken() throws Exception;
         void saveFile(String transferId, String name, String mime, File file, Completion done);
         void cancelSave(String transferId);
         void share(JSONObject payload, Completion done) throws Exception;
@@ -67,6 +68,7 @@ final class NativeBridge implements WebViewCompat.WebMessageListener, Closeable 
             if (payload == null) payload = new JSONObject();
             final JSONObject data = payload;
             switch (type) {
+                case "pushToken": background(owner,done,() -> host.pushToken()); break;
                 case "hello": done.complete(host.hello(),null); break;
                 case "beginFile": background(owner,done,() -> {
                     String transfer = transfers.begin(string(data,"name",240),string(data,"mimeType",161),integer(data,"bytes",0,NativePolicy.MAX_FILE_BYTES),string(data,"sha256",64),SystemClock.elapsedRealtime());

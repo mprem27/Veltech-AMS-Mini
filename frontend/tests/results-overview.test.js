@@ -13,7 +13,7 @@ test('overall overview weights every source course and keeps every semester inde
  assert.equal(overview.cgpa,9.2);
  assert.equal(overview.cgpaSource,'calculated');
  assert.equal(overview.percentage,null,'no university percentage conversion may be guessed');
- assert.deepEqual(overview.points.map(point=>point.label),['Semester I','Semester II']);
+ assert.deepEqual(overview.points.map(point=>point.label),['Year 1 · Semester 1','Year 1 · Semester 2']);
  assert.deepEqual(overview.points.map(point=>point.value),[52/6,10]);
 });
 

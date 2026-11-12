@@ -18,7 +18,7 @@ const apiUrl=moduleUrl('export const request=(...args)=>globalThis.__universityR
 const syncStatus=(await loadJsx(new URL('../src/components/SourceSyncStatus.jsx',import.meta.url),{'../context/CampusContext':campusUrl})).default;
 globalThis.__universityStatus=syncStatus;
 const statusUrl=moduleUrl('export default globalThis.__universityStatus;');
-const replacements={'../components/UI':uiUrl,'./UI':uiUrl,'../context/CampusContext':campusUrl,'../lib/api':apiUrl,'./SourceSyncStatus':statusUrl};
+const replacements={'./SecondaryResults':moduleUrl('export default function Secondary(){return null;}'),'../components/UI':uiUrl,'./UI':uiUrl,'../context/CampusContext':campusUrl,'../lib/api':apiUrl,'./SourceSyncStatus':statusUrl};
 const PortalLogin=(await loadJsx(new URL('../src/pages/PortalLogin.jsx',import.meta.url),replacements)).default;
 const AmsConnection=(await loadJsx(new URL('../src/components/AmsConnection.jsx',import.meta.url),replacements)).default;
 const challenge={requiresCaptcha:true,challengeId:'fixture-challenge-one',display:'FIXTURE'};

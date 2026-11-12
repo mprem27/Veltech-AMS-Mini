@@ -5,6 +5,7 @@ export const adminPermissionsFor=user=>!admin(user)?[]:isAdminOwner(user)?Object
 export const hasAdminPermission=(user,permission)=>{const keys=adminPermissionsFor(user);return keys.includes(permission) || permission==='academics.read' && keys.includes('academics.write');};
 export const canAccessAcademics=user=>hasAdminAction(user,'academics.read','view') || hasAdminAction(user,'academics.write','view') || hasAdminAction(user,'academics.rules','view');
 export function workspaceStartPage(user){
+ if(user?.campusRole==='ams_operator')return 'settings/results-calc';
  if(!admin(user))return (user?.accountRole || user?.role)==='faculty'?'forms':'home';
  if(['events','accounts','administrators','placements','notices','community','moderation','support','audit'].some(key=>hasAdminPermission(user,key)))return 'management';
  if(canAccessAcademics(user))return 'academic-admin';

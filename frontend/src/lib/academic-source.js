@@ -1,4 +1,4 @@
-const sourceNames={ams:'University records (AMS)','student-import':'Your imported copy','faculty-published':'Staff update · published in app','sample-preview':'Sample preview',demo:'Sample preview',mixed:'Multiple sources'};
+const sourceNames={'results-portal':'Official secondary results',ams:'University records (AMS)','student-import':'Your imported copy','faculty-published':'Staff update · published in app','sample-preview':'Sample preview',demo:'Sample preview',mixed:'Multiple sources'};
 export function academicSourceName(value){return sourceNames[value] || (value && value!=='unavailable'?String(value):'Source unavailable');}
 export function safeAcademicUrl(value){
  if(typeof value!=='string' || !value)return '';
@@ -18,7 +18,7 @@ export function sectionProvenance(academic,key,mode='connected'){
 }
 export function visibleAcademicRows(academic,key,mode='connected'){
  const rows=Array.isArray(academic?.[key])?academic[key]:[];
- return mode==='connected' && ['results','credits','creditSummary','resultSummary','gradeScale','fees','documents'].includes(key)?rows.filter(row=>row && row.source==='ams'):rows;
+ return mode==='connected' && ['results','credits','creditSummary','resultSummary','gradeScale','fees','documents'].includes(key)?rows.filter(row=>row && (row.source==='ams' || key==='results' && row.source==='results-portal')):rows;
 }
 export function academicModuleStatus(academic,key){
  return academic?.syncStatus?.modules?.find(module=>module.id===key) || null;

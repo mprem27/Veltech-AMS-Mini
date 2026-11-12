@@ -1,7 +1,8 @@
 import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
-import {Bell,FileText,CheckCheck,Trash2,Check,Settings2,CalendarDays,MessageCircle,BookOpen,ArrowUpRight,ArrowLeft,Inbox,MoreHorizontal} from 'lucide-react';
+import {Search,Smartphone,Bell,FileText,CheckCheck,Trash2,Check,Settings2,CalendarDays,MessageCircle,BookOpen,ArrowUpRight,ArrowLeft,Inbox,MoreHorizontal} from 'lucide-react';
 import {useCampus} from '../context/CampusContext';
+import {isNativeShell} from '../lib/native-app';
 import {request} from '../lib/api';
 import {PageHeader,Button,IconButton,EmptyState,Avatar} from '../components/UI';
 import {displayDate} from '../lib/attendance';
@@ -17,12 +18,13 @@ export default function Notifications({openNotice}){
 }
 function NotificationInbox({campus,owner,openNotice}){
  const {data,mode,updateDemo,offlineSnapshot}=campus,location=useLocation(),navigate=useNavigate();
- const [filter,setFilter]=useState('all'),[menu,setMenu]=useState(''),alive=useRef(true),latest=useRef(campus);latest.current=campus;
+ const [search,setSearch]=useState(''),[delivery,setDelivery]=useState(null),[filter,setFilter]=useState('all'),[menu,setMenu]=useState(''),alive=useRef(true),latest=useRef(campus);latest.current=campus;
  const [overlay]=useState(()=>createNotificationOverlay({request,isCurrent:()=>alive.current && latest.current.isCurrentAccount(owner),onError:message=>latest.current.notify(message,'error')}));
  useLayoutEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  useSyncExternalStore(overlay.subscribe,overlay.snapshot,overlay.snapshot);
  const items=overlay.apply(data.notifications || []),unread=items.filter(n=>!read(n)).length,pending=overlay.pending(),readonly=offlineSnapshot===true;
- const visible=items.filter(n=>filter==='all' || (filter==='unread'?!read(n):notificationCategory(n)===filter));
+ const visible=items.filter(n=>(filter==='all' || (filter==='unread'?!read(n):notificationCategory(n)===filter)) && (!search.trim() || `${n.title || ''} ${n.message || n.body || ''}`.toLowerCase().includes(search.trim().toLowerCase())));
+ useEffect(()=>{if(mode!=='connected')return;const abort=new AbortController();request('/push/status',{signal:abort.signal}).then(setDelivery).catch(()=>{});return()=>abort.abort();},[mode,owner]);
  const notices=data.notices || [],noticeId=new URLSearchParams(location.search).get('notice'),selectedNotice=notices.find(item=>String(item.id || item._id)===noticeId);
  useEffect(()=>{if(selectedNotice && desktop())openNotice(selectedNotice);else if(noticeId)globalThis.window?.scrollTo?.({top:0,behavior:'instant'});},[noticeId,selectedNotice,openNotice]);
  async function update(item,action){
@@ -42,8 +44,10 @@ function NotificationInbox({campus,owner,openNotice}){
  }
  return <div className={`notifications-page ${noticeId?'notification-detail-open':''}`}>
  <div className="notification-list-view"><PageHeader title="Notifications" description="Your campus updates, all in one place."><Link className="notification-settings-link" to="/settings/notifications" aria-label="Open notification settings"><Settings2 size={19}/><span>Alert settings</span></Link></PageHeader>
+ {isNativeShell()?<Link className="notification-delivery-card" to="/settings/notifications"><Smartphone size={21}/><span><strong>{delivery?.configured && delivery.devices?'Phone delivery connected':'Check phone alert setup'}</strong><small>{delivery?.configured && delivery.devices?'New campus updates can arrive while the app is closed.':'Enable phone alerts and review delivery readiness in Settings.'}</small></span><ArrowUpRight size={18}/></Link>:null}
+ <label className="notification-search"><Search size={19}/><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search your updates" aria-label="Search notifications"/></label>
  <section className="notification-summary"><span className="notification-summary-icon"><Inbox size={23}/></span><div><strong>{unread?`${unread} unread update${unread===1?'':'s'}`:'You’re all caught up'}</strong><p>{unread?'Classes, conversations and campus updates.':'We’ll keep your next update right here.'}</p></div><Button variant="ghost" onClick={allRead} busy={pending} disabled={!unread || pending || readonly} aria-label="Mark all as read"><CheckCheck size={18}/><span>Read all</span></Button></section>
- <div className="notification-filters" role="group" aria-label="Filter notifications">{filters.map(([key,label])=><button key={key} onClick={()=>{setFilter(key);setMenu('');}} className={key===filter?'active':''} aria-pressed={key===filter}>{label}{key==='unread' && unread?<span>{unread}</span>:null}</button>)}</div>
+ <div className="notification-filters" role="group" aria-label="Filter notifications">{filters.map(([key,label])=><button key={key} onClick={()=>{setFilter(key);setMenu('');}} className={key===filter?'active':''} aria-pressed={key===filter}>{label}<span>{key==='all'?items.length:key==='unread'?unread:items.filter(n=>notificationCategory(n)===key).length}</span></button>)}</div>
  <div className="notifications-layout"><section className="panel notification-inbox" aria-label="Personal updates"><div className="notification-inbox-heading"><h2>For you</h2><span>{visible.length} update{visible.length===1?'':'s'}</span></div>{visible.length?notificationGroups(visible).map(group=><div key={group.label}><h3 className="notification-group-heading">{group.label}</h3>{group.items.map(n=>{
   const category=notificationCategory(n),Icon=icons[category],actor=n.actor || n.fromUser,key=notificationIdentity(n),busyItem=overlay.pending(n),expanded=menu===key;
   return <article className={`notification-row ${read(n)?'':'unread'}`} key={key}>{actor?.name?<Avatar name={actor.name} src={actor.image || actor.photo}/>:<span className={`notice-icon ${category}`}><Icon size={20}/></span>}<div className="notification-copy"><div className="notification-meta"><span>{filters.find(([id])=>id===category)?.[1]}</span>{!read(n)?<span className="notification-new">Unread</span>:null}</div><Link className="notification-target" to={notificationLink(n)} onClick={event=>open(event,n)}><h3>{n.title || (category==='academic'?'Academic update':'Campus update')}</h3><p>{n.message || n.body || 'Open this update to see the details.'}</p></Link>{n.createdAt?<time className="notification-time" dateTime={n.createdAt}>{displayDate(n.createdAt)}</time>:null}</div><div className="notification-actions"><IconButton label={`Actions for ${n.title || 'notification'}`} aria-expanded={expanded} aria-controls={`notification-actions-${encodeURIComponent(key)}`} disabled={busyItem || readonly} onClick={()=>setMenu(expanded?'':key)}><MoreHorizontal size={20}/></IconButton>{expanded?<><button className="notification-menu-dismiss" aria-label="Close notification actions" onClick={()=>setMenu('')}/><div className="notification-action-menu" id={`notification-actions-${encodeURIComponent(key)}`}><strong>Manage update</strong>{!read(n)?<button disabled={busyItem} onClick={()=>update(n,'read')}><Check size={17}/>Mark as read</button>:null}<button disabled={busyItem} className="notification-delete" onClick={()=>update(n,'delete')}><Trash2 size={17}/>Delete update</button></div></>:null}</div></article>;

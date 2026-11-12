@@ -69,6 +69,9 @@ import {AcademicCalendarEntry} from './models/academic-calendar.js';
 import {registerTimetableRooms} from './routes/timetable-rooms.js';
 import {TimetableRoomOverride} from './models/timetable-room.js';
 import {registerNotifications,initializeNotificationModels} from './routes/notifications.js';
+import {registerNativePush} from './routes/native-push.js';
+import {processNativePush,refreshNativeInboxes} from './services/native-push.js';
+import {registerUniversitySources} from './routes/university-sources.js';
 import {registerAppFeedback} from './routes/app-feedback.js';
 import {AppFeedback} from './models/app-feedback.js';
 
@@ -104,6 +107,8 @@ export function createCampusApp(options={}) {
   registerAcademicCalendar(router,config);
   registerTimetableRooms(router,config);
   app.use('/api/campus',router);
+  registerUniversitySources(router,config);
+  registerNativePush(router,config);
   registerDownloads(router,{directory:options.downloadDirectory,dist:process.env.CAMPUS_WEB_DIST || path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../frontend/dist')});
   app.use('/api',(_req,res)=>res.status(404).json({message:'Endpoint not found'}));
   const dist=process.env.CAMPUS_WEB_DIST || path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../frontend/dist');
@@ -129,6 +134,7 @@ export function createCampusApp(options={}) {
     if(status>=500) console.error('Campus API error:',error.name);
     res.status(status).json({message:status===500?'The request could not be completed. Please retry.':duplicateKey(error)?'This record already exists':error.message});
   });
+  app.locals.campusConfig=config;
   return app;
 }
 if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
@@ -144,8 +150,8 @@ if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.
   }
   await Promise.all([CampusDocument.init(),PublishingDirectory.init(),ExamPublicationLock.init(),ExamPlan.init(),FacultyExam.init(),AccountAccessEvent.init(),CampusPost.init(),Placement.init(),AppPolicy.init(),Schedule.init(),AdminAccount.init(),AdminLoginEvent.init(),AdminMessage.init(),AdminDelivery.init(),ModerationAction.init(),EventStaffGrant.init(),ExamSeatingRelease.init(),ExamSeatingEntry.init()]);
   await initializeMediaSocialIndexes();await initializeEventExtraModels();await initializeFormModels();
-  const mail=createMailProvider();let jobsRunning=false;
-  const jobs=async()=>{if(jobsRunning)return;jobsRunning=true;try{await processAdminDeliveries({mail});await expireAndArchiveStories();if(mail.configured){await processEventReceipts({mail});await processEventReminders({mail});}}catch(error){console.error('Campus scheduled job failed:',error.name);}finally{jobsRunning=false;}};
+  const mail=createMailProvider();const app=createCampusApp({mail});let jobsRunning=false;
+  const jobs=async()=>{if(jobsRunning)return;jobsRunning=true;try{await refreshNativeInboxes(app.locals.campusConfig);await processAdminDeliveries({mail});await expireAndArchiveStories();if(mail.configured){await processEventReceipts({mail});await processEventReminders({mail});}}catch(error){console.error('Campus scheduled job failed:',error.name);}finally{jobsRunning=false;}};
   const timer=setInterval(jobs,60000);timer.unref();void jobs();
-  const app=createCampusApp({mail});app.listen(Number(process.env.CAMPUS_PORT || 4100),process.env.CAMPUS_HOST || '127.0.0.1',()=>console.log('veltech-ams-mini API started'));
+  app.listen(Number(process.env.CAMPUS_PORT || 4100),process.env.CAMPUS_HOST || '127.0.0.1',()=>console.log('veltech-ams-mini API started'));
 }

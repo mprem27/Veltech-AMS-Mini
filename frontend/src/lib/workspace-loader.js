@@ -32,6 +32,7 @@ export function createResourceReader(read){
 // AMS advances lastSuccessAt only after committing module data. Progress,
 // retries and retained-source errors must not invalidate the full snapshot.
 export function academicContentKey(status={}){
+ if(typeof status?.contentVersion==='string')return status.contentVersion;
  return JSON.stringify((status?.modules || []).filter(row=>row.lastSuccessAt).map(row=>[row.id,row.lastSuccessAt,row.recordCount]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
 }
 export function mergeWorkspace(previous,patch){
@@ -135,7 +136,7 @@ export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapsho
     if(onWorkspace(overview,latest)!==false)appliedKey=key;
    }else appliedKey=key;
    failures=0;next=0;
-   if(!syncing && !blocked && latest?.sourceSession?.refreshAvailable && now()<expires && now()>=sourceNext && now()>=sourceRetry && interval!==Infinity){
+   if(!syncing && !blocked && (latest?.sourceSession?.refreshAvailable || latest?.secondaryFallbackAvailable===true) && (now()<expires || latest?.secondaryFallbackAvailable===true) && now()>=sourceNext && now()>=sourceRetry && interval!==Infinity){
     try{await refreshSource();syncing=progressExpected;}catch{/* Admission state and backoff are published by refreshSource. */}
    }
   }catch(error){
@@ -146,7 +147,7 @@ export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapsho
   // Once the authoritative capability is unavailable, only an explicit sync,
   // visibility/focus event or a newly verified account resumes checking.
   syncing=progressExpected;
-  if(blocked || !syncing && (refreshSeconds===0 || latest?.sourceSession?.refreshAvailable===false))return;
+  if(blocked || !syncing && (refreshSeconds===0 || latest?.sourceSession?.refreshAvailable===false && latest?.secondaryFallbackAvailable!==true))return;
   later(failures?Math.max(1000,next-now()):syncing?1000:30000);
  };
  const resume=()=>{if(current() && !blocked && (refreshSeconds!==0 || latest?.state==='syncing') && visible() && now()>=next){unschedule(timer);void poll();}};

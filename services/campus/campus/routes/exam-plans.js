@@ -47,7 +47,7 @@ function staffScope(user,action='view'){
 const docView=(doc,id)=>doc?.name?{name:doc.name,mime:doc.mime,size:doc.size,url:`/api/campus/exam-plans/${id}/document`}:null;
 export function planView(plan,{detail=false,publishedExaminations=[]}={}){
  const id=String(plan._id),dates=(plan.rows || []).map(r=>r.date).filter(Boolean).sort();
- return {id,...Object.fromEntries(Object.keys(metadata).map(k=>[k,plan[k] || ''])),revision:plan.revision,publishedRevision:plan.publishedRevision,status:plan.status,rowCount:plan.rows?.length || 0,startDate:dates[0] || '',endDate:dates.at(-1) || '',document:docView(plan.document,id),warnings:plan.warnings || [],publishedAt:plan.publishedAt,updatedAt:plan.updatedAt,createdByName:plan.createdByName,deletedAt:plan.deletedAt,...(detail?{rows:plan.rows || [],publishedExaminations}: {})};
+ return {id,...Object.fromEntries(Object.keys(metadata).map(k=>[k,plan[k] || ''])),revision:plan.revision,publishedRevision:plan.publishedRevision,status:plan.status,rowCount:plan.rows?.length || 0,startDate:dates[0] || '',endDate:dates.at(-1) || '',document:docView(plan.document,id),warnings:plan.warnings || [],publishedAt:plan.publishedAt,updatedAt:plan.updatedAt,createdByName:plan.createdByName,deletedAt:plan.deletedAt,historyRemovedAt:plan.historyRemovedAt,...(detail?{rows:plan.rows || [],publishedExaminations}: {})};
 }
 export function registerExamPlans(router,config){
  const directory=path.resolve(path.join(config.mediaDirectory || process.env.CAMPUS_MEDIA_DIR || '.campus-media','private-exam-schedules'));
@@ -55,7 +55,7 @@ export function registerExamPlans(router,config){
  const upload=(req,res,next)=>parser(req,res,error=>{if(error){error.status=error.code==='LIMIT_FILE_SIZE'?413:400;error.message='Upload one PDF, XLSX, DOCX, CSV, TSV or text up to 8 MB.';}next(error);});
  async function managed(req,action='view'){const row=await ExamPlan.findOne({_id:validateId(req.params.id),...staffScope(req.user,action)}).select('+document.key +publishedDocument.key +jobToken');if(!row)fail(404,'Schedule not found in your assigned scope.');if(row.deletedAt && action!=='view')fail(409,'This schedule was removed. Its history is read-only.');return row;}
  async function details(plan){const rows=plan.publishedRevision!=null && plan.status==='published'?await FacultyExam.find({planId:plan._id,planRevision:plan.publishedRevision,isPublished:true}).sort({date:1,startTime:1}).lean():[];return planView(plan,{detail:true,publishedExaminations:rows.map(examView)});}
- router.get('/exam-plans',config.auth,async(req,res)=>{const rows=await ExamPlan.find({...staffScope(req.user),...(req.query.history==='true'?{}:{deletedAt:null})}).sort({updatedAt:-1}).limit(200).lean();res.json({plans:rows.map(p=>planView(p)),department:req.user.department || '',canChooseDepartment:campusRole(req.user)==='admin'});});
+ router.get('/exam-plans',config.auth,async(req,res)=>{const rows=await ExamPlan.find({...staffScope(req.user),...(req.query.removed==='true'?{}:{historyRemovedAt:null}),...(req.query.history==='true'?{}:{deletedAt:null})}).sort({updatedAt:-1}).limit(200).lean();res.json({plans:rows.map(p=>planView(p)),department:req.user.department || '',canChooseDepartment:campusRole(req.user)==='admin'});});
  router.post('/exam-plans/preview',config.auth,async(req,res,next)=>{staffScope(req.user,'create');next();},upload,async(req,res)=>{
   if(!req.file)fail(400,'Choose a schedule document.');
   const parsed=await config.academic.internal('/campus/bridge/exams/parse',{filename:path.basename(req.file.originalname).slice(0,180),contentBase64:req.file.buffer.toString('base64')});
@@ -65,6 +65,13 @@ export function registerExamPlans(router,config){
   res.json({rows:parsed.rows,metadata:imported,warnings:parsed.warnings || [],requiresReview:true});
  });
  router.post('/exam-plans',config.auth,async(req,res)=>{staffScope(req.user,'create');const value=scheduleInput(req.body,req.user),row=await ExamPlan.create({...value,createdBy:req.user._id,createdByName:req.user.name});await Audit.create({actor:req.user._id,action:'examination.schedule.draft',target:row.id,details:value.department || 'University-wide'});res.status(201).json({plan:await details(row)});});
+ router.post('/exam-plans/:id/history',config.auth,async(req,res)=>{
+  const plan=await ExamPlan.findOne({_id:validateId(req.params.id),...staffScope(req.user,'delete')});if(!plan)fail(404,'Schedule not found in your assigned scope.');
+  if(!plan.deletedAt && plan.status!=='withdrawn')fail(409,'Archive or withdraw the schedule before removing its history.');
+  if(typeof req.body?.removed!=='boolean' || req.body.revision!==plan.revision)fail(409,'Reload this history record and choose the removal state.');
+  const updated=await ExamPlan.findOneAndUpdate({_id:plan._id,revision:plan.revision},{$set:{historyRemovedAt:req.body.removed?new Date():null},$inc:{revision:1}},{returnDocument:'after'});if(!updated)fail(409,'The history record changed.');
+  await Audit.create({actor:req.user._id,action:req.body.removed?'examination.history.remove':'examination.history.restore',target:plan.id});res.json({plan:planView(updated)});
+ });
  router.get('/exam-plans/:id',config.auth,async(req,res)=>res.json({plan:await details(await managed(req))}));
  router.put('/exam-plans/:id',config.auth,async(req,res)=>{
   const old=await managed(req,'update'),revision=req.body.revision;if(!Number.isInteger(revision) || revision!==old.revision)fail(409,'This schedule changed. Reload it before saving.');

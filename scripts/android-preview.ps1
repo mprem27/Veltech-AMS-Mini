@@ -13,7 +13,7 @@ try {
     Push-Location 'android\generated'
     try { & .\gradlew.bat --no-daemon --console=plain assembleDebug; if ($LASTEXITCODE) { throw 'Preview APK compilation failed.' } }
     finally { Pop-Location }
-    $apk = Join-Path $projectRoot 'android\out\veltech-ams-mini-v2.1.0-preview.apk'
+    $apk = Join-Path $projectRoot 'android\out\veltech-ams-mini-v2.1.1-preview.apk'
     $signer = Join-Path $env:ANDROID_HOME 'build-tools\36.1.0\apksigner.bat'
     & $signer verify --verbose 'android\generated\app\build\outputs\apk\debug\app-debug.apk'
     if ($LASTEXITCODE) { throw 'APK signature verification failed.' }

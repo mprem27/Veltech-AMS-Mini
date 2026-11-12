@@ -1,3 +1,4 @@
+import {queueSecondary} from '../services/university-sources.js';
 import {academicLinks} from '../services/academic-links.js';
 import {duplicateKey} from '../security.js';
 import crypto from 'node:crypto';
@@ -32,7 +33,7 @@ export function registerPortalLogin(router,config){
   const link=await AcademicLink.findOne({user:req.user._id}).select('+sealedToken');
   if(!link || !config.linkKey)fail(409,'Sign in with your AMS username and password to refresh your records.');
   try{res.json(await academicLinks(config).read(req.user,'/campus/ams/refresh','POST',{}));}
-  catch(error){if(error.status===401)fail(409,'Sign in to the university source again to refresh your records. Your app account stays signed in.');throw error;}
+  catch(error){if([401,409,502,503].includes(error.status) && verifiedPortalStudent(req.user)){try{const fallback=await queueSecondary(req.user,config);if(fallback.queued===true || fallback.retryAfter)return res.json({...fallback,secondary:true,partial:true,refreshAvailable:false,notes:['AMS needs reconnection. The secondary source can refresh results only; attendance, timetable and internal records remain from AMS.']});}catch{/* Source failures never discard the primary owner records. */}}if(error.status===401)fail(409,'Sign in to the university source again to refresh your records. Your app account stays signed in.');throw error;}
  });
  router.post('/portal/challenge',async(req,res)=>{
   if(!config.linkKey)fail(503,'Configure the persistent academic encryption key before AMS sign-in.');
@@ -91,7 +92,7 @@ export function registerPortalLogin(router,config){
   }
   if(typeof password!=='string' || !password)return res.json({passwordRequired:true,username:req.user.portalPrincipal,message:'Enter your current AMS password to link this connection.'});
   req.body={username:req.user.portalPrincipal,password,challengeId:req.body?.challengeId,answer:req.body?.answer || '',rememberPassword:req.body?.rememberPassword!==false};
-  try{await portalSignIn(req,res);}catch(error){if(error.status===400)return res.status(400).json({passwordRequired:true,message:'AMS did not accept the password or CAPTCHA. Retry the verification or enter your current AMS password.'});throw error;}
+  try{await portalSignIn(req,res);}catch(error){if(error.status===400)return res.status(400).json({verificationRetryRequired:true,message:'AMS did not accept the verification. Reload the CAPTCHA and retry. Use a different password only if your university password changed.'});throw error;}
  });
  router.post('/portal/login',portalSignIn);
  router.post('/portal/sign-in',async(req,res)=>{
@@ -110,7 +111,7 @@ export function registerPortalLogin(router,config){
    const {csrfToken}=await issueSession(user,res,config);return res.json({user:publicUser(user),csrfToken});
   }
   // A known staff member's password must never be sent to AMS.
-  if(user && (user.role!=='student' || campusRole(user)==='admin'))fail(401,'Incorrect username or password.');
+  if(user && (user.role!=='student' || campusRole(user)==='admin' || !user.portalOnly && campusRole(user)!=='student'))fail(401,'Incorrect username or password.');
   if(!mailbox)fail(401,'Incorrect username or password.');
   req.body={username:mailbox[1],password,rememberPassword:req.body.rememberPassword===true,...(req.body.challengeId?{challengeId:req.body.challengeId,answer:req.body.answer}:{})};
   await portalSignIn(req,res);

@@ -1,3 +1,4 @@
+import {NativePushDevice} from '../services/native-push.js';
 import {recordAdminAccess} from '../services/admin-records.js';
 import bcrypt from 'bcrypt';
 import User from '../../models/User.js';
@@ -25,7 +26,7 @@ export function registerAuth(router,config) {
       // Ending campus access must still succeed if AMS is unavailable.
       try{const link=await AcademicLink.findOne({user:req.user._id}).select('+sealedToken');if(link)await config.academic.request(decryptToken(link.sealedToken,config.linkKey),'/campus/ams/logout','POST',{});}catch{}
     }
-    await recordAdminAccess(req.user,'logout',req.session._id);await Session.deleteOne({_id:req.session._id});clearSessionCookie(res,config);res.json({success:true});
+    await recordAdminAccess(req.user,'logout',req.session._id);await NativePushDevice.deleteMany({user:req.user._id,session:req.session._id});await Session.deleteOne({_id:req.session._id});clearSessionCookie(res,config);res.json({success:true});
   });
   router.patch('/profile',config.auth,async(req,res)=>{
     const changes={};

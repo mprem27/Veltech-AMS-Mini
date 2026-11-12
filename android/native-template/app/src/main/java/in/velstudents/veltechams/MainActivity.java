@@ -164,8 +164,9 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
             externalBrowserActive=true;startActivity(intent);done.complete(result("opened",true),null);
         } catch(Exception error){done.complete(null,"Open Android Settings, Apps, Veltech mini, Notifications to choose a sound.");}
     }
+    @Override public JSONObject pushToken() throws Exception {return PushSupport.token(this);}
     @Override public JSONObject hello() throws Exception {
-        JSONObject capabilities = new JSONObject().put("download",true).put("saveFile",true).put("share",true).put("notifications",true).put("permissions",true).put("backgroundNotifications",true).put("notificationSettings",true);
+        JSONObject capabilities = new JSONObject().put("download",true).put("saveFile",true).put("share",true).put("notifications",true).put("permissions",true).put("backgroundNotifications",true).put("notificationSettings",true).put("pushToken",true);
         return new JSONObject().put("runtime","android-native").put("packageId",getPackageName()).put("versionName",BuildConfig.VERSION_NAME)
                 .put("version",BuildConfig.VERSION_NAME).put("versionCode",BuildConfig.VERSION_CODE).put("capabilities",capabilities).put("notificationPermission",notificationState());
     }

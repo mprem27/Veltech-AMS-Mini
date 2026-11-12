@@ -11,6 +11,7 @@ const context=await loadJsx(new URL('../src/context/CampusContext.jsx',import.me
 const ui=await loadJsx(new URL('../src/components/UI.jsx',import.meta.url));
 globalThis.__sourceReviewUi=ui;
 const Connection=(await loadJsx(new URL('../src/components/AmsConnection.jsx',import.meta.url),{
+ './SecondaryResults':moduleUrl('export default function Secondary(){return null;}'),
  '../context/CampusContext':moduleUrl('export const useCampus=()=>globalThis.__sourceReviewCampus;'),
  './UI':moduleUrl('export const {Button,Field,Feedback,SectionTitle}=globalThis.__sourceReviewUi;'),
  './SourceSyncStatus':moduleUrl('export default function Status(){return null;}'),

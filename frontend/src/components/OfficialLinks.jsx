@@ -1,0 +1,5 @@
+import {useEffect,useState} from 'react';
+import {request} from '../lib/api';
+import {ExternalLink,Globe} from 'lucide-react';
+import {officialLinks} from '../../../shared/official-links.mjs';
+export default function OfficialLinks({mode='demo'}){const [resultsUrl,setResultsUrl]=useState('');useEffect(()=>{if(mode!=='connected')return;const abort=new AbortController();request('/university/results-source',{signal:abort.signal}).then(value=>setResultsUrl(value.url || '')).catch(()=>{});return()=>abort.abort();},[mode]);return <section className="panel official-portals"><div className="section-title"><h2><Globe size={19}/>Official student portals</h2></div><p className="muted">Each service opens its own official website and manages its own sign-in.</p><div className="official-portal-grid">{officialLinks.map(link=><a key={link.id} href={link.id==='results' && resultsUrl?resultsUrl:link.url} target="_blank" rel="noopener noreferrer"><span><strong>{link.label}</strong><small>{link.description}</small></span><ExternalLink size={17}/></a>)}</div></section>;}

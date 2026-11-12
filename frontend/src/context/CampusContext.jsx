@@ -158,7 +158,7 @@ export function CampusProvider({children}) {
    }});
   academicRefresh.current=stop;
   return()=>{stop();abort.abort();if(academicRefresh.current===stop)academicRefresh.current=null;};
- },[mode,offlineSnapshot,live.profile.id,live.profile.accountRole,academicSessionGeneration,preferences.refreshSeconds,isCurrentAccount]);
+ },[mode,offlineSnapshot,live.profile.id,live.profile.accountRole,live.profile.campusRole,academicSessionGeneration,preferences.refreshSeconds,isCurrentAccount]);
  const refreshUniversity=useCallback(()=>{
   if(modeRef.current!=='connected' || offlineRef.current || !verifiedRef.current || !academicRefresh.current)return Promise.reject(new Error('Connect and verify your app session before syncing university records.'));
   return academicRefresh.current.refreshSource();

@@ -33,7 +33,7 @@ test('sync status is authenticated and returns the owned source contract without
  assert.equal((await fetch(base+'/academics/sync-status')).status,401);assert.equal(calls.length,0);
  const cookie=await account('syncowner','owner-academic-token');
  const response=await fetch(base+'/academics/sync-status',{headers:{Cookie:cookie}});
- assert.equal(response.status,200);assert.deepEqual(await response.json(),status);
+ assert.equal(response.status,200);assert.deepEqual(await response.json(),{...status,secondaryFallbackAvailable:false});
  assert.equal(response.headers.get('cache-control'),'private, no-store');
  assert.deepEqual(calls,[{token:'owner-academic-token',path:'/campus/sync-status'}]);
 });

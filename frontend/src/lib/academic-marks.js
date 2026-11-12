@@ -1,5 +1,5 @@
 import {academicNumber} from './gpa.js';
-import {resultAssessmentFields,hasResultMark,resultReportLabel,resultReportGroups,academicYearKey} from './academic-results.js';
+import {resultAssessmentFields,hasResultMark,resultReportLabel,resultReportGroups,academicYearKey,compareAcademicTerms} from './academic-results.js';
 
 export const marksDivisions={
  unit:{label:'Unit tests',fields:['testMark1','testMark2','testMark3','midTestMark1','midTestMark2']},
@@ -15,8 +15,8 @@ const hasMarks=row=>Object.keys(resultAssessmentFields).some(field=>hasResultMar
 const assessmentRow=row=>hasMarks(row) || (!row.grade && Boolean(row.courseCode || row.subjectCode || row.courseName || row.subjectName));
 function semesterOptions(rows){
  const map=new Map();
- for(const row of rows){const key=academicSemesterKey(row.semester);if(!key)continue;if(!map.has(key))map.set(key,{key,label:`Semester ${key}`,sourceLabels:[]});const labels=map.get(key).sourceLabels,label=String(row.semester).trim();if(!labels.includes(label))labels.push(label);}
- return [...map.values()].sort((a,b)=>a.key.localeCompare(b.key,undefined,{numeric:true}));
+ for(const row of rows){const key=academicSemesterKey(row.semester);if(!key)continue;if(!map.has(key))map.set(key,{key,label:`Semester ${key}`,sourceLabels:[]});const labels=map.get(key).sourceLabels,label=String(row.sourceSemester || row.semester).trim();if(!labels.includes(label))labels.push(label);}
+ return [...map.values()].sort((a,b)=>compareAcademicTerms(a.key,b.key));
 }
 export function selectMarks(rows=[],filters={}){
  const division=Object.hasOwn(marksDivisions,filters.division)?filters.division:'unit',definition=marksDivisions[division];
@@ -25,7 +25,7 @@ export function selectMarks(rows=[],filters={}){
  const sourceRows=pool.filter(row=>(!filters.report || filters.report==='all' || resultReportLabel(row)===filters.report));
  const semesterRows=sourceRows.filter(row=>(!filters.semester || filters.semester==='all' || academicSemesterKey(row.semester)===academicSemesterKey(filters.semester)));
  const selected=semesterRows.filter(row=>(!filters.session || filters.session==='all' || String(row.examinationSession || '')===filters.session) && (!query || `${row.courseCode || row.subjectCode || ''} ${row.courseName || row.subjectName || ''}`.toLocaleLowerCase().includes(query)) && (fields.some(field=>hasResultMark(row,field)) || (!hasMarks(row) && (!filters.assessment || filters.assessment==='all'))));
- const groups=resultReportGroups(selected).sort((a,b)=>academicSemesterKey(a.semester).localeCompare(academicSemesterKey(b.semester),undefined,{numeric:true}) || selected.indexOf(a.rows[0])-selected.indexOf(b.rows[0]));
+ const groups=resultReportGroups(selected).sort((a,b)=>compareAcademicTerms(a.semester,b.semester) || selected.indexOf(a.rows[0])-selected.indexOf(b.rows[0]));
  return {rows:selected,groups,pool,fields,division,filters:{...filters,division},semesters:semesterOptions(sourceRows),reports:[...new Set(pool.map(resultReportLabel))],sessions:[...new Set(semesterRows.map(row=>String(row.examinationSession || '')).filter(Boolean))]};
 }
 

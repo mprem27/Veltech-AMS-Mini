@@ -141,16 +141,16 @@ class CollectionTests(unittest.IsolatedAsyncioTestCase):
     def session(self, client, links):
         return {'client': client, 'dashboard_html': 'Student dashboard' + links, 'username': 'OWN', 'url': 'https://ams.veltech.edu.in/Default.aspx'}
 
-    async def test_same_client_session_at_most_four_read_only_requests(self):
+    async def test_same_client_session_uses_the_bounded_read_only_allowance(self):
         calls = []
         def handle(request):
             calls.append(request)
             return httpx.Response(200, text=SUMMARY, headers={'content-type': 'text/html'})
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle), follow_redirects=True, cookies={'session': 'fake'}) as client:
-            links = ''.join(f'<a href="/Attendance{i}.aspx?id=OWN">Attendance</a>' for i in range(6))
+            links = ''.join(f'<a href="/Attendance{i}.aspx?id=OWN">Attendance</a>' for i in range(18))
             data = await collect_academic_pages(self.session(client, links), FakeAdapter())
-        self.assertEqual(len(calls), 4)
-        self.assertEqual(data['pagesLoaded'], 4)
+        self.assertEqual(len(calls), 16)
+        self.assertEqual(data['pagesLoaded'], 16)
         self.assertEqual(len(data['summary']), 1)
         self.assertTrue(data['notes'])
         self.assertTrue(all(r.method == 'GET' and r.headers['cookie'] == 'session=fake' for r in calls))
