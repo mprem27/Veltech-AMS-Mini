@@ -118,7 +118,7 @@ test('rejects a source directory that is a symlink outside the checkout', async 
   await fixture(async workspace => {
     await fixture(async outside => {
       await sourceFixture(outside);
-      await symlink(outside, path.join(workspace, 'veltech-ams-mini'), 'dir');
+      await symlink(outside, path.join(workspace, 'veltech-ams-mini'), process.platform==='win32'?'junction':'dir');
       const result = resolve(workspace);
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, /symlink|outside/i);
@@ -132,7 +132,7 @@ test('rejects manifests reached through an escaping source subdirectory', async 
       await sourceFixture(workspace);
       await sourceFixture(outside);
       await rm(path.join(workspace, 'frontend'), {recursive: true});
-      await symlink(path.join(outside, 'frontend'), path.join(workspace, 'frontend'), 'dir');
+      await symlink(path.join(outside, 'frontend'), path.join(workspace, 'frontend'), process.platform==='win32'?'junction':'dir');
       const result = resolve(workspace);
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, /frontend\/package\.json.*outside/i);

@@ -1,3 +1,5 @@
+import {emailContent,emailWithLinks} from './email-content.js';
+import {ownedEmailAttachments,emailAttachmentBuffers} from './email-attachments.js';
 import {sameDepartment,departmentQuery} from '../../../../shared/publishing-directory.mjs';
 import {resolvePublishingValue} from './publishing-directory.js';
 import {duplicateKey} from '../security.js';
@@ -46,11 +48,11 @@ async function recipientsFor(actor,audience){
  if(users.length>5000)fail(400,'This audience exceeds 5,000 recipients. Send to smaller departments or events.');
  return users.map(person);
 }
-export const campaignView=(row,mail)=>({id:String(row._id),title:row.title,body:row.body,audience:row.audience,kind:row.kind,email:row.email,inApp:row.inApp,state:row.state,recipientCount:row.recipientCount || 0,createdAt:row.createdAt,mailConfigured:!!mail?.configured});
-export async function prepareCampaign({actor,requestId,title,body,audience,email:sendEmail=true,inApp=true,kind='announcement',directRecipients,mail}){
- if(typeof requestId!=='string' || !/^[a-zA-Z0-9_.:-]{12,150}$/.test(requestId) || typeof title!=='string' || !title.trim() || title.length>160 || /[\r\n]/.test(title) || typeof body!=='string' || !body.trim() || body.length>6000 || typeof sendEmail!=='boolean' || typeof inApp!=='boolean' || !sendEmail && !inApp)fail(400,'Enter a title, message, delivery channels and valid request ID.');
+export const campaignView=(row,mail)=>({id:String(row._id),title:row.title,body:row.body,format:row.format || 'text',html:row.html || '',links:row.links || [],attachments:row.attachments || [],audience:row.audience,kind:row.kind,email:row.email,inApp:row.inApp,state:row.state,recipientCount:row.recipientCount || 0,createdAt:row.createdAt,mailConfigured:!!mail?.configured});
+export async function prepareCampaign({actor,requestId,title,body,format='text',html='',links=[],attachmentIds=[],audience,email:sendEmail=true,inApp=true,kind='announcement',directRecipients,mail}){
+ if(typeof requestId!=='string' || !/^[a-zA-Z0-9_.:-]{12,150}$/.test(requestId) || typeof title!=='string' || !title.trim() || title.length>160 || /[\r\n]/.test(title) || typeof body!=='string' || body.length>6000 || typeof sendEmail!=='boolean' || typeof inApp!=='boolean' || !sendEmail && !inApp)fail(400,'Enter a title, message, delivery channels and valid request ID.');
  if(audience?.kind==='emails' && !sendEmail)fail(400,'External addresses require email delivery.');
- const recipients=directRecipients || await recipientsFor(actor,audience),normal={title:title.trim(),body:body.trim(),audience,email:sendEmail,inApp,kind};
+ const recipients=directRecipients || await recipientsFor(actor,audience),content=emailContent({body,format,html,links}),attachments=await ownedEmailAttachments(actor._id,attachmentIds),normal={title:title.trim(),...content,attachments,audience,email:sendEmail,inApp,kind};
  const fingerprint=crypto.createHash('sha256').update(JSON.stringify(normal)).digest('hex');
  let row=await AdminMessage.findOne({actor:actor._id,requestId}).select('+recipientPlan'),reused=!!row;
  if(row && row.fingerprint!==fingerprint)fail(409,'That request ID already belongs to a different message.');
@@ -93,7 +95,8 @@ export async function processAdminDeliveries({mail,now=new Date(),limit=25}={}){
     if(!mail?.configured || !mail.send){await AdminDelivery.updateOne(owned,{$set:{status:'queued',lockedUntil:null,lastError:'SMTP is not configured; email remains queued.',nextAttemptAt:new Date(+now+60000)}});continue;}
     const to=user?accountEmail(user):item.to;if(!to)throw Object.assign(new Error('No deliverable account email.'),{permanent:true});
     await AdminDelivery.updateOne(owned,{$inc:{attempts:1}});
-    await mail.send({to,...announcementEmail({title:campaign.title,body:campaign.body,name:user?.name,moderation:campaign.kind==='moderation',appUrl:process.env.CAMPUS_PUBLIC_URL})});
+    const content=emailWithLinks(campaign),attachments=await emailAttachmentBuffers(campaign.actor,campaign.attachments || []);
+    await mail.send({to,...announcementEmail({title:campaign.title,body:content.text,name:user?.name,moderation:campaign.kind==='moderation',appUrl:process.env.CAMPUS_PUBLIC_URL}),...(campaign.format==='html'?{html:content.html}:{}),...(attachments.length?{attachments}:{})});
     await AdminDelivery.updateOne(owned,{$set:{emailSent:true}});
    }
    await AdminDelivery.updateOne(owned,{$set:{status:'sent',sentAt:now,lockedUntil:null,lastError:''}});sent++;

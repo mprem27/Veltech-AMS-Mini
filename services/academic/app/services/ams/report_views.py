@@ -13,8 +13,8 @@ REPORT_SECONDS = 50
 _STATE = re.compile(r'__(?:VIEWSTATE\d*|VIEWSTATEFIELDCOUNT|VIEWSTATEGENERATOR|EVENTVALIDATION|EVENTTARGET|EVENTARGUMENT|LASTFOCUS)\Z')
 _FORMS = {
     '/SemesterMark.aspx':('ctl00$MainContent$YoPList',None,None,r'(?:May|Nov)\.20\d{2}','semester-grades'),
-    '/InternalMark.aspx':('ctl00$MainContent$Semlist','ctl00$MainContent$Button1','Get Internal Marks',r'(?:SS|WS)\d{4}','internal-marks'),
-    '/Marks.aspx':('ctl00$MainContent$Semlist','ctl00$MainContent$Button1','Get Marks',r'(?:SS|WS)\d{4}','assessment-marks'),
+    '/InternalMark.aspx':('ctl00$MainContent$Semlist','ctl00$MainContent$Button1','Get Internal Marks',r'(?:SS|WS|SW)\d{4}','internal-marks'),
+    '/Marks.aspx':('ctl00$MainContent$Semlist','ctl00$MainContent$Button1','Get Marks',r'(?:SS|WS|SW)\d{4}','assessment-marks'),
 }
 
 

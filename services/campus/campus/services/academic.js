@@ -16,7 +16,7 @@ export function academicClient(baseURL,serviceKey='') {
     },
     async internal(path,body) {
       if(!serviceKey) fail(503,'The internal academic connection is not configured');
-      try{return (await client.post(path,body,{headers:{'X-Campus-Service-Key':serviceKey},...(path==='/campus/portal-login/session'?{timeout:120000}:{})})).data;}
+      try{return (await client.post(path,body,{headers:{'X-Campus-Service-Key':serviceKey},...(['/campus/portal-login/session','/campus/bridge/exams/parse'].includes(path)?{timeout:165000}:{})})).data;}
       catch(error){upstreamFailure(error,error.response?.status || 502,'The academic service could not complete this request.');}
     },
     async login(email,password) {

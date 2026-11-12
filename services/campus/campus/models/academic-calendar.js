@@ -5,7 +5,7 @@ const classSchema=new Schema({
  startTime:{type:String,required:true},endTime:{type:String,required:true},room:{type:String,default:'',maxlength:120},faculty:{type:String,default:'',maxlength:160},
 },{_id:false});
 const schema=new Schema({
- date:{type:String,required:true,index:true},mode:{type:String,required:true,enum:['holiday','follow-day','special']},
+ archivedAt:{type:Date,default:null,index:true},date:{type:String,required:true,index:true},mode:{type:String,required:true,enum:['holiday','follow-day','special']},
  label:{type:String,required:true,maxlength:160},reason:{type:String,default:'',maxlength:1000},
  scope:{type:String,required:true,enum:['college','department','students']},department:{type:String,default:'',maxlength:120},
  studentIds:[{type:Schema.Types.ObjectId,ref:'User'}],followDay:{type:String,default:''},classes:{type:[classSchema],default:[]},

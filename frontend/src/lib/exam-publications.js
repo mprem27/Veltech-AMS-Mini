@@ -39,3 +39,10 @@ export function examScheduleDateRange(plan,formatDate=value=>value){
  const first=plan.startDate || dates[0],last=plan.endDate || dates.at(-1) || first;
  return !first?'Dates not added':first===last?formatDate(first):`${formatDate(first)} – ${formatDate(last)}`;
 }
+
+export function examPlanLifecycle(plan,today){
+ if(plan.deletedAt)return 'removed';if(plan.status==='withdrawn')return 'withdrawn';
+ const last=plan.endDate || (plan.rows || []).map(row=>row.date).filter(Boolean).sort().at(-1);
+ if(plan.status==='published' && last && last<today && plan.revision===plan.publishedRevision)return 'completed';
+ return plan.status==='published'?'published':'draft';
+}

@@ -1,7 +1,7 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {ChevronDown,ChevronRight,Download,TrendingUp,GraduationCap,FileText,Search,Percent,RotateCcw,SlidersHorizontal} from 'lucide-react';
-import {resultSemesters,resultMetrics,resultReportGroups,resultTrend,resultAssessmentFields,resultReportLabel,filterResults,hasResultMark,semesterToYearLabel,semesterYear} from '../lib/academic-results';
+import {resultSemesters,resultMetrics,resultReportGroups,resultTrend,resultAssessmentFields,resultReportLabel,filterResults,hasResultMark,semesterToYearLabel,academicYearOptions,academicYearLabel} from '../lib/academic-results';
 import {statementStudent} from '../lib/statement-student';
 import useAcademicSummary from '../hooks/useAcademicSummary';
 import {downloadFile} from '../lib/download';
@@ -91,7 +91,7 @@ function ResultsWorkspace({results=[],credits=[],gradeScale=[],creditSummary=[],
  const [year,setYear]=useState('all'),[semester,setSemester]=useState('all'),[view,setView]=useState('grades'),[exam,setExam]=useState('all'),[kind,setKind]=useState('all'),[query,setQuery]=useState(''),[assessment,setAssessment]=useState('all'),[exportError,setExportError]=useState('');
  const pool=view==='grades'?prepared.grades:prepared.assessments;
  const reports=[...new Set(pool.map(reportName))],reportRows=filterResults(pool,{report:kind});
- const years=[...new Set(reportRows.map(row=>semesterYear(row.semester)).filter(value=>value!==null))].sort((a,b)=>a-b);
+ const years=academicYearOptions(reportRows);
  const semesters=resultSemesters(filterResults(reportRows,{year})),semesterRows=filterResults(reportRows,{year,semester});
  const exams=[...new Set(semesterRows.map(row=>row.examinationSession).filter(Boolean))];
  const availableAssessments=Object.entries(marks).filter(([field])=>pool.some(row=>hasResultMark(row,field)));
@@ -127,7 +127,7 @@ function ResultsWorkspace({results=[],credits=[],gradeScale=[],creditSummary=[],
   </section>:null}
   <Link className="results-marks-link" to="/academics?section=marks"><span><strong>Looking for test or internal marks?</strong><small>Open Marks for unit tests, mid-terms, lab and internal assessments.</small></span><ChevronRight size={20}/></Link>
   <div className="results-primary-filters">
-   <Field label="Academic year"><select value={year} onChange={event=>{setYear(event.target.value);setSemester('all');setExam('all');}}><option value="all">All years</option>{years.map(value=><option key={value} value={String(value)}>Year {value} · Semesters {value*2-1} &amp; {value*2}</option>)}</select></Field>
+   <Field label="Academic year"><select value={year} onChange={event=>{setYear(event.target.value);setSemester('all');setExam('all');}}><option value="all">All years</option>{years.map(value=><option key={value} value={String(value)}>{academicYearLabel(value)}</option>)}</select></Field>
    <Field label="Semester"><select value={semester} onChange={event=>{setSemester(event.target.value);setExam('all');}}><option value="all">All source semesters</option>{semesters.map(label=><option key={label} value={label}>{semesterToYearLabel(label)}</option>)}</select></Field>
    <div className="field"><label htmlFor={queryId}>Search subject</label><span className="results-subject-search"><Search size={15}/><input id={queryId} aria-label="Search subject" type="search" placeholder="Course name or code" value={query} onChange={event=>setQuery(event.target.value)}/></span></div>
   </div>

@@ -48,7 +48,7 @@ async function performRequest(path,{body,method='GET',headers,...options}={}){
  }
  const expectedOwner=account,generation=accountGeneration;
  if(!['GET','HEAD'].includes(method.toUpperCase()) && (readOnly || globalThis.navigator?.onLine===false))throw new Error('Your saved workspace is read-only. Connect and verify your session before making changes.');
- const timeout=path==='/session'?5000:['/portal/sign-in','/portal/login'].includes(path)?135000:path==='/academics/overview'?20000:path==='/academics/sync-status'?8000:method.toUpperCase()==='GET'?12000:60000;
+ const timeout=path==='/session'?5000:['/portal/sign-in','/portal/login','/portal/reconnect'].includes(path)?135000:path==='/academics/overview'?20000:path==='/academics/sync-status'?8000:method.toUpperCase()==='GET'?12000:60000;
  if(generation!==accountGeneration)throw new axios.CanceledError('The campus account changed.');
  try{
   const {data}=await axios.request({baseURL:'/api/campus',url:path,method,data:body,withCredentials:true,timeout,...options,headers:{...(csrf?{'X-CSRF-Token':csrf}:{}),...(expectedOwner?{'X-Campus-Account':expectedOwner}:{}),...headers}});

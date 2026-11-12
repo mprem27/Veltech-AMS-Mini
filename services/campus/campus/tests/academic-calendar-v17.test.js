@@ -106,3 +106,13 @@ test('moving a student out of a coordinator department removes that policy from 
  assert.equal((await call('/academic-calendar/'+target.body.id,{as:coordinator,method:'DELETE'})).status,404);
  assert.equal((await call('/academic-calendar/manage'+range)).body.entries.length,1);
 });
+
+test('archiving retains staff history and frees the old calendar scope without exposing it to students',async()=>{
+ const first=await call('/academic-calendar',{method:'POST',body:policy()});assert.equal(first.status,201);
+ assert.equal((await call('/academic-calendar/'+first.body.id,{method:'DELETE'})).status,200);
+ assert.equal((await call('/academic-calendar/manage'+range)).body.entries.length,0);
+ const history=await call('/academic-calendar/manage'+range+'&history=true');assert.equal(history.body.entries.length,1);assert.ok(history.body.entries[0].archivedAt);
+ assert.equal((await call('/academic-calendar'+range,{as:student})).body.entries.length,0);
+ assert.equal((await call('/academic-calendar',{method:'POST',body:policy({label:'Replacement'})})).status,201);
+ assert.equal((await call('/academic-calendar/'+first.body.id,{method:'PATCH',body:policy()})).status,404);
+});

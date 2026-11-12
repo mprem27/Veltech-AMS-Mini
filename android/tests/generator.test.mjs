@@ -40,7 +40,7 @@ test('generator bundles validated local assets and a hardened standalone Android
 test('local packaging rejects stale build metadata, links, API collisions and missing entry assets',async()=>{
  assert.equal(typeof preparation.localWebResources,'function');const temporary=await mkdtemp(path.join(tmpdir(),'native-reject-'));
  try{await fixture(temporary);await writeFile(path.join(temporary,'app-build.json'),JSON.stringify({version:'0.0.0',logo:APP_LOGO,icon192:APP_ICON_192,icon512:APP_ICON_512}));await assert.rejects(preparation.localWebResources(config,temporary),/version|metadata/i);
-  await fixture(temporary);await symlink(path.join(temporary,'index.html'),path.join(temporary,'linked.html'));await assert.rejects(preparation.localWebResources(config,temporary),/symlink|symbolic/i);await rm(path.join(temporary,'linked.html'));
+  await fixture(temporary);await symlink(path.join(temporary,'icons'),path.join(temporary,'linked-icons'),process.platform==='win32'?'junction':'dir');await assert.rejects(preparation.localWebResources(config,temporary),/symlink|symbolic/i);await rm(path.join(temporary,'linked-icons'),{recursive:true});
   await mkdir(path.join(temporary,'api/campus'),{recursive:true});await writeFile(path.join(temporary,'api/campus/me'),'stale account');await assert.rejects(preparation.localWebResources(config,temporary),/API|api/);await rm(path.join(temporary,'api'),{recursive:true});
   await rm(path.join(temporary,'assets/app-123.js'));await assert.rejects(preparation.localWebResources(config,temporary),/missing|referenced/i);
  }finally{await rm(temporary,{recursive:true,force:true});}

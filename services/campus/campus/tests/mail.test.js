@@ -73,3 +73,14 @@ test('email links cannot point to an attacker scheme and previews use no trackin
  const message=mail.verificationEmail?.({purpose:'recovery',code:'654321',appUrl:'javascript:alert(1)'});
  assert.ok(message?.html);assert.doesNotMatch(message.html,/javascript:|<img|<script|<link\b|http-equiv/i);assert.match(message.subject,/recovery/i);
 });
+
+test('SMTP forwards only bounded in-memory attachments',async t=>{
+ const state=transport(t),provider=mail.createMailProvider(env),content=Buffer.from('fictional text attachment');
+ await provider.send({to:'student@example.test',subject:'Files',text:'See file',attachments:[{filename:'notes.txt',content,contentType:'text/plain'}]});assert.deepEqual(state.calls[0].attachments[0].content,content);
+ await assert.rejects(provider.send({to:'student@example.test',subject:'Files',text:'See file',attachments:[{filename:'notes.txt',path:'C:/private.txt'}]}),error=>error.status===400);
+});
+test('Brevo encodes private attachment bytes without asking the provider to fetch URLs',async t=>{
+ let payload;t.mock.method(globalThis,'fetch',async(_url,options)=>{payload=JSON.parse(options.body);return {ok:true,json:async()=>({messageId:'fixture'})};});
+ const provider=mail.createMailProvider({NODE_ENV:'production',CAMPUS_MAIL_FROM:'sender@example.test',BREVO_API_KEY:'test-key'});
+ await provider.send({to:'student@example.test',subject:'Files',text:'Attached',attachments:[{filename:'notes.txt',content:Buffer.from('fictional'),contentType:'text/plain'}]});assert.deepEqual(payload.attachment,[{name:'notes.txt',content:Buffer.from('fictional').toString('base64')}]);
+});

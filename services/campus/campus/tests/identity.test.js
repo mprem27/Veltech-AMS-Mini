@@ -44,7 +44,7 @@ test('concurrent verification consumes a signup challenge only once',async()=>{
  assert.deepEqual(results.map(r=>r.status).sort(),[201,400]);assert.equal(await User.countDocuments(),1);
 });
 test('password reset needs an HttpOnly browser proof, revokes all sessions and cannot be replayed',async()=>{
- const user=await User.create({...payload,password:await bcrypt.hash(payload.password,4)});
+ const user=await User.create({...payload,role:'admin',password:await bcrypt.hash(payload.password,4)});
  await Session.create({user:user.id,tokenHash:'oldtoken',csrfToken:'csrf',expiresAt:new Date(Date.now()+60000)});
  const requested=await call('/reset/request',{email:payload.email});
  const verified=await call('/reset/verify',{challengeId:requested.body.challengeId,code:code()},requested.cookie);assert.equal(verified.status,200);assert.equal(verified.body.proof,undefined);assert.match(verified.cookies[0],/HttpOnly/);
@@ -68,21 +68,22 @@ test('unconfigured delivery fails without exposing a fake code',async()=>{
  config.mail.configured=false;const result=await call('/signup/request',payload);assert.equal(result.status,503);assert.equal(mail.length,0);assert.equal(await IdentityChallenge.countDocuments(),0);
 });
 test('a newly verified reset invalidates an older browser proof',async()=>{
- await User.create({...payload,password:await bcrypt.hash(payload.password,4)});
+ await User.create({...payload,role:'admin',password:await bcrypt.hash(payload.password,4)});
  const first=await call('/reset/request',{email:payload.email}),proof1=await call('/reset/verify',{challengeId:first.body.challengeId,code:code()},first.cookie);
  await IdentityChallenge.updateMany({},{$set:{issuedAt:new Date(0)}});
  const second=await call('/reset/request',{email:payload.email}),proof2=await call('/reset/verify',{challengeId:second.body.challengeId,code:code()},second.cookie);
  assert.equal((await call('/reset/complete',{password:'New-long-password'},first.cookie+'; '+proof1.cookie)).status,400);
  assert.equal((await call('/reset/complete',{password:'New-long-password'},second.cookie+'; '+proof2.cookie)).status,200);
 });
-test('verified email recovery enables a portal workspace password without changing its university binding',async()=>{
+test('student recovery cannot change a portal password or its binding',async()=>{
  const verifiedAt=new Date('2026-01-01T00:00:00Z');
  const user=await User.create({...payload,password:await bcrypt.hash('unknown-random-password',4),portalOnly:true,portalPrincipal:'vtu00000',portalAcademicId:'dddddddddddddddddddddddd',portalPrincipalVerifiedAt:verifiedAt});
- await Session.create({user:user.id,tokenHash:'portal-old-token',csrfToken:'csrf',expiresAt:new Date(Date.now()+60000)});
- const requested=await call('/reset/request',{email:payload.recoveryEmail});
- const proof=await call('/reset/verify',{challengeId:requested.body.challengeId,code:code()},requested.cookie);
- const changed=await call('/reset/complete',{password:'Recovered-workspace-42'},requested.cookie+'; '+proof.cookie);assert.equal(changed.status,200);assert.match(changed.body.message,/AMS password is unchanged/);
- const updated=await User.findById(user.id);assert.ok(updated.portalPasswordSetAt);assert.equal(updated.portalPrincipalVerifiedAt.getTime(),verifiedAt.getTime());assert.equal(updated.portalAcademicId,user.portalAcademicId);assert.equal(await Session.countDocuments(),0);
- const response=await fetch(base.replace(/\/identity$/,'')+'/portal/sign-in',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({identity:'vtu00000',password:'Recovered-workspace-42'})});
- assert.equal(response.status,200);const signed=await response.json();assert.equal(signed.source,'workspace-password');assert.equal(signed.user.password,undefined);
+ const requested=await call('/reset/request',{email:payload.recoveryEmail});assert.equal(requested.status,202);assert.equal(mail.length,0);
+ const official=await call('/reset/request',{email:'vtu00000@veltech.edu.in'});assert.equal(official.body.officialResetRequired,true);assert.equal(official.body.url,'https://ams.veltech.edu.in/Login.aspx');
+ const updated=await User.findById(user.id);assert.equal(await bcrypt.compare('unknown-random-password',updated.password),true);assert.equal(updated.portalPrincipalVerifiedAt.getTime(),verifiedAt.getTime());
+ const proofToken='f'.repeat(64),browserToken='e'.repeat(64);
+ const {hashToken}=await import('../security.js');const crypto=await import('node:crypto');
+ await IdentityProof.create({user:user.id,tokenHash:hashToken(proofToken),browserHash:crypto.createHmac('sha256',config.identitySecret).update('browser:'+browserToken).digest('hex'),expiresAt:new Date(Date.now()+60000)});
+ assert.equal((await call('/reset/complete',{password:'Blocked-password-42'},'campus_identity='+browserToken+'; campus_reset_proof='+proofToken)).status,403);
+ assert.equal(await bcrypt.compare('unknown-random-password',(await User.findById(user.id)).password),true);
 });

@@ -1,4 +1,4 @@
-# Veltech Mini AMS 2.3.6 — Run guide
+# Veltech Mini AMS 2.1.0 — Run guide
 
 ## Full application on Windows
 
@@ -70,7 +70,7 @@ Enable system or browser alerts in **Settings → Notifications** and allow the 
 
 ## Included Android preview APK
 
-This package includes `android/out/veltech-ams-mini-v2.3.6-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update the distributed v2.3.5 APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
+This package includes `android/out/veltech-ams-mini-v2.1.0-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update the distributed v2.3.5 APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
 
 Rebuild a preview with JDK 21 and the Android SDK:
 
@@ -81,7 +81,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 
 ## Exam document imports
 
-Upload a text PDF, XLSX workbook, DOCX Word table, CSV, TSV or delimited UTF-8/UTF-16 text file. Use Course Code, Course Title, Date, Start Time and End Time columns. Common subject headers, named months and AM/PM times are supported. Every import remains a draft for staff review. An unreadable or empty extraction keeps the existing draft. Photographs, scanned PDFs and arbitrary binary files require OCR/conversion first; the app does not invent marks, dates or course codes from unreadable files.
+Upload a text PDF, XLSX workbook, DOCX Word table, CSV, TSV or delimited UTF-8/UTF-16 text file. Use Course Code, Course Title, Date, Start Time and End Time columns. Common subject headers, named months and AM/PM times are supported. Every import remains a draft for staff review. An unreadable or empty extraction keeps the existing draft. Scanned PDFs use local OCR in the Docker academic service; review every recognized character. Arbitrary binary files are rejected, and unreadable imports preserve existing rows.
 
 ## Build the release Android APK
 
@@ -116,3 +116,20 @@ Python academic-service tests are documented in [services/academic/README.md](se
 
 
 Year selection in Results and Marks preserves cumulative semester numbering: Year 1 → Semesters 1–2, Year 2 → Semesters 3–4, Year 3 → Semesters 5–6, Year 4 → Semesters 7–8. Roman source values are recognized. The results table rendering bug is fixed; course rows, reports and export selections retain their original semester.
+
+
+## v2.1.0: reconnect, email and history
+
+Open Home and select **Sync now**. Sync stays on Home; source verification opens in a dialog instead of routing to Settings. When the saved encrypted AMS password is available, reconnect shows the official CAPTCHA without returning the password to the browser. If no password is available, enter your current AMS password. Use **Use a different AMS password** if your university password changed. Remove remembered credentials from **Settings → University records & sync → Remove saved AMS password**. Retain the persistent academic link encryption key when upgrading; a new key cannot decrypt earlier links.
+
+The optional remembered password is encrypted on your campus server. This matches the project's shared web/Android architecture; it is not Home of Veltech's device-only storage model. Official AMS cookies remain in a bounded source session. The existing private device cache provides offline academic viewing. Turning off remembered credentials still allows session reuse until that source session expires. University CAPTCHA is never bypassed or automatically solved.
+
+For a student mailbox beginning with VTU at veltech.edu.in, **Forgot password** directs to the official AMS portal. Administrative and assigned staff accounts can request an application password reset using their account or verified recovery email; configure SMTP or Brevo first.
+
+In **Management → Messages & email**, select plain text or HTML, enter labelled links as `Label | https://address`, attach up to five files, and preview before queueing. Limits are 8 MB per attachment and 12 MB total. The preview and delivery HTML are sanitized. Files are private to their uploader and queued message. Temporary uploads expire after fourteen days; retry old campaigns by uploading the files again in a new message if needed. Configure a verified sender and SMTP/Brevo provider; the source package does not include mail credentials.
+
+In **Publish examinations → New schedule**, upload the official document before creating the draft. Review the auto-filled metadata and rows, save, then confirm publication. A document can only supply fields actually printed in it. If attaching the original file fails after saving, the created draft is retained and opens for retry. For searchable PDFs, named columns, clear course codes and printed times give the most reliable extraction. For scanned PDFs, the Docker academic image includes English Tesseract OCR; split scans into at most eight pages, and review every recognized value. Native Python runs need `tesseract` installed separately and on PATH. Nothing is published automatically.
+
+Use **History** in the examination registry for completed, withdrawn and removed schedules. Archive a completed schedule to remove its active publication while retaining staff history. Academic calendar history includes past and archived holidays or special days. Archiving removes their effect from student schedules and retains an audit record.
+
+AMS codes such as `SS2526` and `SW2526` appear as readable summer/winter sessions for academic year 2025–2026. They do not establish a student's numeric semester. Where AMS supplies semester 7 or VII, the app shows Year 4 · Semester 7. The Android release name is 2.1.0 and versionCode is 20309, which is higher than the previous package.

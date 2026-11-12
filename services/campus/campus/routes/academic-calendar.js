@@ -35,7 +35,7 @@ async function managementScope(user){
  return {department:departmentQuery(department),$or:[{scope:'department'},{scope:'students',studentIds:{$not:{$elemMatch:{$nin:students.map(s=>s._id)}}}}]};
 }
 function present(row,manage=false){
- return {id:String(row._id),date:row.date,mode:row.mode,label:row.label,reason:row.reason || '',scope:row.scope,department:row.department || '',followDay:row.followDay || '',classes:(row.classes || []).map(c=>({courseCode:c.courseCode,courseName:c.courseName,startTime:c.startTime,endTime:c.endTime,room:c.room || '',faculty:c.faculty || ''})),source:'administrator',updatedAt:row.updatedAt,createdAt:row.createdAt,...(manage?{studentIds:(row.studentIds || []).map(String),targetCount:row.studentIds?.length || 0}:{})};
+ return {id:String(row._id),date:row.date,mode:row.mode,label:row.label,reason:row.reason || '',scope:row.scope,department:row.department || '',followDay:row.followDay || '',classes:(row.classes || []).map(c=>({courseCode:c.courseCode,courseName:c.courseName,startTime:c.startTime,endTime:c.endTime,room:c.room || '',faculty:c.faculty || ''})),source:'administrator',updatedAt:row.updatedAt,createdAt:row.createdAt,...(manage?{archivedAt:row.archivedAt || null,studentIds:(row.studentIds || []).map(String),targetCount:row.studentIds?.length || 0}:{})};
 }
 async function input(body,user){
  const fields=['date','mode','label','reason','scope','department','studentIds','followDay','classes'];
@@ -84,9 +84,10 @@ async function input(body,user){
 
 export function registerAcademicCalendar(router,config){
  router.get('/academic-calendar/manage',config.auth,async(req,res)=>{
-  const scope=await managementScope(req.user),range=rangeInput(req.query),admin=campusRole(req.user)==='admin';
+  if(Object.keys(req.query).some(key=>!['from','to','history'].includes(key)) || req.query.history!==undefined && !['true','false'].includes(req.query.history))fail(400,'Use valid date and history filters.');
+  const scope=await managementScope(req.user),range=rangeInput({from:req.query.from,to:req.query.to}),admin=campusRole(req.user)==='admin';
   const [entries,students,departments]=await Promise.all([
-   AcademicCalendarEntry.find({...scope,...range}).sort({date:1,updatedAt:-1}).limit(1000).lean(),
+   AcademicCalendarEntry.find({...scope,...range,...(req.query.history==='true'?{}:{archivedAt:null})}).sort({date:1,updatedAt:-1}).limit(1000).lean(),
    User.find({role:'student',isActive:{$ne:false},...(admin?{}:{department:departmentQuery(req.user.department)})}).select('_id name studentId department').sort({name:1,_id:1}).limit(1000).lean(),
    admin?User.distinct('department',{department:{$nin:['',null]},isActive:{$ne:false}}):Promise.resolve([req.user.department.trim()]),
   ]);
@@ -98,7 +99,7 @@ export function registerAcademicCalendar(router,config){
   const department=departmentKey(audience?(audience.verified?audience.department:''):req.user.department);
   // Official AMS names may be expanded while staff publish using CSE/ECE. Read
   // only relevant scope types, then compare the shared canonical department key.
-  const candidates=await AcademicCalendarEntry.find({...range,$or:[{scope:'college'},...(department?[{scope:'department'}]:[]),{scope:'students',studentIds:req.user._id}]}).lean();
+  const candidates=await AcademicCalendarEntry.find({...range,archivedAt:null,$or:[{scope:'college'},...(department?[{scope:'department'}]:[]),{scope:'students',studentIds:req.user._id}]}).lean();
   const rows=candidates.filter(row=>row.scope!=='department' || departmentKey(row.department)===department);
   rows.sort((a,b)=>ranks[b.scope]-ranks[a.scope] || +new Date(b.updatedAt)-+new Date(a.updatedAt) || String(b._id).localeCompare(String(a._id)));
   const effective=new Map();for(const row of rows)if(!effective.has(row.date))effective.set(row.date,present(row));
@@ -113,17 +114,18 @@ export function registerAcademicCalendar(router,config){
  });
  router.patch('/academic-calendar/:id',config.auth,async(req,res)=>{
   const scope=await managementScope(req.user),id=validateId(req.params.id);
-  if(!await AcademicCalendarEntry.exists({_id:id,...scope}))fail(404,'Calendar entry not found in your assigned scope.');
+  if(!await AcademicCalendarEntry.exists({_id:id,...scope,archivedAt:null}))fail(404,'Calendar entry not found in your assigned scope.');
   const value=await input(req.body,req.user);
   await AcademicCalendarEntry.init();
-  const row=await AcademicCalendarEntry.findOneAndUpdate({_id:id,...scope},{$set:{...value,updatedBy:req.user._id}},{returnDocument:'after',runValidators:true});
+  const row=await AcademicCalendarEntry.findOneAndUpdate({_id:id,...scope,archivedAt:null},{$set:{...value,updatedBy:req.user._id}},{returnDocument:'after',runValidators:true});
   if(!row)fail(404,'Calendar entry not found in your assigned scope.');
   await Audit.create({actor:req.user._id,action:'academic-calendar.update',target:row.id,details:`${value.date} ${value.scope} ${value.mode}`});
   res.json(present(row,true));
  });
  router.delete('/academic-calendar/:id',config.auth,async(req,res)=>{
   const scope=await managementScope(req.user),id=validateId(req.params.id);
-  const row=await AcademicCalendarEntry.findOneAndDelete({_id:id,...scope});
+  const existing=await AcademicCalendarEntry.findOne({_id:id,...scope,archivedAt:null});if(!existing)fail(404,'Calendar entry not found in your assigned scope.');
+  const row=await AcademicCalendarEntry.findOneAndUpdate({_id:id,...scope,archivedAt:null},{$set:{archivedAt:new Date(),updatedBy:req.user._id,scopeKeys:(existing.scopeKeys || []).map(key=>'archived:'+id+':'+key)}},{returnDocument:'after'});
   if(!row)fail(404,'Calendar entry not found in your assigned scope.');
   await Audit.create({actor:req.user._id,action:'academic-calendar.delete',target:id,details:`${row.date} ${row.scope}`});
   res.json({id,deleted:true});
