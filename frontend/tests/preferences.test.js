@@ -25,3 +25,11 @@ test('mobile page swipe can be disabled independently of animations',()=>{
  assert.equal(normalizePreferences({mobilePageSwipe:false}).mobilePageSwipe,false);
  assert.equal(normalizePreferences({}).mobilePageSwipe,true);
 });
+
+
+test('device media and haptic controls persist only explicit choices',()=>{
+ const value=normalizePreferences({dataSaver:true,hapticFeedback:true,showStories:false});
+ assert.equal(value.dataSaver,true);assert.equal(value.hapticFeedback,true);assert.equal(value.showStories,false);
+ const defaults=normalizePreferences({dataSaver:'true',hapticFeedback:1});
+ assert.equal(defaults.dataSaver,false);assert.equal(defaults.hapticFeedback,false);assert.equal(defaults.showStories,true);
+});

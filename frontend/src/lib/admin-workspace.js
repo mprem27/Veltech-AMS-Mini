@@ -1,4 +1,4 @@
-import {ADMIN_ACTIONS,ADMIN_PERMISSIONS,adminActionsFor,canAccessAcademics,hasAdminAction} from '../../../shared/admin-access.mjs';
+import {ADMIN_ACTIONS,ADMIN_PERMISSIONS,adminActionsFor,canAccessAcademics,canPublishCommunity,hasAdminAction} from '../../../shared/admin-access.mjs';
 import {calendarDateRange} from './academic-calendar.js';
 
 const NAV_GROUPS=[
@@ -11,12 +11,11 @@ const NAV_GROUPS=[
   {to:'/admin/manage/events',label:'Events',icon:'CalendarDays',permission:'events'},
   {to:'/campus-documents/manage',label:'Campus documents',icon:'FileText',academic:true},
   {to:'/admin/manage/notices',label:'News & notices',icon:'BookOpen',permission:'notices'},
-  {to:'/admin/posts/new',label:'Publish post',icon:'FileText',permission:'community',action:'create'},
-  {to:'/admin/reels/new',label:'Publish reel',phoneLabel:'Reels',icon:'Video',permission:'community',action:'create'},
+  {to:'/admin/posts/new',label:'Publish post',icon:'FileText',publisher:true},
+  {to:'/admin/reels/new',label:'Publish reel',phoneLabel:'Reels',icon:'Video',publisher:true},
   {to:'/forms',label:'Forms & responses',phoneLabel:'Forms',icon:'FileText',permission:'forms',end:false},
   {to:'/admin/manage/placements',label:'Placements',icon:'BriefcaseBusiness',permission:'placements'},
   {to:'/admin/messages',label:'Messages & email',phoneLabel:'Messages',icon:'Mail',permission:'communications'},
-  {to:'/reels/create',label:'Publish reel',phoneLabel:'Reels',icon:'Video',permission:'notices'}
  ]},
  {label:'Operations',links:[
   {to:'/academic-calendar',label:'Calendar & holidays',phoneLabel:'Calendar',icon:'CalendarRange',permission:'calendar'},
@@ -35,7 +34,7 @@ const NAV_GROUPS=[
 ];
 
 export function adminNavigationFor(profile){
- return NAV_GROUPS.map(group=>({...group,links:group.links.filter(link=>link.updatePermission?hasAdminAction(profile,link.updatePermission,'update'):link.academic?canAccessAcademics(profile):link.permissions?link.permissions.some(key=>hasAdminAction(profile,key,'view')):link.action?hasAdminAction(profile,link.permission,link.action):!link.permission || hasAdminAction(profile,link.permission,'view')).map(link=>({end:true,...link}))})).filter(group=>group.links.length);
+ return NAV_GROUPS.map(group=>({...group,links:group.links.filter(link=>link.publisher?canPublishCommunity(profile):link.updatePermission?hasAdminAction(profile,link.updatePermission,'update'):link.academic?canAccessAcademics(profile):link.permissions?link.permissions.some(key=>hasAdminAction(profile,key,'view')):link.action?hasAdminAction(profile,link.permission,link.action):!link.permission || hasAdminAction(profile,link.permission,'view')).map(link=>({end:true,...link}))})).filter(group=>group.links.length);
 }
 
 export function adminPageTitle(pathname,groups){

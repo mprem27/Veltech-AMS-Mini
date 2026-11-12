@@ -40,3 +40,11 @@ test('new unread notification is alerted once and old or read entries are ignore
  const next=notificationChanges(first.state,'alpha',items);assert.deepEqual(next.newUnread,['two']);
  assert.deepEqual(notificationChanges(next.state,'alpha',items).newUnread,[]);
 });
+
+
+test('sound selection and volume are bounded and retained independently per device account',()=>{
+ assert.equal(normalizeAlertPreferences({sound:'bell',volume:35}).sound,'bell');
+ assert.equal(normalizeAlertPreferences({sound:'custom-untrusted',volume:500}).sound,'chime');
+ assert.equal(normalizeAlertPreferences({volume:500}).volume,100);
+ assert.equal(normalizeAlertPreferences({volume:-10}).volume,0);
+});

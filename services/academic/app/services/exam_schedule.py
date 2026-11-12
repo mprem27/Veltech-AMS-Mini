@@ -19,8 +19,8 @@ MAX_LINES = MAX_ROWS + 101
 MAX_COLUMNS = 40
 MAX_TEXT = 500_000
 FIELDS = {
-    'courseCode': {'coursecode', 'subjectcode', 'code', 'papercode'},
-    'courseName': {'coursename', 'coursetitle', 'subjectname', 'subjecttitle', 'papername'},
+    'courseCode': {'coursecode', 'subjectcode', 'subcode', 'courseid', 'code', 'papercode'},
+    'courseName': {'coursename', 'coursetitle', 'subject', 'subjectname', 'subjecttitle', 'papername', 'titleofthecourse'},
     'date': {'date', 'examdate', 'examinationdate', 'testdate', 'datedayof', 'datedayoftest'},
     'startTime': {'starttime', 'examstarttime', 'start', 'from', 'fromtime'},
     'endTime': {'endtime', 'examendtime', 'end', 'to', 'totime'},
@@ -32,7 +32,7 @@ FIELDS = {
     'room': {'room', 'roomno', 'roomnumber', 'venue'},
 }
 DATE_PATTERN = re.compile(r'\b(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})\b')
-TIME_PATTERN = r'\d{1,2}(?:[:.]\d{2})(?:\s*[ap]\.?m\.?)?'
+TIME_PATTERN = r'\d{1,2}(?:[:.]\d{2})?(?:\s*[ap]\.?m\.?)?'
 TIME_RANGE = re.compile(rf'({TIME_PATTERN})\s*(?:to|[-–—])\s*({TIME_PATTERN})', re.I)
 WEEKDAY = re.compile(r'^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$', re.I)
 
@@ -57,7 +57,8 @@ def _date(value):
     if isinstance(value, (date, datetime)):
         return value.date().isoformat() if isinstance(value, datetime) else value.isoformat()
     text = _cell(value).strip().rstrip('/')
-    for pattern in ('%Y-%m-%d', '%Y/%m/%d', '%Y.%m.%d', '%d.%m.%Y', '%d-%m-%Y', '%d/%m/%Y'):
+    text = re.sub(r'\s+', ' ', text)
+    for pattern in ('%Y-%m-%d', '%Y/%m/%d', '%Y.%m.%d', '%d.%m.%Y', '%d-%m-%Y', '%d/%m/%Y', '%d %b %Y', '%d %B %Y', '%d-%b-%Y', '%d-%B-%Y'):
         try:
             return datetime.strptime(text, pattern).date().isoformat()
         except ValueError:
@@ -70,7 +71,7 @@ def _time(value):
         return value.strftime('%H:%M')
     text = re.sub(r'\s+', '', _cell(value).lower()).replace('.', ':')
     text = text.replace('a:m:', 'am').replace('p:m:', 'pm')
-    for pattern in ('%H:%M', '%H:%M:%S', '%I:%M%p'):
+    for pattern in ('%H:%M', '%H:%M:%S', '%I:%M%p', '%I%p'):
         try:
             return datetime.strptime(text, pattern).strftime('%H:%M')
         except ValueError:
@@ -463,18 +464,53 @@ def _pdf(content, warnings):
         return rows, title
 
 
+def _docx(content, warnings):
+    """Read literal Word table cells; never follow links or execute document content."""
+    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+        files = archive.infolist()
+        if len(files) > 1500 or sum(item.file_size for item in files) > 24 * 1024 * 1024:
+            raise ValueError('The Word document expands beyond the import limit.')
+        if len({item.filename for item in files}) != len(files):
+            raise ValueError('Duplicate Word archive entries are not supported.')
+        if any('vbaproject' in item.filename.lower() or '/embeddings/' in item.filename.lower() for item in files):
+            raise ValueError('Embedded files and macros are not supported.')
+        data = archive.read('word/document.xml')
+        if re.search(br'<!\s*(?:DOCTYPE|ENTITY)\b', data.replace(b'\x00', b''), re.I):
+            raise ValueError('XML document types and entities are not supported.')
+        document = ElementTree.fromstring(data)
+        ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+        lines = []
+        for table in document.findall('.//w:tbl', ns):
+            for row in table.findall('w:tr', ns):
+                cells = []
+                for cell in row.findall('w:tc', ns):
+                    # A vertical merge continues only the explicitly merged column.
+                    merge = cell.find('w:tcPr/w:vMerge', ns)
+                    text = ' '.join(t.text or '' for t in cell.findall('.//w:t', ns))
+                    if merge is not None and merge.get('{'+ns['w']+'}val') != 'restart' and lines and len(cells) < len(lines[-1]):
+                        text = lines[-1][len(cells)]
+                    cells.append(text)
+                lines.append(cells)
+                if len(lines) > MAX_LINES:
+                    raise ValueError('Use at most 500 schedule rows.')
+        if not lines:
+            raise ValueError('Use a Word table with Course Code, Course Title, Date and Time columns.')
+        _warn(warnings, 'Word table cells were extracted. Verify merged audience cells and times before publishing.')
+        return _table(lines, warnings)
+
+
 def parse_exam_schedule_file(filename, content):
     if not isinstance(content, bytes) or not content or len(content) > MAX_BYTES:
         raise ValueError('Upload one file between 1 byte and 8 MB.')
     extension = str(filename).lower().rsplit('.', 1)[-1]
     warnings = []
     try:
-        if extension == 'csv':
-            text = content.decode('utf-8-sig')
+        if extension in {'csv', 'txt', 'tsv'}:
+            text = content.decode('utf-16' if content.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
             if '\x00' in text:
                 raise ValueError('Use a UTF-8 CSV file.')
             try:
-                delimiter = csv.Sniffer().sniff(text[:8192], delimiters=',;\t').delimiter
+                delimiter = csv.Sniffer().sniff(text[:8192], delimiters=',;\t|').delimiter
             except csv.Error:
                 delimiter = ','
             rows, title = _table(csv.reader(io.StringIO(text), delimiter=delimiter), warnings)
@@ -482,8 +518,10 @@ def parse_exam_schedule_file(filename, content):
             rows, title = _xlsx(content, warnings)
         elif extension == 'pdf':
             rows, title = _pdf(content, warnings)
+        elif extension == 'docx':
+            rows, title = _docx(content, warnings)
         else:
-            raise ValueError('Upload a CSV, XLSX or text PDF examination schedule.')
+            raise ValueError('Upload a CSV, TSV, XLSX, DOCX, text file or text PDF examination schedule. Scanned images need text recognition before import.')
         if not rows:
             _warn(warnings, 'No examination rows were extracted. Use the CSV template or enter rows manually before publishing.')
         result = {'rows': rows, 'warnings': warnings, 'requiresReview': True}

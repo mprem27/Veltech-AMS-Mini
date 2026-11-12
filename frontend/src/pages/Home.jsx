@@ -1,8 +1,9 @@
 import LiveReminderHub from '../components/LiveReminderHub';
+import {lazy,Suspense,useState} from 'react';
 import {ChevronRight,RefreshCw,Wifi} from 'lucide-react';
 import {useCampus} from '../context/CampusContext';
 import {displayDate,attendancePercent} from '../lib/attendance';
-import {PageHeader,SectionTitle,EventCard,EmptyState,Avatar} from '../components/UI';
+import {PageHeader,SectionTitle,EventCard,EmptyState,Avatar,Dialog} from '../components/UI';
 import StudentBand from '../components/StudentBand';
 import {homeStudentIdentity} from '../lib/student-identity';
 import AttendanceOverview from '../components/AttendanceOverview';
@@ -11,6 +12,7 @@ import SourceSyncStatus from '../components/SourceSyncStatus';
 import HomeReels from '../components/HomeReels';
 import AcademicQuickAccess,{useStudentSummary} from '../components/AcademicQuickAccess';
 import LiveSyncBadge from '../components/LiveSyncBadge';
+const AmsConnection=lazy(()=>import('../components/AmsConnection'));
 
 function OverallAttendanceCard({subjects=[]}){
  const marked=subjects.filter(s=>s.present!=null&&s.total!=null);
@@ -37,12 +39,22 @@ function OverallAttendanceCard({subjects=[]}){
 }
 
 export default function Home({navigate,openEvent,openNotice}){
- const {data,today,mode,loading,notify}=useCampus(),summary=useStudentSummary();
+ const {data,today,mode,loading,notify,refreshUniversity}=useCampus(),summary=useStudentSummary();
+ const [syncing,setSyncing]=useState(false),[syncMessage,setSyncMessage]=useState(''),[reconnect,setReconnect]=useState(false);
  const identity=homeStudentIdentity(data.profile,mode);
- const sync=()=>{if(mode==='demo'){notify('Preview records are fictional.');return;}navigate('settings','connections');};
+ const sync=async()=>{
+  if(mode==='demo'){notify('Preview records are fictional.');return;}
+  if(syncing || data.syncStatus?.state==='syncing')return;
+  setSyncing(true);setSyncMessage('Requesting your latest AMS records…');
+  try{await refreshUniversity();setSyncMessage('Sync started. Records update here as each section finishes.');}
+  catch(error){setSyncMessage(error.message || 'Unable to start AMS sync. Try again.');if([401,403,409].includes(error.status) || /sign in.*(?:university|source)|university.*sign in|expired/i.test(error.message || ''))setReconnect(true);notify(error.message || 'Unable to start AMS sync.','error');}
+  finally{setSyncing(false);}
+ };
  return <div className="clarity-home student-home-v234">
+  {reconnect?<Dialog title="Reconnect AMS to sync" onClose={()=>setReconnect(false)}><Suspense fallback={<p role="status">Opening university connection…</p>}><AmsConnection/></Suspense></Dialog>:null}
   <section className="panel student-home-identity" aria-label="Official student overview">
-   <div className="student-home-heading"><button type="button" className="student-home-photo" onClick={()=>navigate('profile')} aria-label="Open student details"><Avatar name={identity.name||identity.universityId} src={identity.photo} size="large"/></button><PageHeader className="home-heading" title={identity.title} description={identity.universityId&&identity.universityId!==identity.title?identity.universityId:'University student record'}><div className="home-topbar-row"><button className="clarity-sync-button" type="button" onClick={sync} aria-label="View university sync"><RefreshCw size={17} className={loading?'spin':''}/><span>Sync</span></button><LiveSyncBadge interval={5000}/></div></PageHeader></div>
+   <div className="student-home-heading"><button type="button" className="student-home-photo" onClick={()=>navigate('profile')} aria-label="Open student details"><Avatar name={identity.name||identity.universityId} src={identity.photo} size="large"/></button><PageHeader className="home-heading" title={identity.title} description={identity.universityId&&identity.universityId!==identity.title?identity.universityId:'University student record'}><div className="home-topbar-row"><button className="clarity-sync-button" type="button" disabled={syncing || data.syncStatus?.state==='syncing'} onClick={sync} aria-label="Sync university records"><RefreshCw size={17} className={loading || syncing || data.syncStatus?.state==='syncing'?'spin':''}/><span>{syncing?'Starting…':data.syncStatus?.state==='syncing'?'Syncing…':'Sync'}</span></button><LiveSyncBadge/></div></PageHeader></div>
+   {syncMessage?<p role="status" className="muted">{syncMessage}</p>:null}
    <StudentBand identity={identity} compact/>
   </section>
   {/* Live attendance gauge + quick stats */}

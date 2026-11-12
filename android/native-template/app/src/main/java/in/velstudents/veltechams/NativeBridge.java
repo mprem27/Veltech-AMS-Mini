@@ -27,6 +27,8 @@ final class NativeBridge implements WebViewCompat.WebMessageListener, Closeable 
         void downloadApk(JSONObject payload, Completion done) throws Exception;
         void notificationPermission(Completion done);
         void notifyUser(JSONObject payload, Completion done) throws Exception;
+        void backgroundNotifications(JSONObject payload, Completion done) throws Exception;
+        void notificationSettings(Completion done);
     }
     private final NativePolicy policy;
     private final Host host;
@@ -97,6 +99,8 @@ final class NativeBridge implements WebViewCompat.WebMessageListener, Closeable 
                 case "downloadApk": host.downloadApk(data,done); break;
                 case "notificationPermission": host.notificationPermission(done); break;
                 case "notify": host.notifyUser(data,done); break;
+                case "backgroundNotifications": host.backgroundNotifications(data,done); break;
+                case "notificationSettings": host.notificationSettings(done); break;
                 default: throw new IllegalArgumentException("Unsupported native action.");
             }
         } catch (Exception error) { done.complete(null,safeError(error)); }

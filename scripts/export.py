@@ -9,13 +9,19 @@ def allowed(path):
  relative=path.relative_to(ROOT)
  return not path.is_symlink() and not any(part in EXCLUDED or part.startswith('.generated-') for part in relative.parts) and path.name not in {'.progress.md','.env'} and not path.name.startswith('.env.') and path.suffix.lower() not in {'.log','.pyc','.zip','.jks','.keystore','.p12','.apk','.aab','.dump','.db','.sqlite','.sqlite3','.bak'} and path.name not in {'config.local.json','local.properties','keystore.properties'}
 
-def export(destination):
+def export(destination, include_preview_apk=False):
  destination.mkdir(parents=True,exist_ok=True)
  source=destination/'veltech-ams-mini-source.zip'
+ preview=ROOT/'android/out/veltech-ams-mini-v2.3.6-preview.apk'
+ preview_member='veltech-ams-mini/android/out/'+preview.name
+ if include_preview_apk and not preview.is_file():raise RuntimeError('Build and verify the preview APK first: scripts/android-preview.ps1')
  with zipfile.ZipFile(source,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
   for path in sorted(ROOT.rglob('*')):
    if path.is_file() and (allowed(path) or path in {ROOT/'.env.example',ROOT/'.env.production.example',ROOT/'.env.tunnel.example'}):
     archive.write(path,'veltech-ams-mini/'+path.relative_to(ROOT).as_posix())
+  if include_preview_apk:
+   archive.write(preview,preview_member)
+   if preview.with_suffix('.apk.sha256').is_file():archive.write(preview.with_suffix('.apk.sha256'),preview_member+'.sha256')
  dist=ROOT/'frontend/dist'
  if not (dist/'index.html').is_file():raise RuntimeError('Build frontend first: npm run build')
  mobile=destination/'veltech-ams-mini-web.zip'
@@ -29,7 +35,7 @@ def export(destination):
  for package in (source,mobile):
   with zipfile.ZipFile(package) as archive:
    for name in archive.namelist():
-    if any(part in EXCLUDED-{'dist'} for part in Path(name).parts):raise RuntimeError('Excluded member in export')
+    if name not in {preview_member,preview_member+'.sha256'} and any(part in EXCLUDED-{'dist'} for part in Path(name).parts):raise RuntimeError('Excluded member in export')
     data=archive.read(name)
     if re.search(rb'vtu' + rb'263[0-9]{2}|' + rb'Lo' + rb'@[0-9]{8}',data,re.I):raise RuntimeError('Private account pattern in export')
  manifest={'version':'2.3.6','project':'veltech-ams-mini','files':[]}
@@ -39,4 +45,4 @@ def export(destination):
  print(json.dumps(manifest,indent=2))
 
 if __name__=='__main__':
- parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,default=ROOT.parent/'artifacts');export(parser.parse_args().output)
+ parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,default=ROOT.parent/'artifacts');parser.add_argument('--include-preview-apk',action='store_true');options=parser.parse_args();export(options.output,options.include_preview_apk)

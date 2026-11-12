@@ -93,19 +93,19 @@ test('identity omits unavailable and malformed facts and stays bounded when ever
 });
 
 test('Home retains sync, academic navigation and student details actions',async()=>{
- const routes=[],notifications=[];let view;
- globalThis.__identityCampus={...campus({name:'CampusAlias',officialProfile:official}),notify:value=>notifications.push(value)};
+ const routes=[],notifications=[];let view,syncCalls=0;
+ globalThis.__identityCampus={...campus({name:'CampusAlias',officialProfile:official}),notify:value=>notifications.push(value),refreshUniversity:async()=>{syncCalls++;}};
  const originalError=console.error;console.error=(message,...args)=>{if(!String(message).includes('react-test-renderer is deprecated'))originalError(message,...args);};
  try{
   await act(async()=>{view=create(React.createElement(Home,{navigate:(...args)=>routes.push(args),openNotice(){},openEvent(){}}));});
   const buttons=view.root.findAllByType('button');
-  await act(async()=>buttons.find(node=>node.props['aria-label']==='View university sync').props.onClick());
+  await act(async()=>buttons.find(node=>node.props['aria-label']==='Sync university records').props.onClick());
   await act(async()=>buttons.find(node=>node.children.some(value=>value==='Academics')).props.onClick());
   await act(async()=>buttons.find(node=>node.props['aria-label']==='Open student details').props.onClick());
-  assert.deepEqual(routes,[['settings','connections'],['academics'],['profile']]);
+  assert.deepEqual(routes,[['academics'],['profile']]);assert.equal(syncCalls,1);
   globalThis.__identityCampus={...globalThis.__identityCampus,mode:'demo'};
   await act(async()=>view.update(React.createElement(Home,{navigate:(...args)=>routes.push(args),openNotice(){},openEvent(){}})));
-  await act(async()=>view.root.findAllByType('button').find(node=>node.props['aria-label']==='View university sync').props.onClick());
-  assert.deepEqual(notifications,['Preview records are fictional.']);assert.equal(routes.length,3);
+  await act(async()=>view.root.findAllByType('button').find(node=>node.props['aria-label']==='Sync university records').props.onClick());
+  assert.deepEqual(notifications,['Preview records are fictional.']);assert.equal(routes.length,2);assert.equal(syncCalls,1);
  }finally{await act(async()=>view?.unmount());delete globalThis.__identityCampus;console.error=originalError;}
 });

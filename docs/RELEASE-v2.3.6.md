@@ -1,37 +1,22 @@
 # Release 2.3.6
 
-Combined student, faculty and administrator app. Android package `in.velstudents.veltechams`; version `2.3.6`; version code `20308`. The configured app origin and application signing identity remain the same as version 2.3.5.
+Source: the supplied v2.3.5 ZIP. Existing application layout, package ID and logo image bytes are retained. Android version code: 20308.
 
-## Changes
+- One sign-in form with official AMS CAPTCHA when required.
+- Home sync requests AMS directly and opens reconnection on the same page when needed. Active sync progress polls every second; fresh AMS requests retain a two-minute minimum with backoff.
+- Calendar emblem restored in the splash. All layers use the original shared canvas; the complete attached logo is shown at the end. Black background, no lights, glow or particles. Cap, swooshes, calendar, title and footer follow the reference order.
+- Bundled Manrope font throughout the web app and APK.
+- Every active administrator role can create its own posts and reels. Existing student/faculty publishing and role-scoped administrative controls remain available. Removed the duplicated reel navigation item.
+- Draft-safe exam imports support text PDF, XLSX, DOCX, CSV, TSV and delimited text; expanded subject headers, month names, AM/PM times and UTF-16 exports. Failed/empty extraction preserves the draft. Scans require OCR before import.
+- Android periodic background inbox checks reuse the app's HttpOnly session cookie through Android CookieManager. No AMS passwords or copied session cookies are persisted by the worker. Responses are restricted to the configured origin; the session account is verified before showing generic notifications. Jobs stop on explicit opt-out/sign-out and do not perform background AMS scraping.
+- Sound choices/volume, quiet hours, Android channel sound settings, haptics, data-saving autoplay/preload and story visibility now persist and take effect.
+- Connection restoration errors expose retry and sign-in on mobile.
 
-- Consolidated login into one sign-in form. The backend accepts the existing app password when it is verified and otherwise follows the authorized AMS sign-in path. The browser displays the university challenge only when AMS requires it.
-- Removed unmounted FastAPI aliases and an unused live-data route that were not connected to the public campus API.
-- Aligned live sync UI with the existing owner-bound sync job. Progress checks run once per second while sync is active; requests to fetch new AMS data are limited to a two-minute minimum. Hidden/offline tabs pause refresh, and the previous successful records are retained after failures.
-- Updated result and marks semester labels to show year and semester, including Roman source semester names. Unknown `?` marks display as unpublished.
-- Corrected the logo animation timing so the cap, swooshes, calendar emblem and title finish before the splash screen fades. The same React splash is bundled for web and Android.
-- Added separate administrator post and reel publishing actions. A dedicated Community publishing grant controls navigation, quick actions and protected routes; event administrator and news editor presets include post/reel creation.
-- Bumped app/web/Android metadata to 2.3.6 and Android code 20308, with versioned logo and icon paths.
-- Excluded local database dumps from source ZIP exports.
+## Delivery and limits
 
-## Login and refresh limits
+The included preview APK is test-signed and signature-verified. In-place updates to the existing distributed app require the original release key. Android background checks have a 15-minute minimum and are subject to battery restrictions; force-stopping suspends them. Instant push is a separate provider integration. Browser background delivery needs VAPID configuration. Physical-phone behavior and a student's live AMS sign-in have not been verified with private credentials.
 
-This app does not remove, solve or bypass AMS CAPTCHA or other university verification. If the university changes its login page, requires new verification, or becomes unavailable, the app keeps previously saved records and reports that the account needs attention.
+See README-HOW-TO-RUN.md for setup, APK installation and rebuild instructions, supported import formats, and deployment requirements.
 
-The one-second interval applies to sync progress checks while the data job is running. It does not submit credentials or start a new university request every second. AMS fetches are subject to the app's two-minute minimum and upstream availability.
 
-Native Android inbox notifications work while the app is open after notification permission is granted. Background push while the Android app is closed requires the deployment's push subscription/provider configuration.
-
-## Build and verification
-
-From the project root:
-
-```powershell
-npm --prefix frontend test
-npm --prefix services/campus test
-npm --prefix android test
-npm run build
-```
-
-For a signed APK, restore the existing release keystore privately and follow [the Android build guide](ANDROID.md). The keystore and passwords are not included in the source ZIP. The signed APK must use version code `20308` and the same signing certificate as the distributed 2.3.5 APK.
-
-Automated checks do not establish live AMS access, production deployment, push-provider delivery or physical-phone acceptance. Record the results of the local test and build commands here before distributing a signed APK.
+Year selection in Results and Marks preserves cumulative semester numbering: Year 1 → Semesters 1–2, Year 2 → Semesters 3–4, Year 3 → Semesters 5–6, Year 4 → Semesters 7–8. Roman source values are recognized. The results table rendering bug is fixed; course rows, reports and export selections retain their original semester.

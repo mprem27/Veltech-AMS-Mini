@@ -50,4 +50,26 @@ try{
    assert.match(text(primary),/Semester/);assert.equal(primary.findAllByType('input').length,1);
   }finally{if(renderer)await act(async()=>renderer.unmount());browser.restore();}
  });
+ await test('Results year selection renders source semester tables and their subjects',async()=>{
+  const browser=browserFixture();let renderer;
+  try{
+   const records=[{courseCode:'YR1',courseName:'First year course',semester:'II',grade:'A',credits:3,gradePoints:9},{courseCode:'YR2',courseName:'Second year course',semester:'III',grade:'B',credits:4,gradePoints:8}];
+   await act(async()=>{renderer=create(createElement(MemoryRouter,null,createElement(ResultsDashboard,{results:records,mode:'demo'})));});
+   assert.equal(renderer.root.findAllByProps({className:'academic-detail-table'}).length,2,'source result tables must actually render');
+   const year=renderer.root.findByProps({label:'Academic year'}).findByType('select');
+   await act(async()=>year.props.onChange({target:{value:'2'}}));
+   assert.equal(renderer.root.findAllByProps({className:'academic-detail-table'}).length,1);
+   const table=renderer.root.findByProps({className:'academic-detail-table'});assert.match(text(table),/Second year course/);assert.doesNotMatch(text(table),/First year course/);
+   assert.match(text(renderer.root.findAllByProps({className:'academic-report'})[0]),/Year 2 · Semester 3/);
+  }finally{if(renderer)await act(async()=>renderer.unmount());browser.restore();}
+ });
+ await test('Marks year selection keeps lab and assignment rows in the correct academic year',async()=>{
+  const browser=browserFixture();let renderer;
+  try{
+   await act(async()=>{renderer=create(createElement(MarksDashboard,{results:[{courseCode:'YR1',courseName:'Year one marks',semester:'II',testMark1:10},{courseCode:'YR2',courseName:'Year two marks',semester:'IV',testMark1:20}],mode:'demo'}));});
+   await act(async()=>renderer.root.findByProps({label:'Academic year'}).findByType('select').props.onChange({target:{value:'2'}}));
+   assert.equal(renderer.root.findAllByType('article').length,1);assert.match(text(renderer.root.findByType('article')),/Year two marks/);
+   assert.match(text(renderer.root),/Year 2 · Semester 4/);
+  }finally{if(renderer)await act(async()=>renderer.unmount());browser.restore();}
+ });
 }finally{await vite.close();}

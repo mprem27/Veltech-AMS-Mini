@@ -35,8 +35,8 @@ test('every fresh mount shows the whole logo despite a seen flag in the same tab
    assert.equal(overlay(view).length,1,'a fresh opening must replay');
    assert.equal(content(view).props.inert,true);
    const images=view.root.findAllByType('img');
-   assert.equal(images.length,1);assert.equal(images[0].props.src,APP_LOGO);
-   await act(async()=>t.mock.timers.tick(3401));
+   assert.equal(images.length,6);assert.deepEqual(images.map(image=>image.props.src),['/assets/logo/cap.png','/assets/logo/left.png','/assets/logo/right.png','/assets/logo/centre.png','/assets/logo/emblem.png',APP_LOGO]);
+   await act(async()=>t.mock.timers.tick(8801));
    assert.equal(overlay(view).length,0);assert.equal(content(view).props.inert,false);
    await act(async()=>view.unmount());view=null;
   }
@@ -48,7 +48,7 @@ test('ordinary route rerenders do not replay or remount a drafted form',async t=
  function Draft({route}){const [value,setValue]=useState(()=>{mounts++;return '';});return React.createElement('input',{'aria-label':route,value,onChange:event=>setValue(event.target.value)});}
  try{
   await act(async()=>{view=create(React.createElement(AppLaunch,null,React.createElement(Draft,{route:'Home'})));});
-  await act(async()=>t.mock.timers.tick(3401));
+  await act(async()=>t.mock.timers.tick(8801));
   await act(async()=>view.root.findByType('input').props.onChange({target:{value:'Keep this draft'}}));
   await act(async()=>view.update(React.createElement(AppLaunch,null,React.createElement(Draft,{route:'Settings'}))));
   assert.equal(overlay(view).length,0);assert.equal(view.root.findByType('input').props.value,'Keep this draft');assert.equal(mounts,1);
@@ -60,10 +60,10 @@ test('a native return after 30 seconds replays without remounting children',asyn
  function Draft(){const [value,setValue]=useState(()=>{mounts++;return 'Saved draft';});return React.createElement('input',{value,onChange:event=>setValue(event.target.value)});}
  try{
   await act(async()=>{view=create(React.createElement(AppLaunch,null,React.createElement(Draft)));});
-  await act(async()=>t.mock.timers.tick(3401));
+  await act(async()=>t.mock.timers.tick(8801));
   await act(async()=>env.resume({backgroundMs:30000,externalAction:false}));
   assert.equal(overlay(view).length,1);assert.equal(content(view).props.inert,true);
-  await act(async()=>t.mock.timers.tick(3401));
+  await act(async()=>t.mock.timers.tick(8801));
   assert.equal(overlay(view).length,0);assert.equal(mounts,1);assert.equal(view.root.findByType('input').props.value,'Saved draft');
  }finally{await act(async()=>view?.unmount());env.restore();}
 });
@@ -72,7 +72,7 @@ test('short native returns, permission pickers and malformed resumes leave the f
  const env=environment();t.mock.timers.enable({apis:['setTimeout']});let view;
  try{
   await act(async()=>{view=create(React.createElement(AppLaunch,null,React.createElement('input',{defaultValue:'Draft'})));});
-  await act(async()=>t.mock.timers.tick(3401));
+  await act(async()=>t.mock.timers.tick(8801));
   for(const detail of [{backgroundMs:29999,externalAction:false},{backgroundMs:60000,externalAction:true},{backgroundMs:0,externalAction:false},{backgroundMs:'30000',externalAction:false},{backgroundMs:Infinity,externalAction:false},null]){
    await act(async()=>env.resume(detail));
    assert.equal(overlay(view).length,0,JSON.stringify(detail));assert.equal(content(view).props.inert,false);
@@ -84,12 +84,12 @@ test('duplicate native resume notifications do not extend an active opening',asy
  const env=environment();t.mock.timers.enable({apis:['setTimeout']});let view;
  try{
   await act(async()=>{view=create(React.createElement(AppLaunch,null,'Campus'));});
-  await act(async()=>t.mock.timers.tick(3401));
+  await act(async()=>t.mock.timers.tick(8801));
   await act(async()=>{env.resume({backgroundMs:45000,externalAction:false});env.resume({backgroundMs:45000,externalAction:false});});
   assert.equal(overlay(view).length,1);
   await act(async()=>t.mock.timers.tick(700));
   await act(async()=>env.resume({backgroundMs:45000,externalAction:false}));
-  await act(async()=>t.mock.timers.tick(2701));
+  await act(async()=>t.mock.timers.tick(8101));
   assert.equal(overlay(view).length,0);assert.equal(content(view).props.inert,false);
  }finally{await act(async()=>view?.unmount());env.restore();}
 });
@@ -129,9 +129,9 @@ test('normal motion reaches a settled phase before fading and releases interacti
   await act(async()=>{view=create(React.createElement(AppLaunch,null,'Campus'));});
   assert.equal(overlay(view)[0].props['data-phase'],'arriving');
   assert.equal(view.root.findAllByProps({className:'app-launch-progress'}).length,1);
-  await act(async()=>t.mock.timers.tick(850));assert.equal(overlay(view)[0].props['data-phase'],'settled');
+  await act(async()=>t.mock.timers.tick(1000));assert.equal(overlay(view)[0].props['data-phase'],'settled');
   assert.equal(view.root.findByProps({className:'splash-title'}).children.join(''),'Veltech Mini Ams');
-  await act(async()=>t.mock.timers.tick(2150));assert.equal(overlay(view)[0].props['data-transition'],'leaving');assert.equal(content(view).props.inert,true);
+  await act(async()=>t.mock.timers.tick(7400));assert.equal(overlay(view)[0].props['data-transition'],'leaving');assert.equal(content(view).props.inert,true);
   await act(async()=>t.mock.timers.tick(401));assert.equal(overlay(view).length,0);assert.equal(content(view).props.inert,false);
  }finally{await act(async()=>view?.unmount());env.restore();}
 });

@@ -50,7 +50,7 @@ test('Android permission is requested only by the explicit system-alert action a
  try{
   view=await mount(NotificationPreferences);assert.equal(env.state.native.length,0);assert.match(text(view),/System alerts/);
   await click(view,'Enable system alerts');assert.deepEqual(env.state.native.map(message=>message.type),['notificationPermission']);assert.equal(env.state.preferences.browserAlerts,false);assert.match(text(view),/Android settings/);
-  env.state.permission=true;await click(view,'Enable system alerts');assert.equal(env.state.preferences.browserAlerts,true);assert.match(text(view),/while the app is open/);
+  env.state.permission=true;await click(view,'Enable system alerts');assert.equal(env.state.preferences.browserAlerts,true);assert.match(text(view),/background|while the app is open/);
   await click(view,'Turn off system alerts');assert.equal(env.state.preferences.browserAlerts,false);assert.equal(env.state.native.length,2);
   await click(view,'Save alert preferences');assert.equal(env.state.registrations,0);assert.equal(env.state.webPermissions,0);assert.deepEqual(env.state.requests,[]);
  }finally{if(view)await act(async()=>view.unmount());env.restore();}
@@ -59,7 +59,7 @@ test('Android permission is requested only by the explicit system-alert action a
 test('fresh native notices use generic content and the internal destination without browser APIs or duplicate audio',async()=>{
  const env=fixture({alerts:{soundEnabled:true}});let view;
  try{
-  env.state.campus.data.notifications=[{id:'old',source:'academic',read:false}];view=await mount(NotificationAlertBridge);assert.equal(env.state.native.length,0);
+  env.state.campus.data.notifications=[{id:'old',source:'academic',read:false}];view=await mount(NotificationAlertBridge);assert.equal(notices(env.state).length,0);
   env.state.campus.data.notifications=[...env.state.campus.data.notifications,{id:'new',source:'academic',type:'ATTENDANCE_ABSENT',title:'Student name was absent',body:'Private attendance details',read:false},{id:'already-read',source:'social',read:true}];await rerender(view);
   assert.equal(notices(env.state).length,1);assert.deepEqual(notices(env.state)[0].payload,{title:'New campus notification',body:'Open your campus inbox to read the update.',tag:'campus:academic:new',url:'/#/attendance',silent:false});
   assert.equal(env.state.audio,0);assert.equal(env.state.registrations,0);assert.equal(env.state.web.length,0);assert.equal(env.state.webPermissions,0);
@@ -75,7 +75,7 @@ for(const [label,alerts,visibility]of [['sound disabled',{},'visible'],['silent 
 
 test('native opt-out preserves foreground sound without posting system notices',async()=>{
  const env=fixture({optedIn:false,alerts:{soundEnabled:true}});let view;
- try{view=await mount(NotificationAlertBridge);env.state.campus.data.notifications=[{id:'fresh',source:'social',read:false}];await rerender(view);assert.equal(env.state.audio,2);assert.equal(env.state.native.length,0);assert.equal(env.state.registrations,0);assert.equal(env.state.web.length,0);}
+ try{view=await mount(NotificationAlertBridge);env.state.campus.data.notifications=[{id:'fresh',source:'social',read:false}];await rerender(view);assert.equal(env.state.audio,2);assert.equal(notices(env.state).length,0);assert.equal(env.state.registrations,0);assert.equal(env.state.web.length,0);}
  finally{if(view)await act(async()=>view.unmount());env.restore();}
 });
 
@@ -109,7 +109,7 @@ test('browser alerts retain service-worker delivery with one foreground sound',a
 test('native academic settings save account choices and lead to foreground system alerts without Web Push',async()=>{
  const env=fixture();let view,refreshes=0;env.state.campus.refresh=async()=>{refreshes++;};
  try{
-  view=await mount(AcademicSettings);assert.deepEqual(env.state.requests,[],'The APK must not inspect browser push status');assert.equal(view.root.findAllByType('button').length,1);assert.equal(view.root.findByType('a').props.href,'#/settings/notifications');assert.match(text(view),/while the app is open/);
+  view=await mount(AcademicSettings);assert.deepEqual(env.state.requests,[],'The APK must not inspect browser push status');assert.equal(view.root.findAllByType('button').length,1);assert.equal(view.root.findByType('a').props.href,'#/settings/notifications');assert.match(text(view),/background|while the app is open/);
   await act(async()=>view.root.findAllByType('select')[0].props.onChange({target:{value:'no'}}));await click(view,'Save preferences');assert.deepEqual(env.state.requests, [['/academics/preferences',{method:'PATCH',body:{smsEnabled:true,notificationsEnabled:false}}]]);assert.equal(refreshes,1);assert.equal(env.state.webPermissions,0);assert.equal(env.state.registrations,0);
  }finally{if(view)await act(async()=>view.unmount());env.restore();}
 });
@@ -124,7 +124,7 @@ test('native device permissions show current Android notification state and refr
  const env=fixture();let view;
  try{
   delete window.Notification;delete globalThis.Notification;view=await mount(PermissionSettings);assert.deepEqual(env.state.native.map(message=>message.type),['hello']);const row=()=>view.root.findAllByProps({className:'device-setting-row'})[0];assert.equal(row().findByType('span').children.join(''),'denied');assert.match(text(view),/Android settings/);
-  env.state.permission=true;await act(async()=>{await row().findByType('button').props.onClick();await settle();});assert.deepEqual(env.state.native.map(message=>message.type),['hello','notificationPermission','hello']);assert.equal(row().findByType('span').children.join(''),'granted');assert.match(text(view),/while the app is open/);
+  env.state.permission=true;await act(async()=>{await row().findByType('button').props.onClick();await settle();});assert.deepEqual(env.state.native.map(message=>message.type),['hello','notificationPermission','hello']);assert.equal(row().findByType('span').children.join(''),'granted');assert.match(text(view),/background|while the app is open/);
   env.state.notificationPermission='denied';await click(view,'Refresh permission status');assert.equal(row().findByType('span').children.join(''),'denied');assert.equal(env.state.native.filter(message=>message.type==='notificationPermission').length,1);assert.equal(env.state.webPermissions,0);
  }finally{if(view)await act(async()=>view.unmount());env.restore();}
 });
@@ -141,4 +141,19 @@ test('browser device permission checks retain Web Notification permission reques
  const env=fixture({native:false});let view;
  try{view=await mount(PermissionSettings);assert.equal(env.state.webPermissions,0);await act(async()=>{await view.root.findAllByProps({className:'device-setting-row'})[0].findByType('button').props.onClick();await settle();});assert.equal(env.state.webPermissions,1);assert.equal(env.state.native.length,0);}
  finally{if(view)await act(async()=>view.unmount());env.restore();}
+});
+
+
+test('native background alerts are scoped to the active account and disabled on sign-out',async()=>{
+ const env=fixture({alerts:{soundEnabled:true,sound:'bell',volume:35}});let view;
+ try{
+  view=await mount(NotificationAlertBridge);
+  const configured=env.state.native.filter(message=>message.type==='backgroundNotifications').at(-1);
+  assert.equal(configured.payload.enabled,true);assert.equal(configured.payload.account,'alpha');
+  assert.equal(configured.payload.preferences.sound,'bell');assert.equal(configured.payload.preferences.volume,35);
+  assert.equal('cookie' in configured.payload,false);assert.equal('password' in configured.payload,false);
+  env.state.campus={...env.state.campus,mode:'demo',sessionState:'anonymous',data:{...env.state.campus.data,profile:{id:'preview'}}};
+  await rerender(view);
+  assert.equal(env.state.native.filter(message=>message.type==='backgroundNotifications').at(-1).payload.enabled,false);
+ }finally{if(view)await act(async()=>view.unmount());env.restore();}
 });

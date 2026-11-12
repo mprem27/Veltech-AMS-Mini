@@ -38,11 +38,11 @@ export function notificationGroups(items,now=new Date()){
  return [...groups].map(([label,items])=>({label,items}));
 }
 
-export const defaultAlertPreferences={soundEnabled:false,silent:false,quietHoursEnabled:false,quietHoursStart:'22:00',quietHoursEnd:'07:00',timeZone:'Asia/Kolkata'};
+export const defaultAlertPreferences={soundEnabled:false,silent:false,quietHoursEnabled:false,quietHoursStart:'22:00',quietHoursEnd:'07:00',timeZone:'Asia/Kolkata',sound:'chime',volume:60};
 export function normalizeAlertPreferences(input={}){
  const time=value=>typeof value==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
  let timeZone=input.timeZone || 'Asia/Kolkata';try{new Intl.DateTimeFormat('en',{timeZone}).format();}catch{timeZone='Asia/Kolkata';}
- return {...defaultAlertPreferences,soundEnabled:input.soundEnabled===true,silent:input.silent===true,quietHoursEnabled:input.quietHoursEnabled===true,quietHoursStart:time(input.quietHoursStart)?input.quietHoursStart:'22:00',quietHoursEnd:time(input.quietHoursEnd)?input.quietHoursEnd:'07:00',timeZone};
+ return {...defaultAlertPreferences,sound:['chime','bell','soft'].includes(input.sound)?input.sound:'chime',volume:Number.isFinite(Number(input.volume))?Math.max(0,Math.min(100,Number(input.volume))):60,soundEnabled:input.soundEnabled===true,silent:input.silent===true,quietHoursEnabled:input.quietHoursEnabled===true,quietHoursStart:time(input.quietHoursStart)?input.quietHoursStart:'22:00',quietHoursEnd:time(input.quietHoursEnd)?input.quietHoursEnd:'07:00',timeZone};
 }
 export function isQuietHours(preferences,now=new Date()){
  const p=normalizeAlertPreferences(preferences);if(!p.quietHoursEnabled)return false;
@@ -57,10 +57,12 @@ export function readAlertPreferences(account,storage=globalThis.localStorage){tr
 export function saveAlertPreferences(account,value,storage=globalThis.localStorage){const next=normalizeAlertPreferences(value);try{storage?.setItem(preferenceKey(account),JSON.stringify(next));}catch{}return next;}
 
 let soundContext;
-export async function playForegroundSound(){
+export async function playForegroundSound(preferences={}){
+ const selected=normalizeAlertPreferences(preferences);
  const Audio=globalThis.AudioContext || globalThis.webkitAudioContext;if(!Audio)return false;
  soundContext ||= new Audio();if(soundContext.state==='suspended')await soundContext.resume();if(soundContext.state!=='running')return false;
  const start=soundContext.currentTime;
- for(const [offset,frequency]of [[0,660],[.13,880]]){const tone=soundContext.createOscillator(),gain=soundContext.createGain();tone.type='sine';tone.frequency.value=frequency;gain.gain.setValueAtTime(0,start+offset);gain.gain.linearRampToValueAtTime(.07,start+offset+.015);gain.gain.exponentialRampToValueAtTime(.001,start+offset+.12);tone.connect(gain);gain.connect(soundContext.destination);tone.start(start+offset);tone.stop(start+offset+.13);}
+ const notes=selected.sound==='bell'?[[0,1046],[.2,784]]:selected.sound==='soft'?[[0,440],[.2,554]]:[[0,660],[.13,880]];
+ for(const [offset,frequency]of notes){const tone=soundContext.createOscillator(),gain=soundContext.createGain();tone.type='sine';tone.frequency.value=frequency;gain.gain.setValueAtTime(0,start+offset);gain.gain.linearRampToValueAtTime(.12*selected.volume/100,start+offset+.015);gain.gain.exponentialRampToValueAtTime(.001,start+offset+.12);tone.connect(gain);gain.connect(soundContext.destination);tone.start(start+offset);tone.stop(start+offset+.13);}
  return true;
 }

@@ -50,6 +50,8 @@ Open **http://localhost:5173**. The Vite server proxies `/api/campus` to the loc
 
 Use the single sign-in screen and your own university username and password. The app reuses an existing verified workspace password when supported. Otherwise, it signs in to AMS and asks for the university challenge only if AMS returns one. CAPTCHA and other university verification remain in control of the university portal.
 
+The Home **Sync** button starts a refresh directly on Home. If AMS access expired, reconnect in the dialog on the same page; it does not send you to Settings.
+
 After sign-in, the app keeps a short-lived authorized AMS session for source refresh. It checks sync progress every second while a refresh is running and shows each updated section as the saved records arrive. Automatic AMS requests are limited to a two-minute minimum while the app is open, connected and visible. Manual sync uses the same limit. If the portal is slow, unavailable or asks you to sign in again, previously saved records remain available.
 
 The university may change its login page, challenge or data layout. Live sign-in and data availability require a working university session and cannot be confirmed without the student's own credentials and the university service being available.
@@ -60,13 +62,28 @@ Open **Academics → Marks** for unit tests, mid-terms, lab, assignment and inte
 
 ## Admin and faculty publishing
 
-Sign in with the administrator account created during setup. Open **Management → Publish post** or **Publish reel**. The owner can publish both. Limited administrators need **Community posts and reels → Create** in their assigned role; event administrator and news editor presets include this grant. The composer validates image/video types and size and publishes into the student Community feed. Reels require a video. Existing campus notices remain in **News & notices**.
+Sign in with the administrator account created during setup. Open **Management → Publish post** or **Publish reel**. All active administrator roles can publish their own images, posts and reels. Student and faculty accounts use Community → Create. Moderating others, editing academic records and changing access remain governed by assigned administrative permissions. The composer validates image/video types and size and publishes into the student Community feed. Reels require a video. Existing campus notices remain in **News & notices**.
 
 ## Phone notifications
 
-Enable system or browser alerts in **Settings → Notifications** and allow the permission on the device. The installed Android app can show new inbox alerts while it is open. Browser/PWA background delivery and notifications while the native APK is closed require a configured push subscription/provider. An enabled foreground alert setting does not create that server subscription by itself.
+Enable system or browser alerts in **Settings → Notifications** and allow the permission on the device. The Android APK shows foreground notifications and schedules cached-inbox checks after closing the app. Android permits periodic background jobs at a 15-minute minimum and may delay them for battery saving. A valid signed-in session and network connection are required; force-stopping the app pauses jobs until reopening. Quiet hours and silent mode apply to background notifications. Choose the Android channel sound with **Choose Android notification sound**; chime/bell/soft and volume control the sound while the web app is open. Browser/PWA background push requires configured VAPID provider keys and a subscription in Academic notifications.
 
-## Build the Android APK
+## Included Android preview APK
+
+This package includes `android/out/veltech-ams-mini-v2.3.6-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update the distributed v2.3.5 APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
+
+Rebuild a preview with JDK 21 and the Android SDK:
+
+```powershell
+$env:ANDROID_HOME = "C:\path\to\Android\Sdk"
+.\scripts\android-preview.ps1
+```
+
+## Exam document imports
+
+Upload a text PDF, XLSX workbook, DOCX Word table, CSV, TSV or delimited UTF-8/UTF-16 text file. Use Course Code, Course Title, Date, Start Time and End Time columns. Common subject headers, named months and AM/PM times are supported. Every import remains a draft for staff review. An unreadable or empty extraction keeps the existing draft. Photographs, scanned PDFs and arbitrary binary files require OCR/conversion first; the app does not invent marks, dates or course codes from unreadable files.
+
+## Build the release Android APK
 
 The project uses a native Android Activity with the shared React screens bundled into Android System WebView. Website/PWA deployment and APK delivery are separate.
 
@@ -96,3 +113,6 @@ npm run build
 ```
 
 Python academic-service tests are documented in [services/academic/README.md](services/academic/README.md). A local test/build does not verify access to the live AMS portal, production deployment or acceptance by a physical phone.
+
+
+Year selection in Results and Marks preserves cumulative semester numbering: Year 1 → Semesters 1–2, Year 2 → Semesters 3–4, Year 3 → Semesters 5–6, Year 4 → Semesters 7–8. Roman source values are recognized. The results table rendering bug is fixed; course rows, reports and export selections retain their original semester.

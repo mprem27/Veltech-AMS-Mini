@@ -7,9 +7,9 @@ test('limited admin module access does not grant unassigned update or delete act
  assert.equal(access.hasAdminAction(limited,'events','create'),true);assert.equal(access.hasAdminAction(limited,'events','delete'),false);assert.equal(access.hasAdminAction(limited,'events','update'),false);
  assert.equal(access.hasAdminAction({...limited,isActive:false},'events','view'),false);
 });
-test('community publishing requires an explicit create action',()=>{
+test('all active administrator roles can publish their own community content',()=>{
  assert.equal(typeof access.canPublishCommunity,'function');
- assert.equal(access.canPublishCommunity({role:'admin',adminPermissions:['community'],adminActionPermissions:{community:['view']}}),false);
+ assert.equal(access.canPublishCommunity({role:'admin',adminPermissions:['community'],adminActionPermissions:{community:['view']}}),true);
  assert.equal(access.canPublishCommunity({role:'admin',adminPermissions:['community'],adminActionPermissions:{community:['view','create']}}),true);
  assert.equal(access.canPublishCommunity({role:'student',adminPermissions:['community']}),false);
 });

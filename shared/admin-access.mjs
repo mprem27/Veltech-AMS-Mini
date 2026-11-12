@@ -42,7 +42,9 @@ export function adminActionsFor(user,permission){
  return Array.isArray(own)?Object.keys(ADMIN_ACTIONS).filter(action=>own.includes(action)):[];
 }
 export const hasAdminAction=(user,permission,action='view')=>adminActionsFor(user,permission).includes(action);
-export const canPublishCommunity=user=>hasAdminAction(user,'community','create');
+// Publishing one's own community content is available to every active administrator.
+// Administrative moderation and academic edits still require their assigned grants.
+export const canPublishCommunity=user=>admin(user);
 export function validateAdminActions(actor,permissions,input){
  const reject=message=>{throw Object.assign(new Error(message),{status:403});};
  if(!Array.isArray(permissions) || permissions.some(key=>!Object.hasOwn(ADMIN_PERMISSIONS,key)))reject('Choose valid administrator permissions.');

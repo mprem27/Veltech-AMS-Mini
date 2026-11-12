@@ -1,7 +1,7 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {ChevronDown,ChevronRight,Download,TrendingUp,GraduationCap,FileText,Search,Percent,RotateCcw,SlidersHorizontal} from 'lucide-react';
-import {resultSemesters,resultMetrics,resultReportGroups,resultTrend,resultAssessmentFields,resultReportLabel,filterResults,hasResultMark,semesterToYearLabel} from '../lib/academic-results';
+import {resultSemesters,resultMetrics,resultReportGroups,resultTrend,resultAssessmentFields,resultReportLabel,filterResults,hasResultMark,semesterToYearLabel,semesterYear} from '../lib/academic-results';
 import {statementStudent} from '../lib/statement-student';
 import useAcademicSummary from '../hooks/useAcademicSummary';
 import {downloadFile} from '../lib/download';
@@ -75,7 +75,7 @@ function PerformanceGraph({points,title,assessment=false,chooseAssessment=false,
 
 function ResultReport({group,view,index,assessment}){
  const fields=Object.entries(marks).filter(([field])=>(assessment==='all' || assessment===field) && group.rows.some(row=>hasResultMark(row,field)));
- <details className="academic-report" open={index===0}>
+ return <details className="academic-report" open={index===0}>
   <summary><span className="academic-report-icon"><FileText size={17}/></span><span className="academic-report-title"><strong>{group.report}</strong><small>{group.semester?semesterToYearLabel(group.semester):'Semester not provided'}{group.session?` · ${group.session}`:''}{group.sourceReport && group.sourceReport!==group.report?` · ${group.sourceReport}`:''}</small></span><span className="academic-report-count">{group.rows.length} {group.rows.length===1?'record':'records'}</span><ChevronDown size={17} className="academic-report-chevron"/></summary>
   <div className="table-scroll"><table className="academic-detail-table" style={view==='assessments'?{minWidth:Math.max(280,195+fields.length*80)}:undefined}><caption className="sr-only">{group.report}, {group.semester?semesterToYearLabel(group.semester):'semester not provided'}{group.session?`, ${group.session}`:''}{group.sourceReport?`, ${group.sourceReport}`:''}</caption><thead><tr><th>Course / subject</th>{view==='grades'?<><th>Result</th><th>Grade</th><th>Credits</th><th>Grade points</th></>:fields.length?fields.map(([field,label])=><th key={field}>{label}</th>):<th>Source marks</th>}</tr></thead><tbody>{group.rows.map((row,index)=><tr key={`${row.courseCode}:${index}`}><td><strong>{row.courseName || row.courseCode || 'Course not provided'}</strong><small className="result-course-code">{row.courseCode}</small></td>{view==='grades'?<><td>{row.status || '—'}</td><td><b className="result-grade">{row.grade}</b></td><td>{row.credits??'—'}</td><td>{row.gradePoints??'—'}{row.creditClassificationConflict?<small>Non-credit grade · check source credits</small>:row.gradePointSource==='calculation'?<small>Estimated</small>:row.gradePointSource==='official-regulation'?<small>Regulation conversion</small>:null}</td></>:fields.length?fields.map(([field])=><td className="result-assessment-value" key={field}>{hasResultMark(row,field)?row[field]:'—'}</td>):<td>Marks not provided by source</td>}</tr>)}</tbody></table></div>
  </details>;
@@ -88,19 +88,20 @@ function ResultsWorkspace({results=[],credits=[],gradeScale=[],creditSummary=[],
  const currentOwner=useRef(calculationOwner);currentOwner.current=calculationOwner;
  const [exporting,setExporting]=useState(''),[overallView,setOverallView]=useState('cgpa');
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
- const [semester,setSemester]=useState('all'),[view,setView]=useState('grades'),[exam,setExam]=useState('all'),[kind,setKind]=useState('all'),[query,setQuery]=useState(''),[assessment,setAssessment]=useState('all'),[exportError,setExportError]=useState('');
+ const [year,setYear]=useState('all'),[semester,setSemester]=useState('all'),[view,setView]=useState('grades'),[exam,setExam]=useState('all'),[kind,setKind]=useState('all'),[query,setQuery]=useState(''),[assessment,setAssessment]=useState('all'),[exportError,setExportError]=useState('');
  const pool=view==='grades'?prepared.grades:prepared.assessments;
  const reports=[...new Set(pool.map(reportName))],reportRows=filterResults(pool,{report:kind});
- const semesters=resultSemesters(reportRows),semesterRows=filterResults(reportRows,{semester});
+ const years=[...new Set(reportRows.map(row=>semesterYear(row.semester)).filter(value=>value!==null))].sort((a,b)=>a-b);
+ const semesters=resultSemesters(filterResults(reportRows,{year})),semesterRows=filterResults(reportRows,{year,semester});
  const exams=[...new Set(semesterRows.map(row=>row.examinationSession).filter(Boolean))];
  const availableAssessments=Object.entries(marks).filter(([field])=>pool.some(row=>hasResultMark(row,field)));
- const filters={report:kind,semester,session:exam,query,assessment:view==='assessments'?assessment:'all'};
+ const filters={year,report:kind,semester,session:exam,query,assessment:view==='assessments'?assessment:'all'};
  const selected=filterResults(pool,filters),groups=resultReportGroups(selected),current=resultMetrics(selected);
  const overallPoints=overallView==='cgpa'?overall.cgpaPoints:overall.points;
  const graph=view==='grades'?resultTrend(selected,semester):[];
  const distribution=[...selected.reduce((counts,row)=>{if(row.grade)counts.set(String(row.grade),(counts.get(String(row.grade)) || 0)+1);return counts;},new Map())];
- const filtered=semester!=='all' || kind!=='all' || exam!=='all' || query.trim() || assessment!=='all';
- function resetFilters(){setSemester('all');setExam('all');setKind('all');setQuery('');setAssessment('all');setExportError('');}
+ const filtered=year!=='all' || semester!=='all' || kind!=='all' || exam!=='all' || query.trim() || assessment!=='all';
+ function resetFilters(){setYear('all');setSemester('all');setExam('all');setKind('all');setQuery('');setAssessment('all');setExportError('');}
  function changeView(value){setView(value);resetFilters();}
  async function exportReport(type){
   if(exporting)return;setExporting(type);
@@ -126,6 +127,7 @@ function ResultsWorkspace({results=[],credits=[],gradeScale=[],creditSummary=[],
   </section>:null}
   <Link className="results-marks-link" to="/academics?section=marks"><span><strong>Looking for test or internal marks?</strong><small>Open Marks for unit tests, mid-terms, lab and internal assessments.</small></span><ChevronRight size={20}/></Link>
   <div className="results-primary-filters">
+   <Field label="Academic year"><select value={year} onChange={event=>{setYear(event.target.value);setSemester('all');setExam('all');}}><option value="all">All years</option>{years.map(value=><option key={value} value={String(value)}>Year {value} · Semesters {value*2-1} &amp; {value*2}</option>)}</select></Field>
    <Field label="Semester"><select value={semester} onChange={event=>{setSemester(event.target.value);setExam('all');}}><option value="all">All source semesters</option>{semesters.map(label=><option key={label} value={label}>{semesterToYearLabel(label)}</option>)}</select></Field>
    <div className="field"><label htmlFor={queryId}>Search subject</label><span className="results-subject-search"><Search size={15}/><input id={queryId} aria-label="Search subject" type="search" placeholder="Course name or code" value={query} onChange={event=>setQuery(event.target.value)}/></span></div>
   </div>
@@ -136,7 +138,7 @@ function ResultsWorkspace({results=[],credits=[],gradeScale=[],creditSummary=[],
   </div>
   <div className="academic-view-switch" role="group" aria-label="Result record category"><button type="button" aria-pressed={view==='grades'} onClick={()=>changeView('grades')}>Final results<span>{prepared.grades.length}</span></button><button type="button" aria-pressed={view==='assessments'} onClick={()=>changeView('assessments')}>Assessment & internal<span>{prepared.assessments.length}</span></button></div>
   <div className="results-filters">
-   <Field label="Source report"><select value={kind} onChange={event=>{setKind(event.target.value);setSemester('all');setExam('all');}}><option value="all">{view==='grades'?'All final result reports':'All assessment reports'}</option>{reports.map(report=><option key={report} value={report}>{report} ({pool.filter(row=>reportName(row)===report).length})</option>)}</select></Field>
+   <Field label="Source report"><select value={kind} onChange={event=>{setKind(event.target.value);setYear('all');setSemester('all');setExam('all');}}><option value="all">{view==='grades'?'All final result reports':'All assessment reports'}</option>{reports.map(report=><option key={report} value={report}>{report} ({pool.filter(row=>reportName(row)===report).length})</option>)}</select></Field>
 
    {exams.length?<Field label="Examination session"><select value={exam} onChange={event=>setExam(event.target.value)}><option value="all">All examination sessions</option>{exams.map(session=><option key={session} value={session}>{session}</option>)}</select></Field>:null}
    {view==='assessments'?<Field label="Assessment"><select value={assessment} onChange={event=>setAssessment(event.target.value)}><option value="all">All assessment fields</option>{availableAssessments.map(([field,label])=><option key={field} value={field}>{label}</option>)}</select></Field>:null}

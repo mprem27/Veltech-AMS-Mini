@@ -1,0 +1,7 @@
+/* One bundled font across web and the APK; no remote font request. */
+:root{--font-campus:'Manrope Variable',Manrope,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;font-family:var(--font-campus)}
+body,button,input,select,textarea,.login-welcome,.splash-title,.splash-footer{font-family:var(--font-campus)}
+body{font-optical-sizing:auto}button,input,select,textarea{font:inherit}input[type=number],.marks-values dd{font-variant-numeric:tabular-nums}
+.clarity-sync-button:disabled{cursor:wait;opacity:.65}.notification-tone-row{display:flex;gap:10px;flex-wrap:wrap}.notification-tone-row>*{flex:1}
+
+.login-welcome .welcome-atmosphere,.login-welcome .welcome-halo,.login-welcome .welcome-orbit,.login-welcome .welcome-spark{display:none!important}

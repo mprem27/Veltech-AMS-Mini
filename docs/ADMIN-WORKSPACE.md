@@ -84,3 +84,8 @@ Application users/password hashes stay in the existing protected User collection
 Production requires configured Atlas access, persistent media, correct HTTPS origins/cookies, one private academic-service worker for its process-local university sessions, running scheduled delivery jobs, and a permitted mail provider. Use the existing production reverse proxy for multiple campus API replicas; retain shared Mongo rate limits and storage. Do not expose the academic-service port publicly. See docs/HOSTING.md, docs/GITHUB.md and docs/ANDROID.md for hosting, safe source upload and the later Android public-URL configuration.
 
 The included browser recording uses fictional isolated accounts and captured test mail. Live AMS availability, real inbox delivery, Windows execution, college authorization, load capacity and signed Android publication require deployment checks with your own configuration.
+
+
+## v2.3.6 own community publishing
+
+Every active administrator role has Publish post and Publish reel actions for its own content. This does not grant moderation, user management or academic editing. Student and faculty accounts retain Community publishing. Data on the overview refreshes every 20 seconds while visible; failed reads retain the previous data.

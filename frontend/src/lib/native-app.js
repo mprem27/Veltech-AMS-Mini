@@ -1,6 +1,6 @@
 import {ANDROID_PACKAGE_ID,validateAndroidRelease} from './app-release.js';
 const clients=new WeakMap(),runtimes=new WeakMap();
-const actions=new Set(['hello','beginFile','appendFile','finishFile','cancelFile','share','downloadApk','notificationPermission','notify']);
+const actions=new Set(['hello','beginFile','appendFile','finishFile','cancelFile','share','downloadApk','notificationPermission','notify','backgroundNotifications','notificationSettings']);
 const MAX_FILE=15*1024*1024,CHUNK=64*1024;
 function bridge(){const value=globalThis.window?.VeltechNativeBridge;return value && typeof value.postMessage==='function'?value:null;}
 export const isNativeShell=()=>!!bridge();
@@ -88,8 +88,8 @@ export async function saveNativeFile(name,blob,{signal,isCurrent=()=>true}={}){
 export async function downloadNativeApk(value){
  const release=validateAndroidRelease(value);if(!release.available)throw new Error('An Android release is not available.');
  const origin=globalThis.location?.origin || globalThis.window?.location?.origin;
- let url;try{url=new URL(release.url,origin);}catch{throw new Error('The Android app’s HTTPS address is unavailable. Reopen the app.');}
- if(url.protocol!=='https:' || url.origin!==origin)throw new Error('The Android update must use this app’s HTTPS address.');
+ let url;try{url=new URL(release.url,origin);}catch{throw new Error('The Android appâ€™s HTTPS address is unavailable. Reopen the app.');}
+ if(url.protocol!=='https:' || url.origin!==origin)throw new Error('The Android update must use this appâ€™s HTTPS address.');
  return nativeRequest('downloadApk',{url:url.href,sha256:release.sha256,versionCode:release.versionCode},{timeout:180000});
 }
 export function shareNative(value){

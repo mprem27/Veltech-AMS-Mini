@@ -151,8 +151,21 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
         if (bridge != null) bridge.documentChanged();
     }
 
+    @Override public void backgroundNotifications(JSONObject payload, NativeBridge.Completion done) throws Exception {
+        CookieManager.getInstance().flush();
+        done.complete(InboxJobService.configure(this,payload),null);
+    }
+    @Override public void notificationSettings(NativeBridge.Completion done) {
+        try {
+            InboxJobService.channel(this);
+            Intent intent = Build.VERSION.SDK_INT >= 26 ? new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID,"campus-foreground")
+                : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()));
+            externalBrowserActive=true;startActivity(intent);done.complete(result("opened",true),null);
+        } catch(Exception error){done.complete(null,"Open Android Settings, Apps, Veltech mini, Notifications to choose a sound.");}
+    }
     @Override public JSONObject hello() throws Exception {
-        JSONObject capabilities = new JSONObject().put("download",true).put("saveFile",true).put("share",true).put("notifications",true).put("permissions",true);
+        JSONObject capabilities = new JSONObject().put("download",true).put("saveFile",true).put("share",true).put("notifications",true).put("permissions",true).put("backgroundNotifications",true).put("notificationSettings",true);
         return new JSONObject().put("runtime","android-native").put("packageId",getPackageName()).put("versionName",BuildConfig.VERSION_NAME)
                 .put("version",BuildConfig.VERSION_NAME).put("versionCode",BuildConfig.VERSION_CODE).put("capabilities",capabilities).put("notificationPermission",notificationState());
     }

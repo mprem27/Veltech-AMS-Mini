@@ -15,10 +15,10 @@ export default function AppLaunch({children,onDone}){
   if(!enabled){active.current=false;setPending(false);onDone?.();return;}
   const timers=[];
   if(!reduced){
-   timers.push(setTimeout(()=>setPhase('settled'),850));
-   timers.push(setTimeout(()=>setPhase('leaving'),3000));
+   timers.push(setTimeout(()=>setPhase('settled'),1000));
+   timers.push(setTimeout(()=>setPhase('leaving'),8400));
   }
-  timers.push(setTimeout(()=>{active.current=false;setPending(false);onDone?.();},reduced?180:3400));
+  timers.push(setTimeout(()=>{active.current=false;setPending(false);onDone?.();},reduced?180:8800));
   return()=>timers.forEach(clearTimeout);
  },[pending,enabled,reduced]);
 

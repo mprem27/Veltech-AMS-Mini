@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {prepareResults,resultSemesters,resultMetrics,resultReportGroups,resultTrend,creditReportSections,creditColumnLabel,semesterToYearLabel,semesterToYearShort,hasResultMark} from '../src/lib/academic-results.js';
+import {prepareResults,resultSemesters,resultMetrics,resultReportGroups,resultTrend,filterResults,creditReportSections,creditColumnLabel,semesterToYearLabel,semesterToYearShort,hasResultMark} from '../src/lib/academic-results.js';
 test('year and semester labels handle Arabic and Roman source terms without repeating raw numbering',()=>{
- assert.equal(semesterToYearLabel('Semester III'),'Year 2 · Semester 1');
- assert.equal(semesterToYearLabel('6'),'Year 3 · Semester 2');
- assert.equal(semesterToYearShort('II'),'Y1S2');
+ assert.equal(semesterToYearLabel('Semester III'),'Year 2 · Semester 3');
+ assert.equal(semesterToYearLabel('6'),'Year 3 · Semester 6');
+ assert.equal(semesterToYearShort('II'),'Y1 S2');
  assert.equal(semesterToYearLabel('SS2526'),'Semester SS2526');
 });
 test('question marks are treated as unpublished assessment marks',()=>{
@@ -55,4 +55,13 @@ test('credit headings use exact source labels only when the section agrees on th
  assert.equal(creditColumnLabel('credits',rows),'Credit Registered');
  assert.equal(creditColumnLabel('credits',[...rows,{sourceColumns:{credits:'Course Credits'}}]),'Credits');
  assert.equal(creditColumnLabel('earnedCredits',[{}]),'Credits earned');
+});
+
+
+test('year filters retain original cumulative semester numbers and equivalent Roman terms',()=>{
+ const rows=[{courseCode:'one',semester:'II'},{courseCode:'two',semester:'3'},{courseCode:'three',semester:'IV'},{courseCode:'unknown',semester:'SS2526'}];
+ assert.deepEqual(filterResults(rows,{year:'2'}).map(row=>row.courseCode),['two','three']);
+ assert.equal(semesterToYearLabel('IV'),'Year 2 · Semester 4');
+ assert.equal(semesterToYearLabel('VIII'),'Year 4 · Semester 8');
+ assert.equal(hasResultMark({testMark1:'   '},'testMark1'),false);
 });

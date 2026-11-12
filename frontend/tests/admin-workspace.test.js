@@ -29,7 +29,7 @@ test('overview data resources never request unassigned modules or actions',()=>{
  assert.equal(paths.calendar,'/academic-calendar/manage?from=2026-10-22&to=2026-11-21');
 });
 
-test('community publishing links require create access and expose both post and reel routes',()=>{
+test('active administrator roles expose both own post and reel routes',()=>{
  const publisher={role:'admin',adminPermissions:['community'],adminActionPermissions:{community:['view','create']}};
  const links=workspace.adminNavigationFor(publisher).flatMap(group=>group.links);
  assert.ok(links.some(link=>link.to==='/admin/posts/new' && link.label==='Publish post'));
@@ -37,7 +37,7 @@ test('community publishing links require create access and expose both post and 
  assert.equal(workspace.adminPageTitle('/admin/posts/new',workspace.adminNavigationFor(publisher)),'Publish post');
  assert.equal(workspace.adminPageTitle('/admin/reels/new',workspace.adminNavigationFor(publisher)),'Publish reel');
  const viewOnly=workspace.adminNavigationFor({...publisher,adminActionPermissions:{community:['view']}}).flatMap(group=>group.links);
- assert.equal(viewOnly.some(link=>link.to==='/admin/posts/new' || link.to==='/admin/reels/new'),false);
+ assert.equal(viewOnly.some(link=>link.to==='/admin/posts/new' || link.to==='/admin/reels/new'),true);
 });
 
 test('overview metrics require both authorized access and real numeric data',()=>{
