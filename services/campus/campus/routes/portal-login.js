@@ -72,11 +72,27 @@ export function registerPortalLogin(router,config){
    const supported=Buffer.byteLength(password,'utf8')<=72;
    user.password=await bcrypt.hash(supported?password:newToken(),12);user.portalPasswordSetAt=supported?new Date():undefined;await user.save();
   }
-  await AcademicLink.findOneAndUpdate({user:user._id},{$set:{academicId:result.user.id,email:user.email,sealedToken:encryptToken(result.token,config.linkKey),managed:false,linkedAt:new Date()}},{upsert:true});
+  await AcademicLink.findOneAndUpdate({user:user._id},{$set:{academicId:result.user.id,email:user.email,sealedToken:encryptToken(result.token,config.linkKey),managed:false,linkedAt:new Date(),...(req.body.rememberPassword===true?{sealedPortalPassword:encryptToken(JSON.stringify({userId:String(user._id),principal:result.portalPrincipal,password}),config.linkKey),portalPasswordUpdatedAt:new Date()}:{})},...(req.body.rememberPassword===false?{$unset:{sealedPortalPassword:1,portalPasswordUpdatedAt:1}}:{})},{upsert:true});
   const {csrfToken}=await issueSession(user,res,config);
   res.clearCookie(cookieName,{httpOnly:true,sameSite:'strict',secure:config.cookieSecure,path:cookiePath});
   res.json({user:publicUser(user),csrfToken,partial:!!result.partial,syncPending:!!result.syncPending,notes:result.notes || [],syncStatus:result.syncStatus,refreshAvailable:!!result.refreshAvailable,amsSessionExpiresIn:result.amsSessionExpiresIn || 0,source:'ams-manual-login'});
  };
+ router.get('/portal/connection',config.auth,async(req,res)=>{
+  const link=await AcademicLink.findOne({user:req.user._id}).select('+sealedPortalPassword');
+  res.json({username:req.user.portalPrincipal || '',savedPasswordAvailable:!!link?.sealedPortalPassword && verifiedPortalStudent(req.user)});
+ });
+ router.delete('/portal/connection',config.auth,async(req,res)=>{await AcademicLink.updateOne({user:req.user._id},{$unset:{sealedPortalPassword:1,portalPasswordUpdatedAt:1}});res.json({removed:true});});
+ router.post('/portal/reconnect',config.auth,async(req,res)=>{
+  if(!verifiedPortalStudent(req.user))fail(403,'Only your verified student account can reconnect to AMS.');
+  let password=req.body?.password;
+  if(!password){
+   const link=await AcademicLink.findOne({user:req.user._id}).select('+sealedPortalPassword');
+   if(link?.sealedPortalPassword && config.linkKey){try{const saved=JSON.parse(decryptToken(link.sealedPortalPassword,config.linkKey));if(saved.userId===String(req.user._id) && saved.principal===req.user.portalPrincipal)password=saved.password;}catch{}}
+  }
+  if(typeof password!=='string' || !password)return res.json({passwordRequired:true,username:req.user.portalPrincipal,message:'Enter your current AMS password to link this connection.'});
+  req.body={username:req.user.portalPrincipal,password,challengeId:req.body?.challengeId,answer:req.body?.answer || '',rememberPassword:req.body?.rememberPassword!==false};
+  try{await portalSignIn(req,res);}catch(error){if(error.status===400)return res.status(400).json({passwordRequired:true,message:'AMS did not accept the password or CAPTCHA. Retry the verification or enter your current AMS password.'});throw error;}
+ });
  router.post('/portal/login',portalSignIn);
  router.post('/portal/sign-in',async(req,res)=>{
   const {identity,password,verifyUniversity}=req.body || {};
@@ -86,9 +102,9 @@ export function registerPortalLogin(router,config){
   const user=await User.findOne({$or:[{email:clean},{username:clean},{recoveryEmail:clean,recoveryEmailVerifiedAt:{$type:'date'}},...(mailbox?[{portalPrincipal:mailbox[1]}]:[])]});
   if(user?.isActive===false)fail(401,'Incorrect username or password.');
   if(req.body.challengeId===undefined && !verifyUniversity && canUsePortalPassword(user) && mailbox?.[1]===user.portalPrincipal){
-   if(Buffer.byteLength(password,'utf8')>72 || !await bcrypt.compare(password,user.password))fail(401,'Incorrect username or password.');
+   const verifiedWorkspacePassword=Buffer.byteLength(password,'utf8')<=72 && await bcrypt.compare(password,user.password);
    if(req.user?.portalPrincipal && req.user.portalPrincipal!==user.portalPrincipal)fail(403,'Sign in with the AMS account already linked to this workspace. Sign out before switching accounts.');
-   const {csrfToken}=await issueSession(user,res,config);return res.json({user:publicUser(user),csrfToken,source:'workspace-password'});
+   req.body={username:mailbox[1],password,rememberPassword:req.body.rememberPassword===true};try{return await portalSignIn(req,res);}catch(error){if(!verifiedWorkspacePassword || error.status && error.status<500)throw error;const {csrfToken}=await issueSession(user,res,config);return res.json({user:publicUser(user),csrfToken,source:'workspace-password',syncUnavailable:true,message:'Your saved workspace is open. Reconnect AMS from Home when the university is available.'});}
   }
   if(user && !user.portalOnly && Buffer.byteLength(password,'utf8')<=72 && await bcrypt.compare(password,user.password)){
    const {csrfToken}=await issueSession(user,res,config);return res.json({user:publicUser(user),csrfToken});
@@ -96,7 +112,7 @@ export function registerPortalLogin(router,config){
   // A known staff member's password must never be sent to AMS.
   if(user && (user.role!=='student' || campusRole(user)==='admin'))fail(401,'Incorrect username or password.');
   if(!mailbox)fail(401,'Incorrect username or password.');
-  req.body={username:mailbox[1],password,...(req.body.challengeId?{challengeId:req.body.challengeId,answer:req.body.answer}:{})};
+  req.body={username:mailbox[1],password,rememberPassword:req.body.rememberPassword===true,...(req.body.challengeId?{challengeId:req.body.challengeId,answer:req.body.answer}:{})};
   await portalSignIn(req,res);
  });
 }

@@ -16,9 +16,12 @@ const readCookie=(req,name)=>(req.headers.cookie || '').split(';').map(s=>s.trim
 const secureEqual=(a,b)=>typeof a==='string' && typeof b==='string' && a.length===b.length && crypto.timingSafeEqual(Buffer.from(a),Buffer.from(b));
 function password(value){if(typeof value!=='string' || value.length<10 || Buffer.byteLength(value,'utf8')>72)fail(400,'Use a password with at least 10 characters and at most 72 UTF-8 bytes.');return value;}
 function email(value){if(typeof value!=='string' || value.length>254 || !validator.isEmail(value.trim()))fail(400,'Enter a valid email address.');return value.trim().toLowerCase();}
+const accessRoles=['admin','faculty','department_coordinator','club_organizer','college_event_manager','ams_operator','event_operator'];
+const officialStudentEmail=value=>/^vtu[^@]*@veltech\.edu\.in$/i.test(value);
+const canResetAccount=user=>!!user && (['admin','faculty'].includes(user.role) || accessRoles.includes(user.campusRole));
 function resetAccount(address){
  const mailbox=/^(vtu[0-9]+)@veltech\.edu\.in$/.exec(address);
- return {isActive:{$ne:false},$or:[{recoveryEmail:address,recoveryEmailVerifiedAt:{$type:'date'}},...(mailbox?[{portalPrincipal:new RegExp('^'+mailbox[1]+'$','i'),portalPrincipalVerifiedAt:{$type:'date'}}]:[])]};
+ return {isActive:{$ne:false},$and:[{$or:[{role:{$in:['admin','faculty']}},{campusRole:{$in:accessRoles}}]}],$or:[{email:address},{recoveryEmail:address,recoveryEmailVerifiedAt:{$type:'date'}},...(mailbox?[{portalPrincipal:new RegExp('^'+mailbox[1]+'$','i'),portalPrincipalVerifiedAt:{$type:'date'}}]:[])]};
 }
 export function registerIdentity(router,config) {
  const mail=config.mail || createMailProvider();
@@ -32,6 +35,7 @@ export function registerIdentity(router,config) {
  router.use('/identity',(req,_res,next)=>{if(req.method==='POST' && (!req.body || typeof req.body!=='object' || Array.isArray(req.body)))fail(400,'Send a valid account verification request.');next();});
  async function issue(req,res,purpose) {
   if(purpose==='signup' && config.selfRegistration!==true)fail(403,'Self-registration is unavailable. Use AMS sign-in or ask an administrator for staff access.');
+  if(purpose==='reset' && officialStudentEmail(email(req.body.email)))return res.status(202).json({officialResetRequired:true,url:'https://ams.veltech.edu.in/Login.aspx',message:'Student university passwords are managed by official Vel Tech AMS. Use Forgot Password on the official AMS portal or contact the university support office.'});
   secret();if(mail.configured===false)fail(503,'Email delivery is not configured. Ask the administrator to configure SMTP or Brevo.');
   const address=email(req.body.email),browserHash=browser(req,res,true),now=new Date(),scopeHash=hmac(`${purpose}:${address}`);
   let payload,user;
@@ -104,7 +108,8 @@ export function registerIdentity(router,config) {
   const proof=await IdentityProof.findOneAndUpdate({tokenHash:hashToken(token),browserHash,consumedAt:null,expiresAt:{$gt:new Date()}},{$set:{consumedAt:new Date()}},{returnDocument:'before'});
   if(!proof)fail(400,'Password reset verification expired or was already used.');
   const recovering=await User.findById(proof.user);
-  const portalPasswordSetAt=verifiedPortalStudent(recovering)?new Date():undefined;
+  if(!canResetAccount(recovering))fail(403,'Student passwords must be reset through the official AMS portal.');
+  const portalPasswordSetAt=undefined;
   const changed=await User.updateOne({_id:proof.user},{$set:{password:passwordHash,...(portalPasswordSetAt?{portalPasswordSetAt}:{})},$unset:{resetOTP:1,registerOTP:1,otpExpires:1}});
   if(!changed.matchedCount)fail(400,'This account is no longer available.');
   await Session.deleteMany({user:proof.user});await IdentityProof.updateMany({user:proof.user,consumedAt:null},{$set:{consumedAt:new Date()}});

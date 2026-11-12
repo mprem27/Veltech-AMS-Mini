@@ -5,7 +5,7 @@ test('year and semester labels handle Arabic and Roman source terms without repe
  assert.equal(semesterToYearLabel('Semester III'),'Year 2 · Semester 3');
  assert.equal(semesterToYearLabel('6'),'Year 3 · Semester 6');
  assert.equal(semesterToYearShort('II'),'Y1 S2');
- assert.equal(semesterToYearLabel('SS2526'),'Semester SS2526');
+ assert.equal(semesterToYearLabel('SS2526'),'Academic year 2025–2026 · Summer semester');
 });
 test('question marks are treated as unpublished assessment marks',()=>{
  assert.equal(hasResultMark({testMark1:'?'},'testMark1'),false);
@@ -64,4 +64,9 @@ test('year filters retain original cumulative semester numbers and equivalent Ro
  assert.equal(semesterToYearLabel('IV'),'Year 2 · Semester 4');
  assert.equal(semesterToYearLabel('VIII'),'Year 4 · Semester 8');
  assert.equal(hasResultMark({testMark1:'   '},'testMark1'),false);
+});
+
+test('AMS source years remain readable and do not invent a numeric student semester',async()=>{
+ const {academicYearOptions,academicYearLabel,semesterToYearShort,filterResults}=await import('../src/lib/academic-results.js');
+ const rows=[{semester:'SS2425'},{semester:'SS2526'},{semester:'SW2526'}];assert.deepEqual(academicYearOptions(rows),['2024-2025','2025-2026']);assert.equal(academicYearLabel('2025-2026'),'Academic year 2025–2026');assert.equal(semesterToYearShort('SS2526'),'Summer 2025–26');assert.equal(semesterToYearShort('SW2526'),'Winter 2025–26');assert.equal(filterResults(rows,{year:'2025-2026'}).length,2);
 });

@@ -11,6 +11,7 @@ import re
 import statistics
 import zipfile
 from datetime import date, datetime, time
+from app.services.exam_metadata import schedule_metadata
 from xml.etree import ElementTree
 
 MAX_BYTES = 8 * 1024 * 1024
@@ -461,7 +462,7 @@ def _pdf(content, warnings):
             rows.extend(extracted)
             if len(rows) > MAX_ROWS:
                 raise ValueError('Use at most 500 schedule rows.')
-        return rows, title
+        return rows, title, '\n'.join(plain for _,plain in pages)
 
 
 def _docx(content, warnings):
@@ -504,6 +505,7 @@ def parse_exam_schedule_file(filename, content):
         raise ValueError('Upload one file between 1 byte and 8 MB.')
     extension = str(filename).lower().rsplit('.', 1)[-1]
     warnings = []
+    metadata = {}
     try:
         if extension in {'csv', 'txt', 'tsv'}:
             text = content.decode('utf-16' if content.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
@@ -514,10 +516,17 @@ def parse_exam_schedule_file(filename, content):
             except csv.Error:
                 delimiter = ','
             rows, title = _table(csv.reader(io.StringIO(text), delimiter=delimiter), warnings)
+            metadata = schedule_metadata(text)
         elif extension == 'xlsx':
             rows, title = _xlsx(content, warnings)
         elif extension == 'pdf':
-            rows, title = _pdf(content, warnings)
+            rows, title, source_text = _pdf(content, warnings)
+            if not rows:
+                from app.services.exam_ocr import scanned_schedule
+                ocr_rows,ocr_text,ocr_warnings=scanned_schedule(content)
+                rows=ocr_rows;source_text+='\n'+ocr_text
+                for warning in ocr_warnings:_warn(warnings,warning)
+            metadata=schedule_metadata(source_text)
         elif extension == 'docx':
             rows, title = _docx(content, warnings)
         else:
@@ -527,6 +536,8 @@ def parse_exam_schedule_file(filename, content):
         result = {'rows': rows, 'warnings': warnings, 'requiresReview': True}
         if title:
             result['title'] = title
+            metadata.setdefault('title', title)
+        if metadata:result['metadata']=metadata
         return result
     except ValueError:
         raise

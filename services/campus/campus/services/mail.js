@@ -34,6 +34,7 @@ function validateMessage(message) {
  if(!address(message?.to) || !header(message.subject) || !message.subject.trim() || message.subject.length>250 || typeof message.text!=='string' || !message.text.trim()) {
   const error=new Error('A single recipient, safe subject and plain-text email body are required.');error.status=400;throw error;
  }
+ if(message.attachments!==undefined && (!Array.isArray(message.attachments) || message.attachments.length>5 || message.attachments.some(item=>!item || !Buffer.isBuffer(item.content) || !header(item.filename) || item.content.length>8*1024*1024) || message.attachments.reduce((size,item)=>size+item.content.length,0)>12*1024*1024)){const error=new Error('Use bounded in-memory email attachments.');error.status=400;throw error;}
  if(message.html!==undefined && typeof message.html!=='string'){const error=new Error('Email HTML must be text.');error.status=400;throw error;}
 }
 export function createMailProvider(env=process.env) {
@@ -50,7 +51,7 @@ export function createMailProvider(env=process.env) {
     validateMessage(message);
     for(let attempt=0;attempt<2;attempt++) {
      try {
-      const result=await transport.sendMail({from:config.from,to:message.to,subject:message.subject,text:message.text,...(message.html?{html:message.html}:{}),...(config.replyTo?{replyTo:config.replyTo}:{})});
+      const result=await transport.sendMail({from:config.from,to:message.to,subject:message.subject,text:message.text,...(message.html?{html:message.html}:{}),...(message.attachments?.length?{attachments:message.attachments}:{}),...(config.replyTo?{replyTo:config.replyTo}:{})});
       if(!result.accepted?.some(value=>String(value).toLowerCase()===message.to.toLowerCase()))throw unavailable('SMTP did not accept the recipient.','MAIL_RECIPIENT_REJECTED');
       return {accepted:true,messageId:result.messageId || ''};
      }catch(error) {
@@ -68,7 +69,7 @@ export function createMailProvider(env=process.env) {
   async send(message) {
    validateMessage(message);
    try {
-    const response=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender,to:[{email:message.to}],subject:message.subject,textContent:message.text,...(message.html?{htmlContent:message.html}:{}),...(config.replyTo?{replyTo:{email:config.replyTo.match(/<([^>]+)>/)?.[1] || config.replyTo}}:{})}),signal:AbortSignal.timeout(15000)});
+    const response=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender,to:[{email:message.to}],subject:message.subject,textContent:message.text,...(message.html?{htmlContent:message.html}:{}),...(message.attachments?.length?{attachment:message.attachments.map(item=>({name:item.filename,content:item.content.toString('base64')}))}:{}),...(config.replyTo?{replyTo:{email:config.replyTo.match(/<([^>]+)>/)?.[1] || config.replyTo}}:{})}),signal:AbortSignal.timeout(15000)});
     if(!response.ok)throw new Error('Provider rejected delivery');
     const value=await response.json();return {accepted:true,messageId:value.messageId || ''};
    }catch{throw unavailable('The email provider could not accept this message. Check server email configuration or retry later.','MAIL_SEND_FAILED');}

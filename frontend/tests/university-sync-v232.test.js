@@ -26,7 +26,7 @@ const busy=()=>Object.assign(new Error('Source busy. Please retry.'),{status:503
 const rejected=()=>Object.assign(new Error('The verification answer was not accepted.'),{status:400});
 const renderedText=renderer=>JSON.stringify(renderer.toJSON());
 function fixture(){globalThis.__universityCampus={mode:'connected',data:{profile:{id:'owner',portalPrincipal:'vtu00000'},syncStatus:{state:'partial',lastSuccessAt:'2026-10-27T08:00:00Z',modules:[]}},refresh:async()=>{},refreshUniversity:()=>globalThis.__universityRequest('/academics/ams/refresh',{method:'POST',body:{}}),resume:async()=>true,finishWelcome:()=>{}};}
-async function mount(Component){let renderer;await act(async()=>{renderer=create(createElement(MemoryRouter,null,createElement(Component)));await settle();});return renderer;}
+async function mount(Component){if(Component===AmsConnection){const send=globalThis.__universityRequest;globalThis.__universityRequest=(path,...args)=>path==='/portal/connection'?Promise.resolve({username:'vtu00000',savedPasswordAvailable:false}):send(path,...args);}let renderer;await act(async()=>{renderer=create(createElement(MemoryRouter,null,createElement(Component)));await settle();});return renderer;}
 async function change(renderer,type,value){const field=renderer.root.findAllByType('input').find(node=>node.props.type===type || type==='username' && node.props.autoComplete==='username' || type==='answer' && node.props.autoComplete==='off');assert.ok(field,`Missing ${type} input`);await act(async()=>{field.props.onChange({target:{value}});});}
 async function submit(renderer){await act(async()=>{await renderer.root.findByType('form').props.onSubmit({preventDefault(){}});await settle();});}
 
@@ -122,7 +122,7 @@ test('expired university access offers explicit verification without resubmittin
  globalThis.__universityCampus.refreshUniversity=async()=>{calls++;throw new Error('Should verify first');};
  try{
   renderer=await mount(AmsConnection);const sync=renderer.root.findAllByType('button').find(node=>node.props.className?.includes('secondary'));assert.equal(sync.props.disabled,true);assert.equal(calls,0);
-  const verify=renderer.root.findAllByType('button').find(node=>node.children.includes('Sign in to university source'));await act(async()=>verify.props.onClick());assert.equal(renderer.root.findAllByType('form').length,1);assert.match(renderedText(renderer),/app account stays signed in/i);
+  const verify=renderer.root.findAllByType('button').find(node=>node.children.includes('Link or reconnect AMS'));await act(async()=>verify.props.onClick());assert.equal(renderer.root.findAllByType('form').length,1);assert.match(renderedText(renderer),/app account stays signed in/i);
  }finally{if(renderer)await act(async()=>renderer.unmount());}
 });
 
@@ -130,8 +130,15 @@ test('closing university verification aborts its pending credential request and 
  fixture();let renderer,release,options,work,resumes=0;globalThis.__universityCampus.resume=async()=>{resumes++;};
  globalThis.__universityRequest=async(_path,requestOptions)=>{options=requestOptions;return new Promise(resolve=>{release=resolve;});};
  try{
-  renderer=await mount(AmsConnection);const verify=renderer.root.findAllByType('button').find(node=>node.children.includes('Sign in to university source'));await act(async()=>verify.props.onClick());await change(renderer,'password','fictional-password');
-  await act(async()=>{work=renderer.root.findByType('form').props.onSubmit({preventDefault(){}});await settle();});await act(async()=>renderer.unmount());renderer=null;
+  renderer=await mount(AmsConnection);const verify=renderer.root.findAllByType('button').find(node=>node.children.includes('Link or reconnect AMS'));
+  await act(async()=>{work=verify.props.onClick();await settle();});await act(async()=>renderer.unmount());renderer=null;
   assert.equal(options.signal?.aborted,true,'A departed source verification must cancel its request');release({user:{id:'owner'},csrfToken:'fixture'});await work;assert.equal(resumes,0);
  }finally{release?.({});await work;if(renderer)await act(async()=>renderer.unmount());}
+});
+
+test('saved-password reconnection shows only CAPTCHA and never receives the password',async()=>{
+ fixture();let view,resumes=0;globalThis.__universityCampus.resume=async()=>{resumes++;return true;};const sent=[];
+ globalThis.__universityRequest=async(path,options)=>{sent.push({path,...options});if(path==='/portal/connection')return {username:'vtu00000',savedPasswordAvailable:true};if(!options.body.challengeId)return {verificationRequired:true,challenge};return {user:{id:'owner'},csrfToken:'fixture'};};
+ try{await act(async()=>{view=create(createElement(MemoryRouter,null,createElement(AmsConnection,{initialReconnect:true})));await settle();});assert.equal(view.root.findAllByType('input').filter(node=>node.props.type==='password').length,0);assert.match(renderedText(view),/FIXTURE/);await change(view,'answer','human-answer');await submit(view);assert.equal(resumes,1);assert.ok(sent.filter(item=>item.path==='/portal/reconnect').every(item=>item.body.password===undefined));}
+ finally{if(view)await act(async()=>view.unmount());}
 });

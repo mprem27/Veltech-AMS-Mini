@@ -1,3 +1,6 @@
+import multer from 'multer';
+import {EmailAttachment,attachmentView,validateEmailFile} from '../services/email-attachments.js';
+import {emailContent,emailWithLinks} from '../services/email-content.js';
 import {EventStaffGrant} from '../models/event-staff.js';
 import {AdminMessage,AdminDelivery} from '../models/admin-messages.js';
 import {prepareCampaign,campaignView} from '../services/admin-messages.js';
@@ -7,6 +10,12 @@ import {Audit} from '../models.js';
 import {fail,validateId} from '../security.js';
 export function registerAdminMessages(router,config){
  const allowed=async(user,action='view')=>{if(campusRole(user)==='admin')requireAdminAction(user,'communications',action);else if(user.role!=='faculty' && !['club_organizer','department_coordinator','college_event_manager'].includes(campusRole(user)) && !await EventStaffGrant.exists({user:user._id,active:true,'capabilities.email':true}))fail(403,'Staff messaging access required.');};
+ const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:8*1024*1024,files:1,fields:0}}).single('file');
+ router.post('/admin/messages/attachments',config.auth,async(req,res,next)=>{await allowed(req.user,'create');next();},upload,async(req,res)=>{
+  if(await EmailAttachment.countDocuments({owner:req.user._id,expiresAt:{$gt:new Date()}})>=50)fail(429,'Your attachment upload limit was reached. Existing unused uploads expire after fourteen days.');
+  const meta=validateEmailFile(req.file),row=await EmailAttachment.create({...meta,owner:req.user._id,data:req.file.buffer,expiresAt:new Date(Date.now()+14*86400000)});res.status(201).json(attachmentView(row));
+ });
+ router.post('/admin/messages/preview',config.auth,async(req,res)=>{await allowed(req.user,'create');res.json(emailWithLinks(emailContent(req.body)));});
  router.get('/admin/messages',config.auth,async(req,res)=>{
   await allowed(req.user);const query=campusRole(req.user)==='admin'?{}:{actor:req.user._id};const rows=await AdminMessage.find(query).sort({createdAt:-1}).limit(100).lean();
   const messages=[];for(const row of rows){const counts=await AdminDelivery.aggregate([{$match:{campaign:row._id}},{$group:{_id:'$status',count:{$sum:1}}}]);messages.push({...campaignView(row,config.mail),counts:Object.fromEntries(counts.map(item=>[item._id,item.count]))});}

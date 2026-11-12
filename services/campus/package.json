@@ -1,6 +1,6 @@
 {
   "name": "veltech-ams-mini-api",
-  "version": "2.3.6",
+  "version": "2.1.0",
   "main": "server.js",
   "type": "module",
   "scripts": {
@@ -26,6 +26,7 @@
     "nodemailer": "10.1.1",
     "pdfkit": "^0.18.0",
     "qrcode": "^1.5.4",
+    "sanitize-html": "^2.17.0",
     "streamifier": "^0.1.1",
     "validator": "^13.15.35"
   }

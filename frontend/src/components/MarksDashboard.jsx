@@ -1,7 +1,7 @@
 import {useEffect,useId,useMemo,useRef,useState} from 'react';
 import {ChevronDown,Download,FileText,Search,SlidersHorizontal,RotateCcw} from 'lucide-react';
 import {marksDivisions,selectMarks,markCell,marksExportSelection} from '../lib/academic-marks';
-import {hasResultMark,resultAssessmentFields,semesterToYearLabel,semesterToYearShort,semesterYear} from '../lib/academic-results';
+import {hasResultMark,resultAssessmentFields,semesterToYearLabel,semesterToYearShort,academicYearOptions,academicYearLabel} from '../lib/academic-results';
 import {statementStudent} from '../lib/statement-student';
 import {downloadFile} from '../lib/download';
 import {Button,EmptyState,Field} from './UI';
@@ -30,7 +30,7 @@ function MarksWorkspace({results,mode,studentProfile,owner,currentOwner,searchId
  const [year,setYear]=useState('all'),[semester,setSemester]=useState('all'),[division,setDivision]=useState('unit'),[query,setQuery]=useState(''),[report,setReport]=useState('all'),[session,setSession]=useState('all'),[assessment,setAssessment]=useState('all');
  const [exporting,setExporting]=useState(''),[exportError,setExportError]=useState('');
  const selection=useMemo(()=>selectMarks(results,{year,semester,division,query,report,session,assessment}),[results,year,semester,division,query,report,session,assessment]);
- const years=[...new Set(results.map(row=>semesterYear(row.semester)).filter(value=>value!==null))].sort((a,b)=>a-b);
+ const years=academicYearOptions(results);
  const filtered=year!=='all' || semester!=='all' || query.trim() || report!=='all' || session!=='all' || assessment!=='all';
  function reset(){setYear('all');setSemester('all');setQuery('');setReport('all');setSession('all');setAssessment('all');setExportError('');}
  async function exportReport(type){
@@ -47,7 +47,7 @@ function MarksWorkspace({results,mode,studentProfile,owner,currentOwner,searchId
  }
  return <div className="marks-dashboard">
   <p className="marks-intro">Unit tests, mid-terms, lab and internal marks from your source reports.</p>
-  <Field label="Academic year"><select value={year} onChange={event=>{setYear(event.target.value);setSemester('all');setSession('all');}}><option value="all">All years</option>{years.map(value=><option key={value} value={String(value)}>Year {value} · Semesters {value*2-1} &amp; {value*2}</option>)}</select></Field>
+  <Field label="Academic year"><select value={year} onChange={event=>{setYear(event.target.value);setSemester('all');setSession('all');}}><option value="all">All years</option>{years.map(value=><option key={value} value={String(value)}>{academicYearLabel(value)}</option>)}</select></Field>
   <div className="marks-semesters" role="group" aria-label="Marks semester"><button type="button" aria-pressed={semester==='all'} onClick={()=>{setSemester('all');setSession('all');}}>All</button>{selection.semesters.map(item=><button type="button" key={item.key} title={`${semesterToYearLabel(item.key)} · Source: ${item.sourceLabels.join(', ')}`} aria-label={`Semester ${item.key}`} aria-pressed={semester===item.key} onClick={()=>{setSemester(item.key);setSession('all');}}>{semesterToYearShort(item.key)}</button>)}</div>
   <div className="marks-divisions" role="group" aria-label="Mark division">{Object.entries(marksDivisions).map(([key,item])=><button type="button" key={key} aria-pressed={division===key} onClick={()=>{setDivision(key);setAssessment('all');}}>{item.label}</button>)}</div>
   <div className="marks-search"><Search size={20}/><input id={searchId} type="search" aria-label="Search marks by subject" placeholder="Search subjects by code or name…" value={query} onChange={event=>setQuery(event.target.value)}/></div>

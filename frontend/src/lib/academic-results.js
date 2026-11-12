@@ -7,11 +7,21 @@ export function academicSemesterNumber(value){
  return Number.isSafeInteger(number) && number>0?number:null;
 }
 export const semesterYear=value=>{const number=academicSemesterNumber(value);return number===null?null:Math.ceil(number/2);};
+export function academicSourceTerm(value){
+ const match=/^(SS|WS|SW)(\d{2})(\d{2})$/i.exec(String(value ?? '').trim());
+ if(!match)return null;const start=2000+Number(match[2]),end=2000+Number(match[3]);if(end!==start+1)return null;
+ return {year:`${start}-${end}`,yearLabel:`${start}–${end}`,shortYear:`${start}–${match[3]}`,term:match[1].toUpperCase()==='SS'?'Summer':'Winter'};
+}
+export const academicYearKey=value=>academicSourceTerm(value)?.year || (semesterYear(value)===null?'':String(semesterYear(value)));
+export const academicYearOptions=rows=>[...new Set(rows.map(row=>academicYearKey(row.semester)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+export const academicYearLabel=value=>/^\d{4}-\d{4}$/.test(String(value))?`Academic year ${String(value).replace('-','–')}`:`Year ${value} · Semesters ${Number(value)*2-1} & ${Number(value)*2}`;
 export function semesterToYearLabel(value){
+ const term=academicSourceTerm(value);if(term)return `Academic year ${term.yearLabel} · ${term.term} semester`;
  const number=academicSemesterNumber(value);
  return number===null?(value?`Semester ${String(value).trim()}`:'Semester not provided'):`Year ${Math.ceil(number/2)} · Semester ${number}`;
 }
 export function semesterToYearShort(value){
+ const term=academicSourceTerm(value);if(term)return `${term.term} ${term.shortYear}`;
  const number=academicSemesterNumber(value);
  return number===null?(value?`S${String(value).trim()}`:'Not provided'):`Y${Math.ceil(number/2)} S${number}`;
 }
@@ -21,7 +31,7 @@ export const hasResultMark=(row,field)=>row[field]!==undefined && row[field]!==n
 export const resultReportLabel=row=>{const report=String(row.resultType || row.sourceReport || 'Results'),source=String(row.sourceReport || '');return source && source!==report?`${report} · ${source}`:report;};
 export function filterResults(rows=[],filters={}){
  const query=String(filters.query || '').trim().toLocaleLowerCase();
- return rows.filter(row=>(!filters.year || filters.year==='all' || String(semesterYear(row.semester))===String(filters.year)) && (!filters.report || filters.report==='all' || resultReportLabel(row)===filters.report) && (!filters.semester || filters.semester==='all' || semesterKey(row.semester)===semesterKey(filters.semester)) && (!filters.session || filters.session==='all' || row.examinationSession===filters.session) && (!filters.assessment || filters.assessment==='all' || (Object.hasOwn(resultAssessmentFields,filters.assessment) && hasResultMark(row,filters.assessment))) && (!query || `${row.courseName || row.subjectName || ''} ${row.courseCode || row.subjectCode || ''}`.toLocaleLowerCase().includes(query)));
+ return rows.filter(row=>(!filters.year || filters.year==='all' || academicYearKey(row.semester)===String(filters.year)) && (!filters.report || filters.report==='all' || resultReportLabel(row)===filters.report) && (!filters.semester || filters.semester==='all' || semesterKey(row.semester)===semesterKey(filters.semester)) && (!filters.session || filters.session==='all' || row.examinationSession===filters.session) && (!filters.assessment || filters.assessment==='all' || (Object.hasOwn(resultAssessmentFields,filters.assessment) && hasResultMark(row,filters.assessment))) && (!query || `${row.courseName || row.subjectName || ''} ${row.courseCode || row.subjectCode || ''}`.toLocaleLowerCase().includes(query)));
 }
 // Published summaries are read verbatim. Calculated values are kept separate;
 // a semester GPA is never mistaken for an overall value or percentage.

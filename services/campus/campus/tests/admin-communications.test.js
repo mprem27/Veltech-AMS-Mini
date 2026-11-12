@@ -11,7 +11,7 @@ before(async()=>{await mongoose.connect(`mongodb://127.0.0.1:27017/campus_test_a
 after(async()=>{await new Promise(r=>server.close(r));await mongoose.connection.dropDatabase();await mongoose.disconnect();});
 beforeEach(async()=>{for(const c of Object.values(mongoose.connection.collections))await c.deleteMany({});owner=await member('owner',{role:'admin'});student=await member('student',{department:'CSE'});other=await member('other',{department:'ECE'});faculty=await member('faculty',{role:'faculty',department:'CSE'});});
 const member=(name,fields={})=>User.create({username:name,email:name+'@example.test',name,password,...fields});
-async function call(path,method='GET',body,auth){const r=await fetch(base+path,{method,headers:{Origin:origin,...(body?{'Content-Type':'application/json'}:{}),...(auth?{Cookie:auth.cookie,'X-CSRF-Token':auth.data.csrfToken}:{})},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]};}
+async function call(path,method='GET',body,auth){const multipart=body instanceof FormData;const r=await fetch(base+path,{method,headers:{Origin:origin,...(body&&!multipart?{'Content-Type':'application/json'}:{}),...(auth?{Cookie:auth.cookie,'X-CSRF-Token':auth.data.csrfToken}:{})},body:body?multipart?body:JSON.stringify(body):undefined});return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]};}
 const login=u=>call('/login','POST',{identity:u.email,password:'Fictional-password-42'});
 test('moderation requires a reason and sends the owner one persistent notification after removal',async()=>{
  const auth=await login(owner),post=await CampusPost.create({user:student._id,text:'Fictional inappropriate content'});
@@ -67,4 +67,24 @@ test('queued announcements stop when the sender loses messaging access',async()=
  const made=await call('/admin/messages','POST',{requestId:'revoked-sender-request-0001',title:'A queued update',body:'This must stop after access is revoked.',audience:{kind:'all-students'},email:true,inApp:true},await login(sender));assert.equal(made.status,201);
  await User.updateOne({_id:sender._id},{$set:{adminActionPermissions:{communications:['view']}}});let sends=0;
  await service.processAdminDeliveries({mail:{configured:true,async send(){sends++;}}});assert.equal(sends,0);
+});
+
+test('HTML previews remove active content and keep readable formatting and safe links',async()=>{
+ const auth=await login(owner),body={format:'html',html:'<h2>Schedule update</h2><p onclick="bad()">Hello <b>students</b></p><script>bad()</script><img src="https://tracking.invalid/pixel"><a href="javascript:bad()">Unsafe</a>',links:[{label:'Official AMS',url:'https://ams.veltech.edu.in/'}]};
+ const preview=await call('/admin/messages/preview','POST',body,auth);assert.equal(preview.status,200);assert.match(preview.data.html,/<h2>Schedule update/);assert.match(preview.data.html,/https:\/\/ams.veltech.edu.in/);assert.doesNotMatch(preview.data.html,/script|onclick|javascript|<img/i);assert.match(preview.data.text,/Hello students/);
+ assert.equal((await call('/admin/messages/preview','POST',body,await login(student))).status,403);
+ assert.equal((await call('/admin/messages/preview','POST',{...body,links:[null]},auth)).status,400);
+});
+test('email attachments remain private, owner-bound and included once in an idempotent delivery',async()=>{
+ const auth=await login(owner),f=new FormData();f.append('file',new Blob(['%PDF-1.7\nfictional test attachment'],{type:'application/pdf'}),'schedule.pdf');
+ const upload=await call('/admin/messages/attachments','POST',f,auth);assert.equal(upload.status,201);assert.equal(upload.data.data,undefined);assert.equal(upload.data.name,'schedule.pdf');
+ const body={requestId:'html-files-request-0001',title:'Schedule update',body:'Schedule attached',format:'html',html:'<p>Schedule <strong>attached</strong></p>',links:[{label:'AMS',url:'https://ams.veltech.edu.in/'}],attachmentIds:[upload.data.id],audience:{kind:'emails',emails:['recipient@example.test']},email:true,inApp:false};
+ const denied=await call('/admin/messages','POST',{...body,audience:{kind:'department',department:'CSE'}},await login(faculty));assert.equal(denied.status,403);
+ const created=await call('/admin/messages','POST',body,auth);assert.equal(created.status,201);assert.equal((await call('/admin/messages','POST',body,auth)).data.id,created.data.id);
+ const {processAdminDeliveries}=await import('../services/admin-messages.js');const deliveries=[];await processAdminDeliveries({mail:{configured:true,async send(message){deliveries.push(message);}}});await processAdminDeliveries({mail:{configured:true,async send(message){deliveries.push(message);}}});
+ assert.equal(deliveries.length,1);assert.match(deliveries[0].html,/<strong>attached/);assert.match(deliveries[0].text,/AMS: https:/);assert.equal(deliveries[0].attachments[0].filename,'schedule.pdf');assert.ok(Buffer.isBuffer(deliveries[0].attachments[0].content));
+});
+test('attachment upload rejects executable formats and mismatched signatures',async()=>{
+ const auth=await login(owner);for(const [name,bytes] of [['fake.pdf','not a PDF'],['app.exe','MZfake']]){const f=new FormData();f.append('file',new Blob([bytes]),name);assert.equal((await call('/admin/messages/attachments','POST',f,auth)).status,400);}
+ const f=new FormData();f.append('file',new Blob(['hello']),'notes.txt');assert.equal((await call('/admin/messages/attachments','POST',f,await login(student))).status,403);
 });
