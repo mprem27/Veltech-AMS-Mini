@@ -41,7 +41,9 @@ function profileKeys(profile){
  return {batch:normalizeBatch(value.batch),programme:normalizeProgramme(value.degree || value.programme),regulation:normalizeRegulation(value.regulation),department:normalizeDepartment(value.department || value.branch)};
 }
 function catalogueFor(profile){const p=profileKeys(profile);return p.programme && p.regulation?officialRegulations.find(rule=>rule.programmeKeys.includes(p.programme) && normalizeRegulation(rule.regulation)===p.regulation) || null:null;}
-export function officialGradeScale(profile={}){
+export function officialGradeScale(profile={},policies=[]){
+ const selected=resolvePercentageRule(profile,policies);const custom=selected.rule?.gradeScale;
+ if(Array.isArray(custom) && custom.length && !['invalid','ambiguous'].includes(selected.status))return custom.map(row=>({...row,regulation:selected.rule.regulation,sourceUrl:selected.rule.sourceUrl,sourceClause:selected.rule.sourceClause,source:'administrator-regulation'}));
  const rule=catalogueFor(profile);return rule?Object.entries(rule.grades).map(([grade,points])=>({grade,points,regulation:rule.regulation,sourceUrl:rule.sourceUrl,sourceClause:rule.gradeClause,source:'official-regulation'})):[];
 }
 export function validPercentageFormula(rule){return typeof rule?.factor==='number' && Number.isFinite(rule.factor) && rule.factor>0 && rule.factor<=100 && typeof rule.offset==='number' && Number.isFinite(rule.offset) && Math.abs(rule.offset)<=10;}

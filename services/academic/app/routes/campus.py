@@ -148,6 +148,13 @@ def snapshot(current_user: dict = Depends(get_current_user), db: Database = Depe
     for field in ("results", "examinations", "fees", "documents", "requests", "credits", "creditSummary", "resultSummary"):
         if current_user.get(field) is not None:
             academic[field] = current_user[field]
+    from app.services.secondary_results import DEFAULT_URL
+    primary=academic.get('results',[])
+    key=lambda row:(str(row.get('courseCode','')).upper(),str(row.get('semester','')))
+    primary_keys={key(row) for row in primary if row.get('grade') or row.get('gradePoints') is not None}
+    academic['results']=[*primary,*[row for row in current_user.get('secondaryResults',[]) if key(row) not in primary_keys]]
+    academic['availableTerms']=current_user.get('amsAvailableTerms',[])
+    academic['secondaryResultsSync']=current_user.get('secondaryResultsSync',{})
     academic['sourceModules']=metadata.get('sourceModules',[])
     academic['gradeScale']=metadata.get('gradeScale',[])
     academic['coverage']={key:('available' if academic.get(key) else 'unavailable') for key in ('courses','results','credits','examinations','fees','documents','requests')}

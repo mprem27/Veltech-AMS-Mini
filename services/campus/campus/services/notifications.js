@@ -1,3 +1,4 @@
+import {queueNativePush} from './native-push.js';
 import {sameDepartment,departmentQuery} from '../../../../shared/publishing-directory.mjs';
 import {duplicateKey} from '../security.js';
 import {createHash} from 'node:crypto';
@@ -35,7 +36,7 @@ export async function createNotification({toUser,fromUser,type,eventKey,post,ree
   const doc={toUser:id(toUser),type,eventKey:key,isRead:false,dismissedAt:null,createdAt:createdAt || new Date(),updatedAt:createdAt || new Date()};
   for(const [name,value] of Object.entries({fromUser,post,reel,event,notice,follow,comment}))if(value)doc[name]=id(value);
   if(!socialTypes.has(type)){doc.title=String(title || '').slice(0,180);doc.message=String(message || '').slice(0,500);doc.link=safeLink(link);doc.category=category || 'system';}
-  try{return await Notification.findOneAndUpdate({toUser:doc.toUser,eventKey:key},{$setOnInsert:doc},{upsert:true,returnDocument:'after',timestamps:false,runValidators:true});}
+  try{const saved=await Notification.findOneAndUpdate({toUser:doc.toUser,eventKey:key},{$setOnInsert:doc},{upsert:true,returnDocument:'after',timestamps:false,runValidators:true});void queueNativePush(saved).catch(()=>{});return saved;}
   catch(error){if(!duplicateKey(error))throw error;return Notification.findOne({toUser:doc.toUser,eventKey:key});}
 }
 

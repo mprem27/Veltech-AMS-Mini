@@ -38,7 +38,7 @@ test('legacy edit requires an explicit department scope and preserves the origin
   await act(async()=>{renderer=create(createElement(BatchRules));await settle();});
   const edit=renderer.root.findAllByType('button').find(node=>node.children.includes('Review scope'));
   assert.ok(edit,'A legacy record must invite an explicit scope review');await act(async()=>edit.props.onClick());
-  const scope=renderer.root.findByType('select');assert.equal(scope.props.value,'');
+  const scope=renderer.root.findAllByType('select').find(node=>node.props.value==='');assert.equal(scope.props.value,'');
   await act(async()=>scope.props.onChange({target:{value:'all'}}));
   const checkbox=renderer.root.findAllByType('input').find(node=>node.props.type==='checkbox');await act(async()=>checkbox.props.onChange({target:{checked:true}}));
   await act(async()=>{await renderer.root.findByType('form').props.onSubmit({preventDefault(){}});await settle();});

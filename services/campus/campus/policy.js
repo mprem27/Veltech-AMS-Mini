@@ -1,6 +1,6 @@
 import {sameDepartment,sameClub} from '../../../shared/publishing-directory.mjs';
 import {hasAdminPermission,adminPermissionsFor,isAdminOwner} from '../../../shared/admin-access.mjs';
-export const ROLES = ['student','club_organizer','department_coordinator','college_event_manager','placement_officer','admin'];
+export const ROLES = ['student','club_organizer','department_coordinator','college_event_manager','placement_officer','ams_operator','admin'];
 export function campusRole(user) {
   if (user?.role === 'admin') return 'admin';
   return ROLES.includes(user?.campusRole) ? user.campusRole : 'student';

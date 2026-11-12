@@ -31,16 +31,29 @@ def store_academic_rows(db, student_id, data, *, previous=None):
         for key, rows in grouped.items():
             unique={tuple(sorted(row.items())) for row in rows}
             if len(unique)>1:
-                if kind!='records':
-                    continue  # Contradictory totals/grades cannot replace confirmed source data.
-                value={**rows[0],'status':'unknown'}
+                if kind=='results':
+                    combined={};conflict=False
+                    for row in rows:
+                        for column,item in row.items():
+                            if item in (None,''):continue
+                            if column in combined and combined[column]!=item:conflict=True
+                            combined[column]=item
+                    if conflict:continue
+                    value=combined
+                elif kind!='records':
+                    continue  # Contradictory totals cannot replace confirmed source data.
+                else:value={**rows[0],'status':'unknown'}
             else:
                 value=rows[0]
-            merged[key]={**value,'source':'ams','sourceUpdatedAt':now}
+            old=merged.get(key)
+            comparable=lambda item:{k:v for k,v in item.items() if k not in {'source','sourceUpdatedAt'}}
+            merged[key]=old if old and comparable(old)==comparable(value) else {**value,'source':'ams','sourceUpdatedAt':now}
             if kind=='records' and key not in persisted_keys and str(value.get('status','')).lower()=='absent':
                 new_absences.append(merged[key])
             accepted[kind]+=1
         updates[field]=list(merged.values())[-4000:]
+    if data.get('availableTerms'):
+        updates['amsAvailableTerms']=list(dict.fromkeys([*existing.get('amsAvailableTerms',[]),*data['availableTerms']]))[-60:]
     if data.get('resultSummary'):
         summaries=[row for row in existing.get('resultSummary',[]) if isinstance(row,dict)]
         incoming={}

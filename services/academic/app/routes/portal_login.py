@@ -77,6 +77,7 @@ async def session(body:LoginInput,db=Depends(get_db)):
         if not principal:raise HTTPException(502,'AMS did not confirm the authenticated student identity.')
         student=resolve_portal_student(db,principal,profile);sid=str(student['_id'])
         StudentService(db)._save_ams_profile(sid,profile)
+        portal['_initial_profile']=profile
         retained=await active_ams_sessions.retain(sid,portal,adapter)
         if retained:
             await enqueue_sync(db,sid,initial=True)
@@ -85,7 +86,7 @@ async def session(body:LoginInput,db=Depends(get_db)):
             begin_sync(db,sid)
             fail_sync(db,sid,'The AMS refresh service is busy. Your verified sign-in is complete; reconnect later to refresh records.')
         status=read_sync_status(db,sid)
-        return {'token':create_access_token(sid,'student'),'user':{'id':sid,'email':student['email'],'name':profile['name'],'emailIsInternalAlias':bool(student.get('emailIsInternalAlias'))},'portalPrincipal':principal,'profile':{'name':profile['name']},'source':'ams-manual-login','partial':status['state']!='idle','syncPending':retained,'refreshAvailable':retained,'amsSessionExpiresIn':1800 if retained else 0,'notes':[] if retained else [status['message']],'syncStatus':status}
+        return {'token':create_access_token(sid,'student'),'user':{'id':sid,'email':student['email'],'name':profile['name'],'emailIsInternalAlias':bool(student.get('emailIsInternalAlias'))},'portalPrincipal':principal,'profile':{'name':profile['name']},'source':'ams-manual-login','partial':status['state']!='idle','syncPending':retained,'refreshAvailable':retained,'amsSessionExpiresIn':(await active_ams_sessions.capability(sid))['expiresInSeconds'] if retained else 0,'notes':[] if retained else [status['message']],'syncStatus':status}
 
     except HTTPException:
         if sid:fail_sync(db,sid,'AMS sign-in sync could not complete. Previous records retained.')

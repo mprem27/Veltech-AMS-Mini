@@ -12,6 +12,13 @@ export function academicSourceTerm(value){
  if(!match)return null;const start=2000+Number(match[2]),end=2000+Number(match[3]);if(end!==start+1)return null;
  return {year:`${start}-${end}`,yearLabel:`${start}–${end}`,shortYear:`${start}–${match[3]}`,term:match[1].toUpperCase()==='SS'?'Summer':'Winter'};
 }
+export function compareAcademicTerms(a,b){
+ const left=academicSourceTerm(a),right=academicSourceTerm(b),ln=academicSemesterNumber(a),rn=academicSemesterNumber(b);
+ if(left && right)return left.year.localeCompare(right.year) || (left.term==='Winter'?0:1)-(right.term==='Winter'?0:1);
+ if(ln!==null && rn!==null)return ln-rn;
+ if(left || right)return left?-1:1;
+ return String(a || '').localeCompare(String(b || ''),undefined,{numeric:true});
+}
 export const academicYearKey=value=>academicSourceTerm(value)?.year || (semesterYear(value)===null?'':String(semesterYear(value)));
 export const academicYearOptions=rows=>[...new Set(rows.map(row=>academicYearKey(row.semester)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
 export const academicYearLabel=value=>/^\d{4}-\d{4}$/.test(String(value))?`Academic year ${String(value).replace('-','–')}`:`Year ${value} · Semesters ${Number(value)*2-1} & ${Number(value)*2}`;
@@ -64,7 +71,7 @@ export function prepareResults(rows=[],credits=[],gradeScale=[],calculationScale
  });
  return {grades:enriched.filter(row=>row.grade!==undefined && row.grade!==null && row.grade!==''),publishedRows:enriched.filter(row=>!row.grade && ['cgpa','gpa','sgpa','overallPercentage'].some(field=>row[field]!==undefined)),assessments:enriched.filter(row=>row.grade===undefined || row.grade===null || row.grade==='' || Object.keys(resultAssessmentFields).some(field=>hasResultMark(row,field)))};
 }
-export function resultSemesters(rows=[]){const labels=new Map();for(const row of rows){const label=String(row.semester ?? '').trim();if(label && !labels.has(semesterKey(label)))labels.set(semesterKey(label),label);}return [...labels.values()].sort((a,b)=>semesterKey(a).localeCompare(semesterKey(b),undefined,{numeric:true}));}
+export function resultSemesters(rows=[]){const labels=new Map();for(const row of rows){const label=String(row.semester ?? '').trim();if(label && !labels.has(semesterKey(label)))labels.set(semesterKey(label),label);}return [...labels.values()].sort(compareAcademicTerms);}
 export function resultMetrics(rows=[]){return weightedGpa(rows.filter(row=>academicNumber(row.credits)!==0).map(row=>({...row,courseCode:course(row),...(row.creditClassificationConflict?{gradePoints:undefined,gradePoint:undefined}:{})})));}
 
 function calculationRows(rows){
@@ -92,7 +99,7 @@ export function overallResultOverview(rows=[],summary=[],options={}){
   const scope=ordered.slice(0,index+1),metrics=resultMetrics(unique.filter(row=>scope.some(value=>semesterKey(value)===semesterKey(row.semester))));
   const explicit=publishedResultSummary(summaries.filter(row=>semesterKey(row.semester)===semesterKey(label)).map(row=>({...row,semester:''}))).cgpa;
   const value=explicit ?? (index===ordered.length-1?published.cgpa:null) ?? (metrics.complete?metrics.value:null);
-  return {label:`Semester ${label}`,shortLabel:label,detail:explicit!==null || index===ordered.length-1 && published.cgpa!==null?'Published cumulative CGPA':`Calculated cumulative CGPA · ${metrics.credits} credits`,value};
+  return {label:semesterToYearLabel(label),shortLabel:semesterToYearShort(label),detail:explicit!==null || index===ordered.length-1 && published.cgpa!==null?'Published cumulative CGPA':`Calculated cumulative CGPA · ${metrics.credits} credits`,value};
  });
  if(!cgpaPoints.length && cgpa!==null)cgpaPoints.push({label:'Overall',shortLabel:'Overall',detail:sourceCgpa!==null?'Published overall CGPA':'Calculated overall CGPA',value:cgpa});
  return {cgpa,cgpaSource:sourceCgpa!==null?'published':calculated.complete?'calculated':'unavailable',
@@ -110,7 +117,7 @@ export function resultReportGroups(rows=[]){
   groups.get(key).rows.push(row);
  }
  const semesters=resultSemesters(rows);
- return [...groups.values()].sort((a,b)=>reports.indexOf(a.report)-reports.indexOf(b.report)||(a.semester?semesters.indexOf(a.semester):semesters.length)-(b.semester?semesters.indexOf(b.semester):semesters.length));
+ return [...groups.values()].sort((a,b)=>(a.semester?semesters.indexOf(a.semester):semesters.length)-(b.semester?semesters.indexOf(b.semester):semesters.length)||reports.indexOf(a.report)-reports.indexOf(b.report));
 }
 
 export function resultTrend(rows=[],semester='all',assessment='all',summary=[]){
@@ -123,10 +130,10 @@ export function resultTrend(rows=[],semester='all',assessment='all',summary=[]){
  return semesters.map(label=>{
   const publishedRows=[...rows.filter(row=>semesterKey(row.semester)===semesterKey(label)).map(row=>row.gpa ?? row.sgpa),...summary.filter(row=>semesterKey(row.semester)===semesterKey(label) && /^(?:gpa|sgpa|semester grade point average)$/i.test(String(row.label || '').trim())).map(row=>row.value)];
   const publishedValues=[...new Set(publishedRows.map(academicNumber).filter(value=>value!==null && value<=10))];
-  if(publishedValues.length)return {label:label?`Semester ${label}`:'Semester not provided',shortLabel:label || '—',detail:publishedValues.length===1?'Published semester GPA':'Conflicting semester GPA values',value:publishedValues.length===1?publishedValues[0]:null};
+  if(publishedValues.length)return {label:semesterToYearLabel(label),shortLabel:label?semesterToYearShort(label):'—',detail:publishedValues.length===1?'Published semester GPA':'Conflicting semester GPA values',value:publishedValues.length===1?publishedValues[0]:null};
   const sourceRows=rows.filter(row=>semesterKey(row.semester)===semesterKey(label)),eligible=sourceRows.filter(row=>!course(row) || attempts.get(course(row))===1);
   const calculated=resultMetrics(eligible),repeated=sourceRows.length-eligible.length,metrics={...calculated,excluded:calculated.excluded+repeated,complete:calculated.complete && repeated===0};
-  return {label:label?`Semester ${label}`:'Semester not provided',shortLabel:label || '—',detail:`${metrics.included} courses · ${metrics.credits} credits${metrics.excluded?` · ${metrics.excluded} incomplete or repeated records`:''}`,value:metrics.complete?metrics.value:null};
+  return {label:semesterToYearLabel(label),shortLabel:label?semesterToYearShort(label):'—',detail:`${metrics.included} courses · ${metrics.credits} credits${metrics.excluded?` · ${metrics.excluded} incomplete or repeated records`:''}`,value:metrics.complete?metrics.value:null};
  });
 }
 export function resultAssessmentTrends(rows=[]){
@@ -150,4 +157,10 @@ export function creditReportSections(rows=[]){
  }
  const semesters=resultSemesters(rows);
  return [...groups.values()].sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||(a.kind==='course'&&a.report===b.report?(a.semester?semesters.indexOf(a.semester):semesters.length)-(b.semester?semesters.indexOf(b.semester):semesters.length):0));
+}
+
+export function mapSourceSemesters(rows=[],profile={},rule){
+ const batch=/^(20\d{2})\s*[-–]\s*(20\d{2})$/.exec(String(profile.batch || ''));
+ if(!batch || !['Winter','Summer'].includes(rule?.firstTerm))return rows;
+ return rows.map(row=>{const term=academicSourceTerm(row.semester);if(!term)return row;const year=Number(term.year.slice(0,4))-Number(batch[1]),number=year*2+(term.term===rule.firstTerm?1:2);if(number<1 || number>(Number(batch[2])-Number(batch[1]))*2)return row;return {...row,sourceSemester:row.semester,semester:String(number),semesterMapping:'administrator-regulation'};});
 }

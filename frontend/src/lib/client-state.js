@@ -9,7 +9,7 @@ export function createAccountGate() {
   currentRefresh(value){return !!value && value.account===account && value.request===request;},
  };
 }
-export const needsAcademicWorkspace=profile=>!['faculty','admin'].includes(profile?.accountRole);
+export const needsAcademicWorkspace=profile=>!['faculty','admin'].includes(profile?.accountRole) && profile?.campusRole!=='ams_operator';
 export function mergeCampusProfile(campus={},academic={}) {
  return {...campus,...academic,id:campus.id,email:campus.email,name:academic.name || campus.name,
   officialProfile:structuredClone(academic),socialName:campus.name || '',socialDepartment:campus.socialDepartment || '',socialLinks:campus.socialLinks || [],

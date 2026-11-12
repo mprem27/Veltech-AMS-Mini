@@ -50,3 +50,16 @@ def admin_session(body:AdminIdentity,db=Depends(get_db)):
         except DuplicateKeyError:user=db.users.find_one({'campusAdminId':body.campusAdminId})
     if not user or user.get('role')!='admin' or not user.get('active'):raise HTTPException(403,'The internal academic administration workspace is disabled.')
     return {'token':create_access_token(str(user['_id']),'admin'),'user':{'id':str(user['_id']),'name':user.get('name'),'role':'admin'}}
+
+
+class SecondaryResultInput(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    academicId:str=Field(pattern=r'^[a-f0-9]{24}$')
+    principal:str=Field(pattern=r'^[Vv][Tt][Uu][0-9]{3,12}$')
+    loginUrl:str=Field(default='https://results.veltech.edu.in/Stulogin/Parent/Login.htm',max_length=1500)
+
+@router.post('/secondary-results',dependencies=[Depends(require_service)])
+async def secondary_results(body:SecondaryResultInput,db=Depends(get_db)):
+    from app.services.secondary_results import queue_secondary
+    try:return await queue_secondary(db,body.academicId,body.principal,body.loginUrl)
+    except ValueError as error:raise HTTPException(400,str(error))

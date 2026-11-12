@@ -170,7 +170,7 @@ const userSchema = new mongoose.Schema(
     studentId: { type: String, default: "", trim: true },
     department: { type: String, default: "", trim: true },
     phone: { type: String, default: "", trim: true },
-    campusRole: { type: String, enum: ['student','club_organizer','department_coordinator','college_event_manager','placement_officer','admin'], default: 'student' },
+    campusRole: { type: String, enum: ['student','club_organizer','department_coordinator','college_event_manager','placement_officer','ams_operator','admin'], default: 'student' },
     club: { type: String, default: '', trim: true },
   },
   {

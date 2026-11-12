@@ -25,7 +25,7 @@ const {default:Home}=await import(await jsxModule('../src/pages/Home.jsx',{
  '../context/CampusContext':moduleUrl('export function useCampus(){return globalThis.__identityCampus;}'),
  '../components/UI':ui,'../components/StudentBand':bandUrl,
  '../components/AcademicQuickAccess':summary,
- ...Object.fromEntries(['LiveSyncBadge','LiveReminderHub','AttendanceOverview','ClassTimeline','SourceSyncStatus','HomeReels'].map(name=>[`../components/${name}`,passive])),
+ ...Object.fromEntries(['OfficialLinks','LiveSyncBadge','LiveReminderHub','AttendanceOverview','ClassTimeline','SourceSyncStatus','HomeReels'].map(name=>[`../components/${name}`,passive])),
 }));
 const fullName='Ananya Lakshmi Narayanan Subramanian';
 const official={name:fullName,vtuNumber:'VTU00042',department:'Computer Science and Engineering',degree:'B.Tech',semester:'5',section:'C',batch:'2023–2027',mentor:'Dr. Test Mentor',photo:'/fixtures/student-portrait.svg'};

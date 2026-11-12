@@ -40,10 +40,10 @@ import java.util.concurrent.TimeUnit;
 public final class InboxJobService extends JobService {
     static final String CHANNEL = "campus-foreground";
     private static final int JOB = 23601;
-    private static final Object LOCK = new Object();
+    static final Object LOCK = new Object();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean stopped;
-    private static SharedPreferences state(Context context) { return context.getSharedPreferences("campus-background-alerts", MODE_PRIVATE); }
+    static SharedPreferences state(Context context) { return context.getSharedPreferences("campus-background-alerts", MODE_PRIVATE); }
     static void channel(Context context) {
         if (Build.VERSION.SDK_INT >= 26) ((NotificationManager)context.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(
                 new NotificationChannel(CHANNEL,"Campus app alerts",NotificationManager.IMPORTANCE_DEFAULT));
@@ -65,6 +65,7 @@ public final class InboxJobService extends JobService {
             prefs.edit().putBoolean("enabled",enabled).putString("owner",owner).putString("revision",revision).putStringSet("seen",seen)
                 .putString("preferences",payload.optJSONObject("preferences")==null?"{}":payload.getJSONObject("preferences").toString()).apply();
             JobScheduler scheduler=(JobScheduler)context.getSystemService(JOB_SCHEDULER_SERVICE);
+            if(!enabled)PushSupport.disable(context);
             if (changed || !enabled) { scheduler.cancel(JOB); NotificationManagerCompat.from(context).cancelAll(); }
             if (enabled && scheduler.getPendingJob(JOB)==null) {
                 channel(context);
@@ -128,7 +129,8 @@ public final class InboxJobService extends JobService {
             }
         } finally { connection.disconnect(); }
     }
-    private void show(String tag,JSONObject preferences) {
+    private void show(String tag,JSONObject preferences) {showAlert(this,tag,preferences);}
+    static void showAlert(Context context,String tag,JSONObject preferences) {
         boolean silent=preferences.optBoolean("silent",false) || !preferences.optBoolean("soundEnabled",false);
         if(preferences.optBoolean("quietHoursEnabled",false)) {
             try {
@@ -137,10 +139,10 @@ public final class InboxJobService extends JobService {
                 silent |= start.equals(end) || (start.compareTo(end)<0?now.compareTo(start)>=0&&now.compareTo(end)<0:now.compareTo(start)>=0||now.compareTo(end)<0);
             }catch(Exception invalid){silent=true;}
         }
-        channel(this);
-        Intent intent=new Intent(this,MainActivity.class).setData(Uri.parse(BuildConfig.DEPLOYMENT_ORIGIN+"/#/notifications")).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent destination=PendingIntent.getActivity(this,tag.hashCode(),intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        NotificationManagerCompat.from(this).notify(tag,1,new NotificationCompat.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_notification)
+        channel(context);
+        Intent intent=new Intent(context,MainActivity.class).setData(Uri.parse(BuildConfig.DEPLOYMENT_ORIGIN+"/#/notifications")).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent destination=PendingIntent.getActivity(context,tag.hashCode(),intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        NotificationManagerCompat.from(context).notify(tag,1,new NotificationCompat.Builder(context,CHANNEL).setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("New campus notification").setContentText("Open your campus inbox to read the update.")
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(destination).setSilent(silent).build());
     }

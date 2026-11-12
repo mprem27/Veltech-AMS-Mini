@@ -21,7 +21,7 @@ from app.services.ams.attendance_grid import parse_attendance_grid, COURSE_CODE
 AMS_ORIGIN = 'https://ams.veltech.edu.in'
 MAX_ROWS = 4000
 MAX_PAGE_BYTES = 2_000_000
-MAX_PAGES = 4
+MAX_PAGES = 16
 REQUEST_TIMEOUT = 10.0
 _UNSAFE = re.compile(r'login|logout|validation|forgotpassword|delete|edit|save|update|action|submit|upload|withdraw|remove|enroll|confirm|payment|payfees|paynow|registercourses|dropcourse|addcourse', re.I)
 _CODE = COURSE_CODE
@@ -37,8 +37,8 @@ def unsafe_view_path(path):
 _HEADERS = {
     'code': {'coursecode', 'subjectcode', 'papercode'},
     'name': {'coursename', 'subjectname', 'papername', 'subject', 'course'},
-    'total': {'total', 'totalclasses', 'totalcount', 'classesconducted', 'totalclassesconducted', 'conductedclasses', 'totalperiods'},
-    'present': {'present', 'presentcount', 'presentclasses', 'classesattended', 'attendedclasses', 'attended', 'presentperiods'},
+    'total': {'total', 'totalclasses', 'totalcount', 'classesconducted', 'classesheld', 'totalhours', 'conductedhours', 'totalclassesconducted', 'conductedclasses', 'totalperiods'},
+    'present': {'present', 'presentcount', 'presentclasses', 'classesattended', 'attendedclasses', 'attended', 'attendedhours', 'presenthours', 'presentperiods'},
     'percentage': {'percentage', 'attendancepercentage', 'attendancepercent', 'attendance', 'percent'},
     'date': {'date', 'attendancedate', 'classdate'},
     'period': {'period', 'periodno', 'periodnumber', 'classperiod', 'hour', 'hourno'},
@@ -52,9 +52,9 @@ _HEADERS = {
     'overallPercentage': {'overallpercentage','aggregatepercentage','cumulativepercentage'},
     'resultStatus': {'result', 'resultstatus', 'passfail'},
     'studentIdentifier': {'stuid', 'studentid', 'vtunumber', 'rollnumber'},
-    'testMark1': {'testmark1'}, 'testMark2': {'testmark2'}, 'testMark3': {'testmark3'},
-    'midTestMark1': {'midtestmark1'}, 'midTestMark2': {'midtestmark2'},
-    'labMark': {'labmark'}, 'assignmentMark': {'assignmentmark'}, 'internalMark': {'finalinternal'},
+    'testMark1': {'test1','unittest1','cat1','cati','testmarki','iat1', 'testmark1'}, 'testMark2': {'test2','unittest2','cat2','catii','testmarkii','iat2', 'testmark2'}, 'testMark3': {'test3','unittest3','cat3','catiii','testmarkiii','iat3', 'testmark3'},
+    'midTestMark1': {'midtest1','midterm1','midtermi','midtermmark1', 'midtestmark1'}, 'midTestMark2': {'midtest2','midterm2','midtermii','midtermmark2', 'midtestmark2'},
+    'labMark': {'labmarks','practicalmark','practicalmarks', 'labmark'}, 'assignmentMark': {'assignment','assignmentmarks', 'assignmentmark'}, 'internalMark': {'internalmark','internalmarks','finalinternalmark','finalinternalmarks','totalinternal', 'finalinternal'},
 }
 
 
@@ -226,11 +226,12 @@ def parse_academic_page(html: str, identifiers=()) -> dict[str, list[dict[str, A
             if owners and 'studentIdentifier' in row and row['studentIdentifier'].strip().casefold() not in owners:
                 continue
             name = row.get('name', '')
-            if {'total', 'present', 'percentage'} <= row.keys():
-                total, present, percentage = _count(row['total']), _count(row['present']), _percentage(row['percentage'])
-                if total is not None and present is not None and percentage is not None and 0 <= present <= total:
+            if {'total', 'present'} <= row.keys():
+                total, present, percentage = _count(row['total']), _count(row['present']), _percentage(row.get('percentage',''))
+                if total is not None and present is not None and 0 <= present <= total:
                     expected = 100 * present / total if total else 0
-                    if abs(percentage - expected) <= 0.51:
+                    if percentage is None or abs(percentage - expected) <= 0.51:
+                        percentage=round(expected,2) if percentage is None else percentage
                         _append_unique(output, seen, 'summary', {
                             'subjectCode': code, 'subjectName': name, 'totalCount': total,
                             'presentCount': present, 'percentage': percentage,
@@ -279,6 +280,9 @@ def _login_or_error(html: str, adapter: Any) -> bool:
 async def fetch_bounded_html(client, url, method='GET', data=None):
     """Stream an explicitly discovered view, including decompressed size limits."""
     async with client.stream(method,url,data=data,timeout=REQUEST_TIMEOUT,follow_redirects=False) as response:
+        if response.status_code in {401,403} or response.status_code in {301,302,303,307,308} and 'login' in response.headers.get('location','').lower():
+            from app.services.ams.ams_adapter import AmsAuthenticationError
+            raise AmsAuthenticationError('AMS requires source authentication.')
         if not _same_origin(str(response.url)) or response.status_code!=200:
             raise ValueError('AMS view returned an error or redirect.')
         content_type=response.headers.get('content-type','').lower()
@@ -304,7 +308,8 @@ async def fetch_session_view(session, url, adapter):
     if url not in cache:
         response = await fetch_bounded_html(session['client'], url)
         if _login_or_error(response.text, adapter):
-            raise ValueError('AMS view returned an authentication page.')
+            from app.services.ams.ams_adapter import AmsAuthenticationError
+            raise AmsAuthenticationError('AMS view returned an authentication page.')
         cache[url] = response
     return cache[url]
 
@@ -376,7 +381,8 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
     exception details. The caller continues to own the client's cookie session.
     pagesLoaded counts accepted HTML responses, even if their layout is unsupported.
     """
-    output = {**_empty(), 'notes': [], 'pagesLoaded': 0, 'modules': [],'gradeScale': [],'resultSummary': []}
+    from app.services.ams.ams_adapter import AmsAuthenticationError
+    output = {**_empty(), 'notes': [], 'pagesLoaded': 0, 'modules': [],'availableTerms': [],'gradeScale': [],'resultSummary': []}
     notes = output['notes']
     client = session.get('client')
     dashboard = session.get('dashboard_html', '')
@@ -412,20 +418,26 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
         notes.append('Academic page limit reached; additional dashboard links were not loaded.')
     budget = [0]
     from app.services.ams.report_views import iter_read_only_reports, REPORT_SECONDS
-    report_budget = [0]
-    report_deadline = asyncio.get_running_loop().time() + REPORT_SECONDS
+    
     # Final grades take precedence over assessment reports within the bounded
     # report budget. All requests still originate in discovered dashboard links.
     fetched_modules.sort(key=lambda page:(page['kind']!='attendance',urlsplit(page['url']).path!='/SemesterMark.aspx'))
-    for page in fetched_modules:
+    async def collect_module(page):
+        report_budget=[0]
+        report_deadline=asyncio.get_running_loop().time()+REPORT_SECONDS
         if budget[0] >= MAX_PAGES:
-            break
+            return
         page.update(status='unavailable', error='Data not available: AMS page could not be loaded.', checkedAt=datetime.now().astimezone().isoformat())
         parsed = _empty()
         published = []
         failure = None
         try:
             async for response in iter_module_views(session, page, adapter, budget):
+                from app.services.ams.report_views import selected_report_choice,report_choices
+                for choice in report_choices(response.text,str(response.url)):
+                    if re.fullmatch(r'(?:(?:SS|WS|SW)\d{4}|[1-9]|1[0-6])',choice['value']) and choice['value'] not in output['availableTerms']:output['availableTerms'].append(choice['value'])
+                selected=selected_report_choice(response.text,str(response.url))
+                if selected:response.extensions['ams_report']=selected
                 async def views():
                     yield response
                     if page['kind'] == 'results':
@@ -465,6 +477,8 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
                         count=len(parsed['summary'])+len(parsed['records']) if page['kind']=='attendance' else len(parsed['results'])+len(published)
                         page.update(status='available' if count else 'unsupported',layoutSupported=bool(count),rowCount=count,error=None if count else 'Data not available: AMS page has no supported labeled rows.')
                         on_progress(output)
+        except AmsAuthenticationError:
+            failure='unavailable'
         except httpx.HTTPError:
             failure = 'error'
         except ValueError:
@@ -474,7 +488,18 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
                     rowCount=len(parsed['summary'])+len(parsed['records']) if page['kind']=='attendance' else len(parsed['results'])+len(published),
                     error=None if supported else 'Data not available: AMS page could not be loaded.' if failure
                     else 'Data not available: AMS page has no supported labeled rows.')
+        page['pendingReports']=session.get('_ams_report_pending',{}).get(page['url'],0)
+        if page['pendingReports']:page['error']='Older report selections continue in the next sync; saved records remain available.'
         if on_progress:
             on_progress(output)
+    slots=asyncio.Semaphore(3)
+    async def limited(page):
+        async with slots:await collect_module(page)
+    tasks=[asyncio.create_task(limited(page)) for page in fetched_modules]
+    try:await asyncio.gather(*tasks)
+    except BaseException:
+        for task in tasks:task.cancel()
+        await asyncio.gather(*tasks,return_exceptions=True)
+        raise
     notes.extend(module_notes(output['modules']))
     return output

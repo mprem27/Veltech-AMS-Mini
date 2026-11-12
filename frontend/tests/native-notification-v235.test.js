@@ -10,7 +10,7 @@ import {saveAlertPreferences} from '../src/lib/notifications.js';
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 globalThis.__nativeNotificationUi=await loadJsx(new URL('../src/components/UI.jsx',import.meta.url));
 const file=new URL('../src/components/NotificationPreferences.jsx',import.meta.url);
-const replacements={
+const replacements={'./PhoneDeliveryStatus':moduleUrl('export default function Status(){return null;}'),
  '../context/CampusContext':moduleUrl('export const useCampus=()=>globalThis.__nativeNotificationState.campus;'),
  '../context/AppPreferences':moduleUrl('export const useAppPreferences=()=>({preferences:globalThis.__nativeNotificationState.preferences,update:patch=>{const state=globalThis.__nativeNotificationState;state.preferences={...state.preferences,...patch};}});'),
  '../lib/api':moduleUrl('export const request=(...args)=>{globalThis.__nativeNotificationState.requests.push(args);return Promise.resolve({});};'),

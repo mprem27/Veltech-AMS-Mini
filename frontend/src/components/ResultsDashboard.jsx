@@ -1,3 +1,4 @@
+import SecondaryResults from './SecondaryResults';
 import {useEffect,useId,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {ChevronDown,ChevronRight,Download,TrendingUp,GraduationCap,FileText,Search,Percent,RotateCcw,SlidersHorizontal} from 'lucide-react';
@@ -125,6 +126,7 @@ function ResultsWorkspace({results=[],credits=[],gradeScale=[],creditSummary=[],
    <div className="results-overview-switch" role="group" aria-label="Overall graph metric"><button aria-pressed={overallView==='cgpa'} onClick={()=>setOverallView('cgpa')}>CGPA trend</button><button aria-pressed={overallView==='gpa'} onClick={()=>setOverallView('gpa')}>Semester GPA</button></div>
    <PerformanceGraph key={`${overallView}:${calculation.scheme}`} points={overallPoints} title="Overall performance · available records" semesterTrend cumulative={overallView==='cgpa'} estimated={estimatedPoints} converted={prepared.grades.some(row=>row.gradePointSource==='official-regulation')}/>
   </section>:null}
+  <SecondaryResults/>
   <Link className="results-marks-link" to="/academics?section=marks"><span><strong>Looking for test or internal marks?</strong><small>Open Marks for unit tests, mid-terms, lab and internal assessments.</small></span><ChevronRight size={20}/></Link>
   <div className="results-primary-filters">
    <Field label="Academic year"><select value={year} onChange={event=>{setYear(event.target.value);setSemester('all');setExam('all');}}><option value="all">All years</option>{years.map(value=><option key={value} value={String(value)}>{academicYearLabel(value)}</option>)}</select></Field>
@@ -147,7 +149,7 @@ function ResultsWorkspace({results=[],credits=[],gradeScale=[],creditSummary=[],
   {view==='grades' && filtered?<PerformanceGraph key={JSON.stringify([kind,semester,exam,query,graph.map(point=>point.label)])} points={graph} title={semester==='all'?'Selected semester performance':`Semester ${semester} · course performance`} estimated={selected.some(row=>row.gradePointSource==='calculation')} converted={selected.some(row=>row.gradePointSource==='official-regulation')}/>:null}
   {view==='grades' && !graph.some(point=>point.value!==null) && distribution.length?<div className="result-distribution"><span>Source grade distribution</span><div>{distribution.map(([grade,count])=><span key={grade}><b>{grade}</b>{count} {count===1?'record':'records'}</span>)}</div></div>:null}
   {view==='assessments'?<p className="academic-report-explanation">Tests, mid-tests, lab, assignments and final internal marks have separate columns. Each report retains the original semester, source marks and examination session.</p>:null}
-  {view==='grades'?<ResultsCalculationSettings value={calculation} onSave={setCalculation}/>:null}
+  {view==='grades'?<ResultsCalculationSettings studentProfile={studentProfile} mode={mode} value={calculation} onSave={setCalculation}/>:null}
   {view==='grades'?<GpaCalculator results={sourcePrepared.grades} mode={mode} accountKey={accountKey}/>:null}
   </div></details>
   <div className="results-selection-status"><p role="status">{selected.length} of {pool.length} {view==='grades'?'final result':'assessment'} records{semester!=='all'?` · Semester ${semester}`:''}{query.trim()?` · Matching “${query.trim()}”`:''}</p>{filtered?<button type="button" onClick={resetFilters}><RotateCcw size={12}/>Reset filters</button>:null}</div>

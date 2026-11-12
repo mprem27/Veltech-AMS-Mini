@@ -5,6 +5,7 @@ import {createAccountGate,mergeCampusProfile,createDemoRegistrationService,cance
 test('staff sign-in does not attempt to open a student AMS workspace',()=>{
  assert.equal(needsAcademicWorkspace({accountRole:'faculty',campusRole:'student'}),false);
  assert.equal(needsAcademicWorkspace({accountRole:'admin',campusRole:'admin'}),false);
+ assert.equal(needsAcademicWorkspace({accountRole:'student',campusRole:'ams_operator'}),false);
  assert.equal(needsAcademicWorkspace({accountRole:'student',campusRole:'club_organizer'}),true);
  assert.equal(needsAcademicWorkspace({}),true);
  const profile=mergeCampusProfile({accountRole:'faculty'},{accountRole:'student'});

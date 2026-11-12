@@ -52,7 +52,7 @@ class ReportFetchTests(unittest.IsolatedAsyncioTestCase):
         calls=[]
         async with httpx.AsyncClient(transport=httpx.MockTransport(lambda r:calls.append(r))) as client:
             response=httpx.Response(200,text=FORM,request=httpx.Request('GET',URL))
-            views=[view async for view in iter_read_only_reports({'client':client},response,object(),[36],asyncio.get_running_loop().time()+10)]
+            views=[view async for view in iter_read_only_reports({'client':client},response,object(),[72],asyncio.get_running_loop().time()+10)]
         self.assertEqual((views,calls),([],[]))
 
     async def test_semester_result_radio_is_an_explicit_read_only_report_control(self):

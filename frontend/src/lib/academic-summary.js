@@ -1,4 +1,4 @@
-import {prepareResults,overallResultOverview} from './academic-results.js';
+import {prepareResults,overallResultOverview,mapSourceSemesters} from './academic-results.js';
 import {calculationScale} from './result-calculation.js';
 import {officialStudentProfile} from './social-profile.js';
 import {batchPercentage} from './batch-percentage.js';
@@ -26,9 +26,10 @@ export function academicSummaryLabels({overall={},percentage={},estimatedPoints=
 export function academicSummary({results=[],credits=[],gradeScale=[],creditSummary=[],mode='connected',studentProfile={},rules=[],policyStatus='available',calculation={scheme:'sab',percentageFactor:10}}={}){
  const official=officialStudentProfile(studentProfile,mode),sourceCredits=mode==='connected'?credits.filter(row=>row.source==='ams'):credits;
  const missingProgramme=mode==='connected' && !!official.regulation && !(official.degree || official.programme);
+ results=mapSourceSemesters(results,official,academicRuleContext(official,{policies:rules}).rule);
  const sourceLetters=new Set(gradeScale.map(row=>String(row.grade || '').trim().toUpperCase()));
- const nonCreditGrades=new Set(academicRuleContext(official).regulation?.nonCreditGrades || []);
- const verifiedScale=officialGradeScale(official).filter(row=>!sourceLetters.has(String(row.grade).trim().toUpperCase()));
+ const ruleContext=academicRuleContext(official,{policies:rules});const nonCreditGrades=new Set(ruleContext.rule?.nonCreditGrades || ruleContext.regulation?.nonCreditGrades || []);
+ const verifiedScale=officialGradeScale(official,rules).filter(row=>!sourceLetters.has(String(row.grade).trim().toUpperCase()));
  const sourcePrepared=prepareResults(results,sourceCredits,gradeScale);
  // An explicit regulation constrains the available grade definitions. A
  // selected generic scale cannot fill undocumented letters or unknown scope.
@@ -43,5 +44,5 @@ export function academicSummary({results=[],credits=[],gradeScale=[],creditSumma
  const overall=overallResultOverview([...prepared.grades,...prepared.publishedRows],creditSummary,{percentageFactor:null});
  const percentage=mode==='connected' && policyStatus!=='available' && overall.percentageSource!=='published'?{value:null,source:'unavailable',rule:null,status:policyStatus==='loading'?'policy-pending':'policy-unavailable',reason:policyStatus==='loading'?'Checking conversion rules…':'Conversion rules could not be checked. Connect to verify your percentage.'}:batchPercentage(overall,official,rules),estimatedPoints=prepared.grades.some(row=>row.gradePointSource==='calculation');
  const summary={prepared,sourcePrepared,overall,percentage,official,estimatedPoints,creditConflict,contextIncomplete};
- return {...summary,labels:academicSummaryLabels(summary,mode)};
+ return {...summary,termMappedResults:results,semesterRule:ruleContext.rule,labels:academicSummaryLabels(summary,mode)};
 }

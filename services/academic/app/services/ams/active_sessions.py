@@ -1,7 +1,7 @@
 """Bounded, process-local authenticated AMS clients. No passwords or CAPTCHA answers.
 
 Run one academic worker until an owner-bound shared upstream-session design is deployed.
-Campus browser sessions are independent of this deliberately short upstream lifetime.
+Campus sessions are independent. Successful authenticated work renews the idle lease; an absolute bound and university logout still apply.
 """
 import asyncio
 import time
@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass,field
 from fastapi import HTTPException
 
-_ALLOWED_SESSION_FIELDS={'client','username','portalUsername','vtuNumber','studentId','rollNumber','registrationNumber','dashboard_html','url'}
+_ALLOWED_SESSION_FIELDS={'_initial_profile','client','username','portalUsername','vtuNumber','studentId','rollNumber','registrationNumber','dashboard_html','url'}
 _EXPIRED='AMS sign-in expired. Sign in with your AMS username and password again.'
 
 @dataclass
@@ -18,6 +18,7 @@ class _Entry:
     portal:dict
     adapter:object
     expires:float
+    maximum:float
     lock:asyncio.Lock=field(default_factory=asyncio.Lock)
     closed:bool=False
     expiry_task:asyncio.Task|None=None
@@ -25,8 +26,10 @@ class _Entry:
     refresh_after:float=0
 
 class ActiveSessionStore:
-    def __init__(self,ttl_seconds=1800,capacity=100,clock=time.monotonic,sync_concurrency=3):
+    def __init__(self,ttl_seconds=7200,capacity=100,clock=time.monotonic,sync_concurrency=3,max_lifetime_seconds=86400):
+        if ttl_seconds<=0 or max_lifetime_seconds<ttl_seconds or not 1<=capacity<=5000 or not 1<=sync_concurrency<=20:raise ValueError("Invalid AMS session lifetime.")
         self._ttl=ttl_seconds
+        self._max_lifetime=max_lifetime_seconds
         self._capacity=capacity
         self._clock=clock
         self._entries={}
@@ -65,16 +68,25 @@ class ActiveSessionStore:
                     try:await client.aclose()
                     except Exception:pass
 
-    async def _expire(self,owner,entry):
-        await asyncio.sleep(self._ttl)
+    async def _touch(self,owner,entry):
         async with self._lock:
-            if self._entries.get(owner) is not entry:return
-            self._entries.pop(owner)
+            if self._entries.get(owner) is entry and not entry.closed and getattr(entry.portal.get('client'),'is_closed',False) is not True:
+                entry.expires=min(entry.maximum,self._clock()+self._ttl)
+
+    async def _expire(self,owner,entry):
+        while True:
+            async with self._lock:
+                if self._entries.get(owner) is not entry:return
+                remaining=entry.expires-self._clock()
+                if remaining<=0:
+                    self._entries.pop(owner)
+                    break
+            await asyncio.sleep(remaining)
         await self._close(entry)
 
     async def retain(self,owner,portal,adapter):
         # Copy only the adapter's required client/identity/source fields, never input credentials.
-        entry=_Entry({key:value for key,value in portal.items() if key in _ALLOWED_SESSION_FIELDS},adapter,self._clock()+self._ttl)
+        entry=_Entry({key:value for key,value in portal.items() if key in _ALLOWED_SESSION_FIELDS},adapter,self._clock()+self._ttl,self._clock()+self._max_lifetime)
         async with self._lock:
             expired=[self._entries.pop(key) for key,item in list(self._entries.items()) if item.expires<=self._clock()]
             old=self._entries.pop(owner,None)
@@ -98,9 +110,10 @@ class ActiveSessionStore:
                 valid=self._entries.get(owner) is entry and entry.expires>self._clock()
             if not valid or entry.closed:raise ValueError(_EXPIRED)
             yield entry.portal,entry.adapter
+            await self._touch(owner,entry)
 
     async def capability(self,owner):
-        """Nonsecret availability only; observing a client never renews its TTL."""
+        """Nonsecret availability only; status polling never renews the idle lease."""
         async with self._lock:
             entry=self._entries.get(owner)
             active=bool(entry and not entry.closed and entry.expires>self._clock()
@@ -125,7 +138,8 @@ class ActiveSessionStore:
                         async with self._lock:
                             valid=self._entries.get(owner) is entry and entry.expires>self._clock()
                         if not valid or entry.closed:return
-                        await callback(entry.portal,entry.adapter)
+                        outcome=await callback(entry.portal,entry.adapter)
+                        if outcome is not False:await self._touch(owner,entry)
             def finished(task):
                 current_job=entry.sync_task is task
                 if current_job:entry.sync_task=None
@@ -149,4 +163,5 @@ class ActiveSessionStore:
         async with self._lock:entry=self._entries.pop(owner,None)
         if entry:await self._close(entry)
 
-active_ams_sessions=ActiveSessionStore()
+import os
+active_ams_sessions=ActiveSessionStore(ttl_seconds=int(os.getenv('AMS_SESSION_IDLE_SECONDS','7200')),max_lifetime_seconds=int(os.getenv('AMS_SESSION_MAX_SECONDS','86400')),capacity=int(os.getenv('AMS_SESSION_CAPACITY','100')),sync_concurrency=int(os.getenv('AMS_SYNC_CONCURRENCY','3')))

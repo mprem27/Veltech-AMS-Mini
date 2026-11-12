@@ -1,7 +1,8 @@
+import useAcademicSummary from '../hooks/useAcademicSummary';
 import {useEffect,useId,useMemo,useRef,useState} from 'react';
 import {ChevronDown,Download,FileText,Search,SlidersHorizontal,RotateCcw} from 'lucide-react';
 import {marksDivisions,selectMarks,markCell,marksExportSelection} from '../lib/academic-marks';
-import {hasResultMark,resultAssessmentFields,semesterToYearLabel,semesterToYearShort,academicYearOptions,academicYearLabel} from '../lib/academic-results';
+import {hasResultMark,resultAssessmentFields,semesterToYearLabel,semesterToYearShort,academicYearOptions,academicYearLabel,academicYearKey,compareAcademicTerms,mapSourceSemesters} from '../lib/academic-results';
 import {statementStudent} from '../lib/statement-student';
 import {downloadFile} from '../lib/download';
 import {Button,EmptyState,Field} from './UI';
@@ -19,18 +20,21 @@ function SubjectMarks({row,fields}){
  </article>;
 }
 
-export default function MarksDashboard({results=[],mode='connected',accountKey='',studentProfile={}}){
+export default function MarksDashboard({results=[],availableTerms=[],mode='connected',accountKey='',studentProfile={}}){
+ const {termMappedResults,official,semesterRule}=useAcademicSummary({results,mode,accountKey,studentProfile});
+ const knownTerms=mapSourceSemesters(availableTerms.map(semester=>({semester})),official,semesterRule).map(row=>row.semester);
  const searchId=useId(),owner=`${mode}:${accountKey || 'preview'}`,currentOwner=useRef(owner),mounted=useRef(true);
  currentOwner.current=owner;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  // A keyed owner keeps a prior student's filters and in-flight exports isolated.
- return <MarksWorkspace key={owner} {...{results,mode,studentProfile,owner,currentOwner,searchId,mounted}}/>;
+ return <MarksWorkspace key={owner} {...{results:termMappedResults,availableTerms:knownTerms,mode,studentProfile,owner,currentOwner,searchId,mounted}}/>;
 }
-function MarksWorkspace({results,mode,studentProfile,owner,currentOwner,searchId,mounted}){
+function MarksWorkspace({results,availableTerms,mode,studentProfile,owner,currentOwner,searchId,mounted}){
  const [year,setYear]=useState('all'),[semester,setSemester]=useState('all'),[division,setDivision]=useState('unit'),[query,setQuery]=useState(''),[report,setReport]=useState('all'),[session,setSession]=useState('all'),[assessment,setAssessment]=useState('all');
  const [exporting,setExporting]=useState(''),[exportError,setExportError]=useState('');
  const selection=useMemo(()=>selectMarks(results,{year,semester,division,query,report,session,assessment}),[results,year,semester,division,query,report,session,assessment]);
- const years=academicYearOptions(results);
+ const years=academicYearOptions([...results,...availableTerms.map(semester=>({semester}))]);
+ const visibleTerms=[...new Set([...selection.semesters.map(item=>item.key),...availableTerms])].filter(term=>year==='all' || academicYearKey(term)===year).sort(compareAcademicTerms).map(key=>selection.semesters.find(item=>item.key===key) || {key,sourceLabels:[key]});
  const filtered=year!=='all' || semester!=='all' || query.trim() || report!=='all' || session!=='all' || assessment!=='all';
  function reset(){setYear('all');setSemester('all');setQuery('');setReport('all');setSession('all');setAssessment('all');setExportError('');}
  async function exportReport(type){
@@ -48,7 +52,7 @@ function MarksWorkspace({results,mode,studentProfile,owner,currentOwner,searchId
  return <div className="marks-dashboard">
   <p className="marks-intro">Unit tests, mid-terms, lab and internal marks from your source reports.</p>
   <Field label="Academic year"><select value={year} onChange={event=>{setYear(event.target.value);setSemester('all');setSession('all');}}><option value="all">All years</option>{years.map(value=><option key={value} value={String(value)}>{academicYearLabel(value)}</option>)}</select></Field>
-  <div className="marks-semesters" role="group" aria-label="Marks semester"><button type="button" aria-pressed={semester==='all'} onClick={()=>{setSemester('all');setSession('all');}}>All</button>{selection.semesters.map(item=><button type="button" key={item.key} title={`${semesterToYearLabel(item.key)} · Source: ${item.sourceLabels.join(', ')}`} aria-label={`Semester ${item.key}`} aria-pressed={semester===item.key} onClick={()=>{setSemester(item.key);setSession('all');}}>{semesterToYearShort(item.key)}</button>)}</div>
+  <div className="marks-semesters" role="group" aria-label="Marks semester"><button type="button" aria-pressed={semester==='all'} onClick={()=>{setSemester('all');setSession('all');}}>All</button>{visibleTerms.map(item=><button type="button" key={item.key} title={`${semesterToYearLabel(item.key)} · Source: ${item.sourceLabels.join(', ')}`} aria-label={`Semester ${item.key}`} aria-pressed={semester===item.key} onClick={()=>{setSemester(item.key);setSession('all');}}>{semesterToYearShort(item.key)}</button>)}</div>
   <div className="marks-divisions" role="group" aria-label="Mark division">{Object.entries(marksDivisions).map(([key,item])=><button type="button" key={key} aria-pressed={division===key} onClick={()=>{setDivision(key);setAssessment('all');}}>{item.label}</button>)}</div>
   <div className="marks-search"><Search size={20}/><input id={searchId} type="search" aria-label="Search marks by subject" placeholder="Search subjects by code or name…" value={query} onChange={event=>setQuery(event.target.value)}/></div>
   <details className="academic-tools marks-source-tools"><summary><SlidersHorizontal size={16}/><span>Report & assessment filters</span><small>{report!=='all' || session!=='all' || assessment!=='all'?'Filters applied':'All source reports'}</small><ChevronDown size={16}/></summary><div className="academic-tools-content results-filters">

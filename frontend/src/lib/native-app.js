@@ -1,6 +1,6 @@
 import {ANDROID_PACKAGE_ID,validateAndroidRelease} from './app-release.js';
 const clients=new WeakMap(),runtimes=new WeakMap();
-const actions=new Set(['hello','beginFile','appendFile','finishFile','cancelFile','share','downloadApk','notificationPermission','notify','backgroundNotifications','notificationSettings']);
+const actions=new Set(['hello','beginFile','appendFile','finishFile','cancelFile','share','downloadApk','notificationPermission','notify','backgroundNotifications','notificationSettings','pushToken']);
 const MAX_FILE=15*1024*1024,CHUNK=64*1024;
 function bridge(){const value=globalThis.window?.VeltechNativeBridge;return value && typeof value.postMessage==='function'?value:null;}
 export const isNativeShell=()=>!!bridge();

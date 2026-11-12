@@ -1,3 +1,5 @@
+import {secondarySource} from '../services/university-sources.js';
+import {verifiedPortalStudent} from '../services/portal-password.js';
 import {academicLinks} from '../services/academic-links.js';
 import User from '../../models/User.js';
 import {hasAdminPermission} from '../../../../shared/admin-access.mjs';
@@ -58,7 +60,7 @@ export function registerAcademics(router,config) {
   router.get('/academics/sync-status',config.auth,async(req,res)=>{
     const {token}=await linkFor(req.user);
     res.set('Cache-Control','private, no-store');
-    res.json(await config.academic.request(token,'/campus/sync-status'));
+    res.json({...await config.academic.request(token,'/campus/sync-status'),secondaryFallbackAvailable:verifiedPortalStudent(req.user) && (await secondarySource()).enabled});
   });
   router.get('/academics/documents/:id',config.auth,async(req,res)=>{
     const {token}=await linkFor(req.user);

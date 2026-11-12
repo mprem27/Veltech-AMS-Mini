@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {resultSemesters,semesterToYearLabel,mapSourceSemesters} from '../src/lib/academic-results.js';
+import {academicContentKey} from '../src/lib/workspace-loader.js';
+import {visibleAcademicRows} from '../src/lib/academic-source.js';
+import {officialGradeScale} from '../../shared/percentage-rules.mjs';
+test('source winter and summer terms stay chronological across years',()=>{assert.deepEqual(resultSemesters(['SS2526','WS2425','SS2324','WS2526','SS2425','SW2324'].map(semester=>({semester}))),['SW2324','SS2324','WS2425','SS2425','WS2526','SS2526']);});
+test('numeric term mapping requires an explicit matching regulation rule',()=>{const rows=[{semester:'WS2324'},{semester:'SS2324'},{semester:'WS2526'}];assert.equal(mapSourceSemesters(rows,{batch:'2023-2027'},null),rows);assert.deepEqual(mapSourceSemesters(rows,{batch:'2023-2027'},{firstTerm:'Winter'}).map(r=>r.semester),['1','2','5']);assert.equal(semesterToYearLabel('5'),'Year 3 · Semester 5');});
+test('content version ignores progress-only timestamps and handles a missing initial status',()=>{assert.equal(academicContentKey(null),'[]');assert.equal(academicContentKey({contentVersion:'one',lastSuccessAt:'old'}),academicContentKey({contentVersion:'one',lastSuccessAt:'new'}));});
+test('secondary source results are visible without admitting student-imported grades',()=>{const rows=[{source:'ams',grade:'A'},{source:'results-portal',grade:'B'},{source:'student-import',grade:'S'}];assert.equal(visibleAcademicRows({results:rows},'results').length,2);assert.equal(visibleAcademicRows({credits:rows},'credits').length,1);});
+test('a scoped administrator grade definition applies only to its verified programme and regulation',()=>{const profile={degree:'B.Tech',regulation:'Fictional R2030',batch:'2030-2034',branch:'CSE'},rule={batch:'2030-2034',programme:'B.Tech',regulation:'Fictional R2030',departmentScope:'all',department:'',scopeVersion:2,verifiedAt:'2026-11-12',factor:10,offset:0,sourceUrl:'https://www.veltech.edu.in/fixture.pdf',sourceClause:'Fictional controlled test',gradeScale:[{grade:'X',points:8}]};assert.equal(officialGradeScale(profile,[rule])[0].points,8);assert.deepEqual(officialGradeScale({...profile,regulation:'Different'},[rule]),[]);});

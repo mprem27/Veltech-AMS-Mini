@@ -8,13 +8,13 @@ import re
 from urllib.parse import urljoin,urlsplit
 from bs4 import BeautifulSoup
 
-MAX_REPORT_VIEWS = 36
-REPORT_SECONDS = 50
+MAX_REPORT_VIEWS = 72
+REPORT_SECONDS = 35
 _STATE = re.compile(r'__(?:VIEWSTATE\d*|VIEWSTATEFIELDCOUNT|VIEWSTATEGENERATOR|EVENTVALIDATION|EVENTTARGET|EVENTARGUMENT|LASTFOCUS)\Z')
 _FORMS = {
-    '/SemesterMark.aspx':('ctl00$MainContent$YoPList',None,None,r'(?:May|Nov)\.20\d{2}','semester-grades'),
-    '/InternalMark.aspx':('ctl00$MainContent$Semlist','ctl00$MainContent$Button1','Get Internal Marks',r'(?:SS|WS|SW)\d{4}','internal-marks'),
-    '/Marks.aspx':('ctl00$MainContent$Semlist','ctl00$MainContent$Button1','Get Marks',r'(?:SS|WS|SW)\d{4}','assessment-marks'),
+    '/SemesterMark.aspx':('ctl00$MainContent$YoPList',None,None,r'(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.20\d{2}','semester-grades'),
+    '/InternalMark.aspx':('ctl00$MainContent$Semlist','ctl00$MainContent$Button1','Get Internal Marks',r'(?:(?:SS|WS|SW)\d{4}|[1-9]|1[0-6])','internal-marks'),
+    '/Marks.aspx':('ctl00$MainContent$Semlist','ctl00$MainContent$Button1','Get Marks',r'(?:(?:SS|WS|SW)\d{4}|[1-9]|1[0-6])','assessment-marks'),
 }
 
 
@@ -50,9 +50,9 @@ def report_choices(html,url):
                               'eventTarget':f'ctl00$MainContent$RadioButton{number}'})
         if not modes:
             return []
-        values.sort(key=lambda value:(value.split('.')[1],value.startswith('Nov')),reverse=True)
-        return [{'value':value,'kind':kind,**mode} for mode in modes for value in values[:12]]
-    return [{'value':value,'kind':kind} for value in values[:12]]
+        values.sort(key=lambda value:(value.split('.')[1],['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].index(value.split('.')[0])),reverse=True)
+        return [{'value':value,'kind':kind,**mode} for mode in modes for value in values[:24]]
+    return [{'value':value,'kind':kind} for value in values[:24]]
 
 
 def report_payload(html,url,value,result_type=None):
@@ -82,28 +82,50 @@ def report_payload(html,url,value,result_type=None):
     return fields
 
 
+def selected_report_choice(html,url):
+    choices=report_choices(html,url)
+    if not choices:return None
+    name=_FORMS[urlsplit(url).path][0];soup=BeautifulSoup(html,'html.parser');select=soup.find('select',attrs={'name':name})
+    selected=select.find('option',selected=True) or select.find('option')
+    value=str(selected.get('value','')) if selected else ''
+    radio=soup.select_one('input[type="radio"][name="ctl00$MainContent$group1"]:checked')
+    return next((choice for choice in choices if choice['value']==value and (not choice.get('radioValue') or radio and choice['radioValue']==radio.get('value'))),None)
+
+
 async def iter_read_only_reports(session,response,adapter,budget,deadline):
     from app.services.ams.academic_pages import fetch_bounded_html,_login_or_error
-    url = str(response.url)
-    current = response
-    for choice in report_choices(response.text,url):
-        if budget[0] >= MAX_REPORT_VIEWS:
-            return
-        remaining = deadline - asyncio.get_running_loop().time()
-        if remaining <= 0:
-            return
-        payload = report_payload(current.text,url,choice['value'],choice.get('resultType'))
-        if payload is None:
-            return
-        budget[0] += 1
+    from app.services.ams.ams_adapter import AmsAuthenticationError
+    url=str(response.url);current=response;choices=report_choices(response.text,url)
+    seen=session.setdefault('_ams_report_checked',{});now=asyncio.get_running_loop().time()
+    selected=selected_report_choice(response.text,url)
+    identity=lambda choice:url+'#'+choice['value']+'#'+choice.get('resultType','')
+    if selected:
+        response.extensions['ams_report']=selected
+        seen[identity(selected)]=now
+    # Unread history is first. Completed historic selections are rechecked after
+    # five minutes; the default/current report is fetched fresh on each sync.
+    pending=[choice for choice in choices if now-seen.get(identity(choice),float('-inf'))>=300]
+    pending.sort(key=lambda choice:(identity(choice) in seen,seen.get(identity(choice),0)))
+    state=session.setdefault('_ams_report_pending',{});state[url]=len(pending)
+    for choice in pending:
+        if budget[0]>=MAX_REPORT_VIEWS:break
+        remaining=deadline-asyncio.get_running_loop().time()
+        if remaining<=0:break
+        payload=report_payload(current.text,url,choice['value'],choice.get('resultType'))
+        if payload is None:break
+        budget[0]+=1
         try:
             async with asyncio.timeout(remaining):
-                next_view = await fetch_bounded_html(session['client'],url,method='POST',data=payload)
-        except TimeoutError:
-            return
-        if _login_or_error(next_view.text,adapter):
-            raise ValueError('AMS report returned an authentication page.')
-        next_view.extensions['ams_report'] = choice
-        session.setdefault('_ams_view_cache',{})[url+'#report-'+choice['value']+'-'+choice.get('resultType','')] = next_view
-        current = next_view
+                next_view=await fetch_bounded_html(session['client'],url,method='POST',data=payload)
+        except (TimeoutError,Exception) as error:
+            if isinstance(error,AmsAuthenticationError):raise
+            # A single unavailable historic session must not hide later terms.
+            continue
+        if _login_or_error(next_view.text,adapter):raise AmsAuthenticationError('AMS report requires authentication.')
+        seen[identity(choice)]=asyncio.get_running_loop().time();state[url]=max(0,state[url]-1)
+        next_view.extensions['ams_report']=choice
+        current=next_view
         yield next_view
+    # This map contains selectors and timestamps only, never report HTML.
+    if len(seen)>300:
+        for key in sorted(seen,key=seen.get)[:-300]:seen.pop(key,None)

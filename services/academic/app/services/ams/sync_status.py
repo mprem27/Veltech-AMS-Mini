@@ -30,7 +30,7 @@ def begin_sync(db,sid):
                       'recordCount':old.get('recordCount',0),'source':old.get('source','unavailable'),
                       'retained':bool(old.get('lastSuccessAt'))}
     value={'state':'syncing','source':'ams','lastAttemptAt':now,'lastSuccessAt':previous.get('lastSuccessAt'),
-           'message':'Reading your authenticated AMS records.','modules':modules}
+           'message':'Reading your authenticated AMS records.','contentVersion':previous.get('contentVersion'),'modules':modules}
     db.timetable_metadata.update_one({'studentId':sid},{'$set':{'amsSync':value}},upsert=True)
 
 
@@ -101,7 +101,7 @@ def read_sync_status(db,sid):
                 'message':'Sign in to AMS to sync your records.',
                 'modules':[{'id':key,'label':label,'state':'unavailable','lastAttemptAt':None,'lastSuccessAt':None,
                             'error':None,'recordCount':0,'source':'unavailable','retained':False} for key,label in MODULES.items()]}
-    result={key:stored.get(key) for key in ('state','source','lastAttemptAt','lastSuccessAt','message')}
+    result={key:stored.get(key) for key in ('state','source','lastAttemptAt','lastSuccessAt','message','contentVersion')}
     result['documentCache']=_cache_stats(db,sid)
     result['modules']=[stored.get('modules',{}).get(key,{'id':key,'label':label,'state':'unavailable','lastAttemptAt':None,
         'lastSuccessAt':None,'error':None,'recordCount':0,'source':'unavailable','retained':False}) for key,label in MODULES.items()]
