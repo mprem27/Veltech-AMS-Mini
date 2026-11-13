@@ -1,5 +1,4 @@
 import {syncMutationFeedback} from '../lib/sync-feedback';
-import OfficialLinks from '../components/OfficialLinks';
 import LiveReminderHub from '../components/LiveReminderHub';
 import {lazy,Suspense,useState} from 'react';
 import {ChevronRight,RefreshCw,CalendarDays,BookOpen,ChartNoAxesColumn,ClipboardList} from 'lucide-react';
@@ -39,7 +38,6 @@ export default function Home({navigate,openEvent,openNotice}){
   <div className="home-day-grid"><section className="panel home-subjects-panel"><AttendanceOverview subjects={data.subjects} onNavigate={navigate} embedded showOverall={false} title="Attendance by subject" onReconnect={()=>setReconnect(true)}/></section><ClassTimeline classes={data.classes} onNavigate={navigate}/></div>
   <section className="clarity-home-shortcuts"><SectionTitle title="Quick access" action="Academics" onAction={()=>navigate('academics')}/><div className="home-simple-links">{[['attendance','Attendance',ChartNoAxesColumn],['academics','Results',BookOpen],['marks','Marks',ClipboardList],['timetable','Weekly timetable',CalendarDays]].map(([page,label,Icon])=><button type="button" key={page} onClick={()=>navigate(page==='marks'?'academics':page,page==='marks'?'marks':page==='academics'?'results':undefined)}><Icon size={20}/><span>{label}</span><ChevronRight size={16}/></button>)}</div></section>
   {data.notices.length?<section className="clarity-college-updates"><SectionTitle title="College updates" action="View inbox" onAction={()=>navigate('notifications')}/><div className="panel clarity-link-list">{data.notices.slice(0,2).map(notice=><button type="button" key={notice.id||notice._id} onClick={()=>openNotice(notice)}><span><strong>{notice.title}</strong><small>{notice.category||'College update'}</small></span><ChevronRight size={17}/></button>)}</div></section>:null}
-  <OfficialLinks mode={mode}/>
   <HomeReels/>
   <section className="clarity-home-events"><SectionTitle title="Campus events" action="View all" onAction={()=>navigate('events')}/>{data.events.length?<div className="home-event-grid">{data.events.slice(0,2).map(event=><EventCard compact key={event.id||event._id} event={event} onOpen={openEvent}/>)}</div>:<EmptyState title="No published events" description="College events will appear here when organizers publish them."/>}</section>
   <div className="clarity-home-sync"><SourceSyncStatus/><button className="text-button" onClick={()=>setReconnect(true)}>Link or reconnect AMS<ChevronRight size={14}/></button><span className="clarity-home-date">{displayDate(today,{weekday:'long',year:undefined,month:'long'})}</span></div>

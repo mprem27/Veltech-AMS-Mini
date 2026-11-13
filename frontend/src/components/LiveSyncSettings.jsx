@@ -4,6 +4,7 @@ import {useCampus} from '../context/CampusContext';
 import {useAppPreferences} from '../context/AppPreferences';
 import {Field,Button,Feedback,SectionTitle} from './UI';
 import SourceSyncStatus from './SourceSyncStatus';
+import {syncMutationFeedback} from '../lib/sync-feedback';
 import '../live-sync.css';
 
 const INTERVALS=[
@@ -21,8 +22,8 @@ export default function LiveSyncSettings(){
   if(busy || mode!=='connected')return;
   setBusy(true);setError('');setMessage('');
   try{
-   await refreshUniversity();
-   setMessage('Sync requested. Updated records will appear as each section finishes.');
+   const result=await refreshUniversity();
+   setMessage(syncMutationFeedback(result,'University check requested.').text);
   }catch(e){setError(e?.message || 'The university sync could not start.');}
   finally{setBusy(false);}
  }
@@ -30,6 +31,7 @@ export default function LiveSyncSettings(){
   <section className="panel settings-section">
    <SectionTitle title="University data refresh"/>
    <p className="muted">AMS records refresh through your verified university session. Sync progress is checked every second while a refresh is running. New requests are limited to one every two minutes so the app does not overload the university portal.</p>
+   <p className="muted">A valid AMS session syncs without CAPTCHA. If it expires, your remembered encrypted password is tried automatically. When the university asks for verification, use Reconnect AMS; repeated automatic login attempts stop until you complete it.</p>
    <SourceSyncStatus detailed/>
    <Field label="Automatic AMS refresh">
     <select value={preferences.refreshSeconds} onChange={e=>update({refreshSeconds:Number(e.target.value)})} disabled={mode!=='connected'}>

@@ -35,7 +35,7 @@ def unsafe_view_path(path):
 # Matching is explicit; column positions, element IDs and unlabeled text never
 # substitute for source labels. Result values retain the source's text.
 _HEADERS = {
-    'code': {'coursecode', 'subjectcode', 'papercode'},
+    'code': {'coursecode', 'subjectcode', 'papercode', 'subjectid', 'courseid'},
     'name': {'coursename', 'subjectname', 'papername', 'subject', 'course'},
     'total': {'total', 'totalclasses', 'totalcount', 'classesconducted', 'classesheld', 'totalhours', 'conductedhours', 'totalclassesconducted', 'conductedclasses', 'totalperiods'},
     'present': {'present', 'presentcount', 'presentclasses', 'classesattended', 'attendedclasses', 'attended', 'attendedhours', 'presenthours', 'presentperiods'},
@@ -52,9 +52,9 @@ _HEADERS = {
     'overallPercentage': {'overallpercentage','aggregatepercentage','cumulativepercentage'},
     'resultStatus': {'result', 'resultstatus', 'passfail'},
     'studentIdentifier': {'stuid', 'studentid', 'vtunumber', 'rollnumber'},
-    'testMark1': {'test1','unittest1','cat1','cati','testmarki','iat1', 'testmark1'}, 'testMark2': {'test2','unittest2','cat2','catii','testmarkii','iat2', 'testmark2'}, 'testMark3': {'test3','unittest3','cat3','catiii','testmarkiii','iat3', 'testmark3'},
-    'midTestMark1': {'midtest1','midterm1','midtermi','midtermmark1', 'midtestmark1'}, 'midTestMark2': {'midtest2','midterm2','midtermii','midtermmark2', 'midtestmark2'},
-    'labMark': {'labmarks','practicalmark','practicalmarks', 'labmark'}, 'assignmentMark': {'assignment','assignmentmarks', 'assignmentmark'}, 'internalMark': {'internalmark','internalmarks','finalinternalmark','finalinternalmarks','totalinternal', 'finalinternal'},
+    'testMark1': {'test1','unittest1','cat1','cati','testmarki','iat1', 'testmark1','test1marks','unittest1marks','cia1'}, 'testMark2': {'test2','unittest2','cat2','catii','testmarkii','iat2', 'testmark2','test2marks','unittest2marks','cia2'}, 'testMark3': {'test3','unittest3','cat3','catiii','testmarkiii','iat3', 'testmark3','test3marks','unittest3marks','cia3'},
+    'midTestMark1': {'midtest1','midterm1','midtermi','midtermmark1', 'midtestmark1','mt1','mt1marks','midtermtest1','midtermtest1marks'}, 'midTestMark2': {'midtest2','midterm2','midtermii','midtermmark2', 'midtestmark2','mt2','mt2marks','midtermtest2','midtermtest2marks'},
+    'labMark': {'labmarks','practicalmark','practicalmarks', 'labmark','laboratorymarks','practicalinternalmarks'}, 'assignmentMark': {'assignment','assignmentmarks', 'assignmentmark','assignmenttotal','totalassignmentmarks'}, 'internalMark': {'internalmark','internalmarks','finalinternalmark','finalinternalmarks','totalinternal', 'finalinternal','internalassessment','internalassessmentmarks','internal','iamarks','ciamarks','continuousinternalassessment'},
 }
 
 

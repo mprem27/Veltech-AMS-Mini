@@ -4,6 +4,7 @@ import {hasAdminPermission} from '../../../../shared/admin-access.mjs';
 import User from '../../models/User.js';
 import {AcademicCalendarEntry} from '../models/academic-calendar.js';
 import {Audit} from '../models.js';
+import {StudentPlan,studentPlanView} from './student-plans.js';
 import {campusRole} from '../policy.js';
 import {fail,validateId} from '../security.js';
 import {studentExamAudience,departmentKey} from '../services/exam-audience.js';
@@ -111,6 +112,15 @@ export function registerAcademicCalendar(router,config){
   const rows=candidates.filter(row=>row.scope!=='department' || departmentKey(row.department)===department);
   rows.sort((a,b)=>ranks[b.scope]-ranks[a.scope] || +new Date(b.updatedAt)-+new Date(a.updatedAt) || String(b._id).localeCompare(String(a._id)));
   const effective=new Map();for(const row of rows)if(!effective.has(row.date))effective.set(row.date,present(row));
+  const plans=(await StudentPlan.find({kind:'calendar',status:'published',$or:[{lastWorkingDay:{$lt:req.query.to},resumeDate:{$gt:req.query.from}},{'milestones.date':{$gte:req.query.from,$lte:req.query.to}}]}).sort({updatedAt:-1}).lean()).filter(row=>studentPlanView(row,audience || {verified:false,department}));
+  plans.sort((a,b)=>Number(!!b.department)-Number(!!a.department) || +new Date(b.updatedAt)-+new Date(a.updatedAt));
+  for(const plan of plans){
+   for(const entry of plan.milestones || [])if(entry.mode==='holiday' && entry.date>=req.query.from && entry.date<=req.query.to && !effective.has(entry.date))effective.set(entry.date,{id:'plan:'+plan._id+':'+entry.date,date:entry.date,mode:'holiday',label:entry.label,reason:plan.title,scope:plan.department?'department':'college',source:'administrator',classes:[]});
+   for(let timestamp=Date.parse(req.query.from+'T12:00:00Z');timestamp<=Date.parse(req.query.to+'T12:00:00Z');timestamp+=86400000){
+    const date=new Date(timestamp).toISOString().slice(0,10);
+    if(date>plan.lastWorkingDay && date<plan.resumeDate && !effective.has(date))effective.set(date,{id:'plan:'+plan._id+':'+date,date,mode:'holiday',label:'Semester instructional break',reason:plan.title,scope:plan.department?'department':'college',source:'administrator',classes:[]});
+   }
+  }
   res.json({entries:[...effective.values()].sort((a,b)=>a.date.localeCompare(b.date)),source:'administrator'});
  });
  router.post('/academic-calendar',config.auth,async(req,res)=>{

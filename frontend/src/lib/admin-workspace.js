@@ -19,6 +19,8 @@ const NAV_GROUPS=[
  ]},
  {label:'Operations',links:[
   {to:'/academic-calendar',label:'Calendar & holidays',phoneLabel:'Calendar',icon:'CalendarRange',permission:'calendar'},
+  {to:'/semester-training',label:'Semester calendar imports',icon:'CalendarRange',permission:'calendar'},
+  {to:'/training-plans',label:'Placement training',icon:'BriefcaseBusiness',permission:'placements'},
   {to:'/schedules/manage',label:'Semester schedules',icon:'CalendarRange',permission:'calendar'},
   {to:'/event-operations',label:'Event operations',icon:'ClipboardList',permission:'events'},
   {to:'/admin/moderation',label:'Community moderation',icon:'ShieldCheck',permission:'moderation'},

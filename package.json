@@ -1,6 +1,6 @@
 {
   "name": "veltech-ams-mini",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "private": true,
   "scripts": {
     "setup": "npm --prefix frontend ci && npm --prefix services/campus ci",
@@ -10,6 +10,7 @@
     "dev:api": "node scripts/dev-api.mjs",
     "doctor": "node scripts/doctor.mjs",
     "test": "npm --prefix frontend test && npm --prefix services/campus test",
-    "email:check": "node services/campus/campus/scripts/mail-check.js"
+    "email:check": "node services/campus/campus/scripts/mail-check.js",
+    "release:check": "node scripts/release-check.mjs"
   }
 }

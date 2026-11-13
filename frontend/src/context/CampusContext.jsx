@@ -142,6 +142,7 @@ export function CampusProvider({children}) {
   const current=()=>!abort.signal.aborted && generation===socialGeneration.current && isCurrentAccount(owner);
   const stop=startAcademicRefresh({getSnapshotStatus:()=>snapshotStatus.current,initialStatus:liveRef.current.syncStatus,isCurrent:current,refreshSeconds:preferences.refreshSeconds,
    requestRefresh:()=>request('/academics/ams/refresh',{method:'POST',body:{},signal:abort.signal}),
+   requestSecondary:()=>request('/academics/secondary-results',{method:'POST',body:{},signal:abort.signal}),
    onRefreshState:sourceRefresh=>setLive(previous=>current()?mergeWorkspace(previous,{sourceRefresh}):previous),
    readStatus:()=>request('/academics/sync-status',{signal:abort.signal}),
    readWorkspace:async()=>{const revision=++academicRevision.current;return {revision,value:await workspaceReader.current(owner,{signal:abort.signal})};},

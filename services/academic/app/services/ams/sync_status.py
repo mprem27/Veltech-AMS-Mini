@@ -114,4 +114,7 @@ def read_sync_status(db,sid):
         except (ValueError,TypeError):result.update(state='failed',message='AMS sync status unavailable. Sign in to AMS again to retry.')
         if result['state']=='failed':
             result['modules']=[{**module,'state':'error','error':result['message']} if module.get('error')=='Sync in progress.' else module for module in result['modules']]
+    from bson import ObjectId
+    secondary=(db.users.find_one({'_id':ObjectId(sid)},{'secondaryResultsSync':1}) or {}).get('secondaryResultsSync') if ObjectId.is_valid(sid) else None
+    if secondary:result['secondaryResults']={key:secondary.get(key) for key in ('state','attemptedAt','message','sourceUrl')}
     return serialize_document(result)

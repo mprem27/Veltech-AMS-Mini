@@ -65,6 +65,7 @@ import {registerCommunityReports} from './routes/community-reports.js';
 import {registerFacultyExams} from './routes/faculty-exams.js';
 import {initializeFormModels} from './form-models.js';
 import {registerAcademicCalendar} from './routes/academic-calendar.js';
+import {registerStudentPlans} from './routes/student-plans.js';
 import {AcademicCalendarEntry} from './models/academic-calendar.js';
 import {registerTimetableRooms} from './routes/timetable-rooms.js';
 import {TimetableRoomOverride} from './models/timetable-room.js';
@@ -87,6 +88,7 @@ export function createCampusApp(options={}) {
   app.use('/api/campus/academics/import',express.json({limit:'6mb'}));
   app.use('/api/campus/faculty-exams',express.json({limit:'4mb'}));
   app.use('/api/campus/exam-plans',express.json({limit:'4mb'}));
+  app.use('/api/campus/student-plans',express.json({limit:'6mb'}));
   app.use(express.json({limit:'1mb'}));
   const router=express.Router();
   config.trafficControls=createCampusTrafficControls({production,loginLimit:options.loginLimit,identityRateLimit:options.identityRateLimit});
@@ -104,7 +106,7 @@ export function createCampusApp(options={}) {
   registerPublishingOptions(router,config);registerCampusDocuments(router,config);registerExamPlans(router,config);registerExamSeating(router,config);registerAdminMessages(router,config);registerAdminCommunity(router,config);registerEventOperations(router,config);registerAdminDirectory(router,config);registerBatchRules(router,config);registerAuth(router,config);registerIdentity(router,config);registerPortalLogin(router,config);registerMedia(router,config);registerAcademics(router,config);registerEvents(router,config);registerEventExtras(router,config);registerSocial(router,config);registerMediaSocial(router,config);registerCommunityExtras(router,config);registerCommunityReports(router,config);registerActivity(router,config);registerRecommendations(router,config);registerPlacements(router,config);registerManagement(router,config);registerForms(router,config);registerFacultyExams(router,config);
   registerAppRelease(router,{directory:config.apkDirectory});
   registerSchedules(router,config);
-  registerAcademicCalendar(router,config);
+  registerAcademicCalendar(router,config);registerStudentPlans(router,config);
   registerTimetableRooms(router,config);
   app.use('/api/campus',router);
   registerUniversitySources(router,config);

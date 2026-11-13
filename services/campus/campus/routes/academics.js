@@ -60,7 +60,8 @@ export function registerAcademics(router,config) {
   router.get('/academics/sync-status',config.auth,async(req,res)=>{
     const {token}=await linkFor(req.user);
     res.set('Cache-Control','private, no-store');
-    res.json({...await config.academic.request(token,'/campus/sync-status'),secondaryFallbackAvailable:verifiedPortalStudent(req.user) && (await secondarySource()).enabled});
+    const canRenew=verifiedPortalStudent(req.user) && await AcademicLink.exists({user:req.user._id,academicId:req.user.portalAcademicId,email:req.user.email,sealedPortalPassword:{$type:'string'},'sourceRenewal.state':{$nin:['verification_required','password_required']}});
+    res.json({...await config.academic.request(token,'/campus/sync-status'),...(canRenew?{automaticReconnectAvailable:true}:{}),secondaryFallbackAvailable:verifiedPortalStudent(req.user) && (await secondarySource()).enabled});
   });
   router.get('/academics/documents/:id',config.auth,async(req,res)=>{
     const {token}=await linkFor(req.user);

@@ -4,7 +4,7 @@ import {getMessaging} from 'firebase-admin/messaging';
 import Notification from '../../models/Notification.js';
 import User from '../../models/User.js';
 import {verifiedPortalStudent} from './portal-password.js';
-import {queueSecondary} from './university-sources.js';
+import {refreshUniversityRecords} from './source-refresh.js';
 import {Session} from '../models.js';
 const deviceSchema=new mongoose.Schema({installationId:{type:String,unique:true},user:{type:mongoose.Schema.Types.ObjectId,index:true},session:mongoose.Schema.Types.ObjectId,token:{type:String,select:false},enabledAt:Date,expiresAt:{type:Date,expires:0}},{timestamps:true});
 const deliverySchema=new mongoose.Schema({notification:mongoose.Schema.Types.ObjectId,source:{type:String,default:'social'},device:mongoose.Schema.Types.ObjectId,user:mongoose.Schema.Types.ObjectId,status:{type:String,default:'queued'},attempts:{type:Number,default:0},nextAttemptAt:{type:Date,default:Date.now},lockedUntil:Date},{timestamps:true});deliverySchema.index({notification:1,device:1,source:1},{unique:true});
@@ -49,13 +49,13 @@ export async function refreshNativeInboxes(config,{provider=firebaseProvider}={}
  const {academicLinks}=await import('./academic-links.js');const {syncRelevantNotifications}=await import('./notifications.js');
  const devices=await NativePushDevice.find({expiresAt:{$gt:new Date()}}).sort({updatedAt:-1}).limit(1000).lean();const ids=[...new Set(devices.map(d=>String(d.user)))];
  for(let offset=0;offset<ids.length;offset+=5)await Promise.allSettled(ids.slice(offset,offset+5).map(async id=>{
-  if(!await Session.exists({_id:{$in:devices.filter(d=>String(d.user)===id).map(d=>d.session)},user:id,expiresAt:{$gt:new Date()}}))return;
+  const activeSession=await Session.findOne({_id:{$in:devices.filter(d=>String(d.user)===id).map(d=>d.session)},user:id,expiresAt:{$gt:new Date()}});if(!activeSession)return;
   const user=await User.findOne({_id:id,isActive:{$ne:false}});if(!user)return;
   await syncRelevantNotifications(user);
   if(verifiedPortalStudent(user)){
    await NativeSourcePoll.init();let admitted=false;
    try{admitted=!!await NativeSourcePoll.findOneAndUpdate({user:user._id,$or:[{nextAt:{$lte:new Date()}},{nextAt:null}]},{$set:{nextAt:new Date(Date.now()+120000)}},{upsert:true,returnDocument:'after'});}catch(error){if(error.code!==11000)throw error;}
-   if(admitted){try{await academicLinks(config).read(user,'/campus/ams/refresh','POST',{});}catch(error){if([401,409,502,503].includes(error.status))try{await queueSecondary(user,config);}catch{}}}
+   if(admitted)try{await refreshUniversityRecords(user,config,{sessionId:activeSession._id});}catch{}
   }
   try{const rows=await academicLinks(config).read(user,'/notifications');for(const row of (Array.isArray(rows)?rows:[]).slice(0,100)){if(!/^[a-f0-9]{24}$/i.test(row.id || row._id || '') || row.read || row.isRead || !row.createdAt)continue;await queueNativePush({_id:row.id || row._id,toUser:user._id,createdAt:new Date(row.createdAt),source:'academic'},{provider,dispatch:false});}}catch{}
  }));
