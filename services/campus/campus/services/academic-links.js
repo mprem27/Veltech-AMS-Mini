@@ -1,3 +1,4 @@
+import User from '../../models/User.js';
 import {duplicateKey} from '../security.js';
 import {AcademicLink} from '../models.js';
 import {encryptToken,decryptToken,fail} from '../security.js';
@@ -13,6 +14,7 @@ export function academicLinks(config){
     const result=await config.academic.bootstrap({campusId:String(user._id),email:user.email,name:user.name,department:user.department || ''},academicId);
     if(result.user?.email?.toLowerCase()!==user.email || !result.token || !result.user.id) fail(403,'Academic workspace identity does not match your campus account');
     if((expectedId && result.user.id!==expectedId) || (user.portalAcademicId && result.user.id!==user.portalAcademicId))fail(403,'Academic workspace ownership changed. Verify your academic connection in Settings.');
+    if(!await User.exists({_id:user._id,isActive:{$ne:false}}))fail(409,'The campus account is no longer active.');
     const fields={academicId:result.user.id,email:user.email,sealedToken:encryptToken(result.token,config.linkKey),managed:true};
     let link;
     try {

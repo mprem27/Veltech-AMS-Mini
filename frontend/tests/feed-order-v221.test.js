@@ -9,6 +9,7 @@ import {moduleUrl} from './helpers/jsx.js';
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const react=JSON.stringify(import.meta.resolve('react')),empty=moduleUrl('export default ()=>null;');
 const replacements={
+ '../components/CommunityHeader':moduleUrl('export default ()=>null;'),
  '../hooks/useCommunityPage':moduleUrl('export default ()=>globalThis.__feedPage;'),
  '../context/CampusContext':moduleUrl('export const useCampus=()=>globalThis.__feedCampus;'),
  '../context/AppPreferences':moduleUrl('export const useAppPreferences=()=>({preferences:{showStories:false}});'),

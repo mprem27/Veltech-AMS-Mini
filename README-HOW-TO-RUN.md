@@ -1,4 +1,4 @@
-# Veltech Mini AMS 2.2.1 — Run guide
+# Veltech Mini AMS 2.1.3 — Run guide
 
 ## Full application on Windows
 
@@ -70,7 +70,7 @@ Enable system or browser alerts in **Settings → Notifications** and allow the 
 
 ## Included Android preview APK
 
-This package includes `android/out/veltech-ams-mini-v2.2.1-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update the distributed v2.3.5 APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
+This package includes `android/out/veltech-ams-mini-v2.1.3-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update the distributed v2.3.5 APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
 
 Rebuild a preview with JDK 21 and the Android SDK:
 
@@ -173,8 +173,19 @@ npm --prefix android ci
 node .\scripts\release-check.mjs --preview
 ```
 
-The preview script defaults to android/config.v2.2.1-preview.json, builds the web assets and writes android/out/veltech-ams-mini-v2.2.1-preview.apk. It does not publish anything. Missing private configuration reported by release-check is expected in this source archive. A local preview cannot update an app signed with a different production key. Use a separate test phone/profile; preserve existing user data and private keys.
+The preview script defaults to android/config.v2.1.3-preview.json, builds the web assets and writes android/out/veltech-ams-mini-v2.1.3-preview.apk. It does not publish anything. Missing private configuration reported by release-check is expected in this source archive. A local preview cannot update an app signed with a different production key. Use a separate test phone/profile; preserve existing user data and private keys.
 
 The APK connects to the configured HTTPS Campus service. The new server endpoints must be deployed with the matching source before phone users can use them. Production android/config.release.json, deployment files, signing keys and environment templates were deliberately retained. Do not run the older production-build example above expecting new release metadata: an approved production version/configuration update and the original signing key are required first.
 
 See docs/RELEASE-v2.2.1.md, docs/PERFORMANCE-v2.2.1.md and docs/VERIFICATION.md for changes, measurements and remaining acceptance checks. Valid university sessions are reused; required CAPTCHA is not bypassed. Secondary results cannot supply fields that the university does not publish.
+
+
+## v2.1.3 social studio and account removal
+
+Community > Create opens the media studio. Choose photos/video, rotate and select Fit entire media or Fill frame. Landscape is the new-upload default; choose Portrait for a tall preview. Select Next: caption & audience on phones. Existing media retains its stored appearance. Reels display vertically with fitted content.
+
+Owner administrators open People & access > View details > Permanent account deletion. Exact username confirmation and their current administrator password are required. No recovery is provided. Shared institutional records and audits remain. If the academic service or file cleanup fails, retry with the same disabled account after resolving that error. Keep operator backups under your own retention policy.
+
+For Android, Settings > Notifications > Allow & connect phone alerts requests system permission and registers this phone with configured Firebase delivery. Phone notification settings opens OS channel controls. Production provider credentials and testing on real phones are required for closed-app acceptance.
+
+The release label is 2.1.3 and preview code 20313, increasing over v2.2.1. The retained production configuration remains unchanged and needs an approved production version update plus the original signing key. The preview build script uses android/config.v2.1.3-preview.json. See docs/RELEASE-v2.1.3.md and docs/VERIFICATION.md.

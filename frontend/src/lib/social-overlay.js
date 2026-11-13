@@ -11,7 +11,7 @@ export const overlayPlacements=Object.freeze([
 ]);
 export function normalizedOverlay(entry={}) {
  const result={...OVERLAY_DEFAULTS};
- for(const [key,allowed] of [['textFont',OVERLAY_FONTS],['textStyle',OVERLAY_STYLES],['filter',MEDIA_FILTERS],['textAlign',['left','center','right']],['mediaAspect',['original','square','portrait','landscape']]])if(allowed.includes(entry[key]))result[key]=entry[key];
+ for(const [key,allowed] of [['textFont',OVERLAY_FONTS],['textStyle',OVERLAY_STYLES],['filter',MEDIA_FILTERS],['textAlign',['left','center','right']],['mediaAspect',['original','square','portrait','landscape']],['mediaFit',['contain','cover']],['mediaRotation',[0,90,180,270]]])if(allowed.includes(entry[key]))result[key]=entry[key];
  for(const [key,{min,max}] of Object.entries(OVERLAY_LIMITS))if(typeof entry[key]==='number' && Number.isFinite(entry[key]))result[key]=Math.min(max,Math.max(min,entry[key]));
  if(isOverlayColor(entry.textColor))result.textColor=entry.textColor;
  return result;
@@ -20,4 +20,11 @@ export function filterStyle(value,intensity=1){const style=Object.hasOwn(filterS
 export function mediaStyle(entry={}) {
  const value=normalizedOverlay(entry),x=value.textX*100,y=value.textY*100;
  return {textAlign:value.textAlign,maxWidth:`${value.textWidth}%`,width:'max-content',overflowWrap:'anywhere',fontFamily:fontFamilies[value.textFont],fontSize:`${value.textSize}px`,'--overlay-size':value.textSize,color:value.textColor,left:`${x}%`,top:`${y}%`,transform:`translate(-${x}%,-${y}%)`};
+}
+
+// Rotation changes the media box, not the uploaded original. Size containment
+// gives quarter turns swapped dimensions so no part escapes its chosen frame.
+export function framedMediaStyle(entry={}) {
+ const value=normalizedOverlay(entry),quarter=value.mediaRotation%180!==0;
+ return {position:'absolute',left:'50%',top:'50%',width:quarter?'100cqh':'100%',height:quarter?'100cqw':'100%',maxWidth:'none',maxHeight:'none',objectFit:value.mediaFit,transform:`translate(-50%,-50%) rotate(${value.mediaRotation}deg)`,filter:filterStyle(value.filter,value.filterIntensity)};
 }

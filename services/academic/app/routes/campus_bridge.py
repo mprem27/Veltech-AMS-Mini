@@ -63,3 +63,25 @@ async def secondary_results(body:SecondaryResultInput,db=Depends(get_db)):
     from app.services.secondary_results import queue_secondary
     try:return await queue_secondary(db,body.academicId,body.principal,body.loginUrl)
     except ValueError as error:raise HTTPException(400,str(error))
+
+
+class AccountPurge(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    campusId:str=Field(pattern=r'^[a-f0-9]{24}$')
+    academicId:str=Field(pattern=r'^[a-f0-9]{24}$')
+
+@router.post('/purge-account',dependencies=[Depends(require_service)])
+async def purge_account(body:AccountPurge,db=Depends(get_db)):
+    from bson import ObjectId
+    own={'_id':ObjectId(body.academicId),'campusUserId':body.campusId}
+    user=db.users.find_one({'_id':ObjectId(body.academicId)})
+    if not user:return {'deleted':True}
+    if user.get('campusUserId')!=body.campusId:raise HTTPException(409,'Academic workspace ownership does not match.')
+    from app.services.ams.active_sessions import active_ams_sessions
+    await active_ams_sessions.revoke(body.academicId)
+    # The student document owns the academic snapshot and encrypted source state.
+    db.users.update_one(own,{'$set':{'active':False}})
+    for collection in ('notifications','push_subscriptions','refresh_tokens'):
+        db[collection].delete_many({'studentId':body.academicId})
+    db.users.delete_one(own)
+    return {'deleted':True}

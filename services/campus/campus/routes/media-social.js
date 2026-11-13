@@ -12,7 +12,7 @@ import {refreshKeyQuery,refreshedItems} from '../services/recommendations.js';
 import {requireOwnedMedia,mediaUrl} from '../services/media-store.js';
 import {AUTHOR_FIELDS,authorView,sameId,hasId,acceptedAuthors,canReadContent,overlayInput,publicationInput,overlayView} from '../services/community-policy.js';
 
-const STORY_FIELDS=['filterIntensity','textAlign','textWidth','mediaAspect','media','type','text','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','tags','views','comments','visibility','hashtags','mentions'];
+const STORY_FIELDS=['mediaRotation','mediaFit','filterIntensity','textAlign','textWidth','mediaAspect','media','type','text','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','tags','views','comments','visibility','hashtags','mentions'];
 export async function initializeMediaSocialIndexes() {
   // An older TTL index deleted stories before they could be archived. Remove only that index.
   let indexes=[];try{indexes=await Story.collection.indexes();}catch(error){if(error.code!==26)throw error;}

@@ -47,14 +47,16 @@ def store_academic_rows(db, student_id, data, *, previous=None):
             else:
                 value=rows[0]
             old=merged.get(key)
-            if kind=='results' and old:
+            if kind=='results':
                 from app.services.result_merge import ASSESSMENTS
-                retained=[field for field in ASSESSMENTS if field not in value and field in old]
+                checkpoint=next((row for row in persisted.get(field,[]) if isinstance(row,dict) and tuple(row.get(k,'') for k in keys)==key),{})
+                fallback={**(old or {}),**checkpoint}
+                retained=[name for name in ASSESSMENTS if name not in value and name in fallback]
                 if retained:
-                    value={**value,**{field:old[field] for field in retained},'retainedFields':retained}
+                    value={**value,**{field:fallback[field] for field in retained},'retainedFields':retained}
                     for retained_field in retained:
                         for suffix in ('Max','Maximum'):
-                            if retained_field+suffix in old:value[retained_field+suffix]=old[retained_field+suffix]
+                            if retained_field+suffix in fallback:value[retained_field+suffix]=fallback[retained_field+suffix]
             comparable=lambda item:{k:v for k,v in item.items() if k not in {'source','sourceUpdatedAt'}}
             merged[key]=old if old and comparable(old)==comparable(value) else {**value,'source':'ams','sourceUpdatedAt':now}
             if kind=='records' and key not in persisted_keys and str(value.get('status','')).lower()=='absent':

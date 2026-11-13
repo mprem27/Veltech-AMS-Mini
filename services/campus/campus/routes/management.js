@@ -1,3 +1,4 @@
+import {permanentlyDeleteAccount} from '../services/permanent-account.js';
 import {sameDepartment} from '../../../../shared/publishing-directory.mjs';
 import {syncAdminAccount} from '../services/admin-records.js';
 import {ADMIN_PERMISSIONS,hasAdminPermission,adminPermissionsFor,isAdminOwner,hasAdminAction,adminActionsFor,validateAdminActions,validateAdminRole} from '../../../../shared/admin-access.mjs';
@@ -8,6 +9,7 @@ import {Audit,Notice,Session,AcademicLink} from '../models.js';
 import {ROLES,campusRole,publicUser,canManageEvent} from '../policy.js';
 import {fail,validateId,httpUrl} from '../security.js';
 export function registerManagement(router,config) {
+  router.post('/management/users/:id/permanent-delete',config.auth,async(req,res)=>res.json(await permanentlyDeleteAccount(req.user,req.params.id,req.body,config)));
   const admin=(req,_res,next)=>{if(campusRole(req.user)!=='admin')fail(403,'Administrator access required');next();};
   const requirePermission=(user,key,action='view')=>{if(!hasAdminAction(user,key,action))fail(403,'This administrator account is not assigned that permission.');};
   const grant=(actor,value)=>{

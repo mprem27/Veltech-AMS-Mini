@@ -39,6 +39,16 @@ class CampusBridgeTests(unittest.TestCase):
             self.fail('single-account bridge is missing')
         return self.client.post(path, json=body or self.body, headers=self.headers if headers is None else headers)
 
+    def test_account_purge_requires_exact_binding_and_service_key(self):
+        user=self.post().json()['user']
+        body={'campusId':self.body['campusId'],'academicId':user['id']}
+        self.assertEqual(self.client.post('/campus/bridge/purge-account',json=body).status_code,403)
+        foreign={**body,'campusId':str(ObjectId())}
+        self.assertEqual(self.client.post('/campus/bridge/purge-account',json=foreign,headers=self.headers).status_code,409)
+        self.assertEqual(self.client.post('/campus/bridge/purge-account',json=body,headers=self.headers).status_code,200)
+        self.assertIsNone(self.db.users.find_one({'_id':ObjectId(user['id'])}))
+        self.assertEqual(self.client.post('/campus/bridge/purge-account',json=body,headers=self.headers).status_code,200)
+
     def test_bridge_rejects_browser_or_wrong_service_key(self):
         self.assertEqual(self.post(headers={}).status_code, 403)
         self.assertEqual(self.post(headers={'X-Campus-Service-Key': 'wrong'}).status_code, 403)
