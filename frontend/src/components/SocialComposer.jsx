@@ -1,3 +1,4 @@
+import {canPublishCommunity} from '../../../shared/admin-access.mjs';
 import {useEffect,useRef,useState} from 'react';
 import {ImagePlus,Film,Send,Type,Upload,Check} from 'lucide-react';
 import {useCampus} from '../context/CampusContext';
@@ -24,10 +25,10 @@ export function validateFile(file,{videoOnly=false}={}) {
  if(file.size>(file.type.startsWith('video/')?25:8)*1024*1024)throw new Error(file.type.startsWith('video/')?'Videos must be 25 MB or smaller.':'Images must be 8 MB or smaller.');
  return file.type.startsWith('video/')?'video':'image';
 }
-export async function uploadSocialFile(file,mode) {
+export async function uploadSocialFile(file,mode,options={}) {
  const kind=validateFile(file);
  if(mode==='demo')return {url:URL.createObjectURL(file),kind,demo:true};
- const form=new FormData();form.append('file',file);return request('/media/upload',{method:'POST',body:form});
+ const form=new FormData();form.append('file',file);return request('/media/upload',{method:'POST',body:form,...options});
 }
 export function OverlayOptions({draft,setDraft,maxTextLength=250,disabled=false}) {
  const appearance=normalizedOverlay(draft);
@@ -37,9 +38,11 @@ export function OverlayOptions({draft,setDraft,maxTextLength=250,disabled=false}
   <div className="v16-filter-heading"><strong>Find your look</strong><span>Applies to your photo or video</span></div>
   <div className="v16-filter-options" role="group" aria-label="Media filters">
    {MEDIA_FILTERS.map(filter=><button key={filter} type="button" aria-pressed={appearance.filter===filter} aria-label={`${optionLabel(filter)} filter`} onClick={()=>change({filter})}>
-    <span className="v16-filter-swatch" style={{filter:filterStyle(filter)}} aria-hidden="true"><span/></span><span>{optionLabel(filter)}</span>
+    <span className="v16-filter-swatch" style={{filter:filterStyle(filter,appearance.filterIntensity)}} aria-hidden="true"><span/></span><span>{optionLabel(filter)}</span>
    </button>)}
   </div>
+  <Field label={`Filter strength · ${Math.round(appearance.filterIntensity*100)}%`}><input type="range" min="0" max="1" step="0.01" value={appearance.filterIntensity} onChange={e=>change({filterIntensity:Number(e.target.value)})}/></Field>
+  <div className="compose-choice-row" role="group" aria-label="Photo layout">{['original','square','portrait','landscape'].map(mediaAspect=><button type="button" key={mediaAspect} aria-pressed={appearance.mediaAspect===mediaAspect} onClick={()=>change({mediaAspect})}>{optionLabel(mediaAspect)}</button>)}</div>
   <details className="social-overlay-options" open>
    <summary><Type size={17}/>Text & layout<span className="v16-overlay-summary">Make it yours</span></summary>
    <div className="v16-overlay-content">
@@ -51,6 +54,8 @@ export function OverlayOptions({draft,setDraft,maxTextLength=250,disabled=false}
      <Field label="Text color" type="color" value={/^#[a-f\d]{6}$/i.test(appearance.textColor)?appearance.textColor:'#ffffff'} onChange={e=>change({textColor:e.target.value})}/>
      <Field label={`Text size · ${appearance.textSize}`}><input type="range" min="16" max="100" value={appearance.textSize} aria-valuetext={`${appearance.textSize} at standard media width`} onChange={e=>change({textSize:Number(e.target.value)})}/></Field>
     </div>
+    <div className="compose-choice-row" role="group" aria-label="Text alignment">{['left','center','right'].map(textAlign=><button type="button" key={textAlign} aria-pressed={appearance.textAlign===textAlign} onClick={()=>change({textAlign})}>{optionLabel(textAlign)}</button>)}</div>
+    <Field label={`Text width · ${appearance.textWidth}%`}><input type="range" min="30" max="95" value={appearance.textWidth} onChange={e=>change({textWidth:Number(e.target.value)})}/></Field>
     <fieldset className="v16-placement-controls"><legend>Text placement</legend><div className="v16-placement-grid" role="group" aria-label="Text placement presets">{overlayPlacements.map((placement,index)=><button type="button" key={placement.label} title={placement.label} aria-label={placement.label} aria-pressed={Math.abs(appearance.textX-placement.textX)<.005 && Math.abs(appearance.textY-placement.textY)<.005} onClick={()=>change({textX:placement.textX,textY:placement.textY})}><span aria-hidden="true" style={{justifySelf:['start','center','end'][index%3],alignSelf:['start','center','end'][Math.floor(index/3)]}}>Aa</span></button>)}</div><div className="v16-position-sliders">
      <Field label={`Horizontal · ${Math.round(appearance.textX*100)}%`}><input type="range" aria-label="Horizontal text position" min="0" max="1" step="0.01" value={appearance.textX} aria-valuetext={`${Math.round(appearance.textX*100)} percent from left`} onChange={e=>change({textX:Number(e.target.value)})}/></Field>
      <Field label={`Vertical · ${Math.round(appearance.textY*100)}%`}><input type="range" aria-label="Vertical text position" min="0" max="1" step="0.01" value={appearance.textY} aria-valuetext={`${Math.round(appearance.textY*100)} percent from top`} onChange={e=>change({textY:Number(e.target.value)})}/></Field>
@@ -62,34 +67,41 @@ export function OverlayOptions({draft,setDraft,maxTextLength=250,disabled=false}
 
 export default function SocialComposer({onClose,onPublished,initialType='post',event,types=['post','reel']}) {
  const {data,mode,compose,updateDemo,notify}=useCampus();
- const fileInput=useRef(null);
+ const fileInput=useRef(null),videoPreview=useRef(null),uploadedFiles=useRef(new WeakMap()),operation=useRef(null),ownerRef=useRef('');ownerRef.current=`${mode}:${data.profile.id}`;
+ const [extraFiles,setExtraFiles]=useState([]),[progress,setProgress]=useState('');
+ useEffect(()=>{uploadedFiles.current=new WeakMap();return()=>operation.current?.abort();},[mode,data.profile.id]);
  const [mediaRatio,setMediaRatio]=useState(null);
  const [type,setType]=useState(initialType),[file,setFile]=useState(null),[preview,setPreview]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const [draft,setDraft]=useState({...overlayDefaults,caption:'',category:'campus',visibility:'account',tags:'',mentions:'',link:'',location:''});
+ const [draft,setDraft]=useState({...overlayDefaults,campusAnnouncement:canPublishCommunity(data.profile),caption:'',category:'campus',visibility:'account',tags:'',mentions:'',link:'',location:''});
  useEffect(()=>{if(!file){setPreview('');return;}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url);},[file]);
- const choose=e=>{const next=e.target.files?.[0];if(!next)return;try {validateFile(next,{videoOnly:type==='reel'});setFile(next);setMediaRatio(null);setError('');}catch(err){setError(err.message);e.target.value='';}};
- const publish=async e=>{e.preventDefault();setError('');setBusy(true);try {
+ const choose=e=>{const next=e.target.files?.[0];if(!next)return;try {const chosen=[...e.target.files];if(chosen.length>10 || type==='reel'&&chosen.length>1 || chosen.length>1&&chosen.some(file=>!file.type.startsWith('image/')))throw new Error('Choose up to ten photos or one video.');chosen.forEach(file=>validateFile(file,{videoOnly:type==='reel'}));setExtraFiles(chosen.slice(1));setFile(next);setMediaRatio(null);setError('');}catch(err){setError(err.message);e.target.value='';}};
+ const publish=async e=>{e.preventDefault();const owner=ownerRef.current,abort=new AbortController();operation.current?.abort();operation.current=abort;const current=()=>ownerRef.current===owner&&!abort.signal.aborted;setError('');setBusy(true);try {
   if(type==='reel' && !file)throw new Error('A reel needs an MP4 or WebM video.');
   if(type==='post' && !draft.caption.trim())throw new Error('Write a caption for your post.');
   if(draft.link && !safeLink(draft.link))throw new Error('Use a complete HTTP or HTTPS link.');
   if(file)validateFile(file,{videoOnly:type==='reel'});
-  const uploaded=file?await uploadSocialFile(file,mode):null;
-  const payload={...draft,text:type==='post'?draft.caption.trim():draft.text,overlayText:draft.text,caption:draft.caption.trim(),tags:[],hashtags:draft.tags.split(/[,\s]+/).map(x=>x.replace(/^#/, '')).filter(Boolean).slice(0,15),mentions:draft.mentions.split(/[,\s]+/).map(x=>x.replace(/^@/, '')).filter(Boolean).slice(0,15),link:safeLink(draft.link),eventId:event?entityId(event):undefined,...(uploaded?{mediaId:uploaded.id,[uploaded.kind==='video'?'video':'image']:uploaded.url}:{}),...(type==='reel'?{videoId:uploaded?.id}: {})};
+  const uploads=[];for(const [index,attachment] of (file?[file,...extraFiles]:[]).entries()){if(!current())return;setProgress(`Uploading ${index+1} of ${1+extraFiles.length}…`);let saved=uploadedFiles.current.get(attachment);if(!saved){saved=await uploadSocialFile(attachment,mode,{signal:abort.signal});if(current())uploadedFiles.current.set(attachment,saved);}uploads.push(saved);}if(!current())return;const uploaded=uploads[0] || null;
+  let thumbnail='';
+  if(type==='reel' && videoPreview.current?.readyState>=2){try{const node=videoPreview.current,canvas=document.createElement('canvas'),scale=Math.min(1,480/node.videoWidth);canvas.width=Math.max(1,Math.round(node.videoWidth*scale));canvas.height=Math.max(1,Math.round(node.videoHeight*scale));canvas.getContext('2d').drawImage(node,0,0,canvas.width,canvas.height);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.8));if(blob&&current())thumbnail=(await uploadSocialFile(new File([blob],'reel-poster.jpg',{type:'image/jpeg'}),mode,{signal:abort.signal})).url;}catch{/* A missing poster must not prevent a valid video publication. */}}
+  if(!current())return;
+  const payload={...draft,...(thumbnail?{thumbnail}:{}),text:type==='post'?draft.caption.trim():draft.text,overlayText:draft.text,caption:draft.caption.trim(),tags:[],hashtags:draft.tags.split(/[,\s]+/).map(x=>x.replace(/^#/, '')).filter(Boolean).slice(0,15),mentions:draft.mentions.split(/[,\s]+/).map(x=>x.replace(/^@/, '')).filter(Boolean).slice(0,15),link:safeLink(draft.link),eventId:event?entityId(event):undefined,...(uploads.length>1?{images:uploads.map(value=>value.url)}:{}),...(uploaded?{mediaId:uploaded.id,[uploaded.kind==='video'?'video':'image']:uploaded.url}:{}),...(type==='reel'?{videoId:uploaded?.id}: {})};
   if(type==='post')await compose(payload);
   else if(mode==='connected')await request('/reels',{method:'POST',body:payload});
   else {updateDemo(d=>{d.reels ||= [];d.reels.unshift({...payload,id:crypto.randomUUID(),author:{id:d.profile.id,name:d.profile.name,username:d.profile.username,image:d.profile.image || d.profile.photo},createdAt:new Date().toISOString(),likes:0,liked:false,saved:false,comments:[],views:0,canEdit:true});return d;});notify('Demo reel added · its device file lasts for this browser session');}
-  if(mode==='connected' && type==='reel')notify('Reel published');onPublished?.();onClose?.();
- }catch(err){setError(err.message);}finally{setBusy(false);}};
+  if(!current())return;if(mode==='connected' && type==='reel')notify('Reel published');onPublished?.();onClose?.();
+ }catch(err){if(current())setError(err.message);}finally{if(current()){setBusy(false);setProgress('');}}};
  return <section className="panel social-compose-page v16-composer" aria-label={event?`Create for ${event.title}`:'Create a post or reel'}>
   <form onSubmit={publish} className="social-composer" aria-busy={busy}>
    <div className="post-author"><Avatar name={data.profile.socialName || data.profile.name} src={data.profile.socialImage || data.profile.image || data.profile.photo}/><div><h3>{data.profile.socialName || data.profile.name}</h3><small>{mode==='demo'?'Fictional demo · device files are temporary':'Your campus, your voice'}</small></div><span className="v16-composer-label">CREATE</span></div>
    <fieldset disabled={busy} className="v16-composer-fields"><legend className="sr-only">Compose your content</legend>
-    <div className="tabs v16-compose-types" role="group" aria-label="Content type">{types.map(x=><button type="button" key={x} aria-pressed={type===x} className={type===x?'active':''} onClick={()=>{setType(x);setMediaRatio(null);if(x==='reel' && file && !file.type.startsWith('video/')){setFile(null);if(fileInput.current)fileInput.current.value='';}}}>{x==='reel'?<Film size={17}/>:<ImagePlus size={17}/>} {x==='reel'?'Reel':'Post'}</button>)}</div>
+    <div className="tabs v16-compose-types" role="group" aria-label="Content type">{types.map(x=><button type="button" key={x} aria-pressed={type===x} className={type===x?'active':''} onClick={()=>{setType(x);setMediaRatio(null);setExtraFiles([]);if(x==='reel' && file && !file.type.startsWith('video/')){setFile(null);if(fileInput.current)fileInput.current.value='';}}}>{x==='reel'?<Film size={17}/>:<ImagePlus size={17}/>} {x==='reel'?'Reel':'Post'}</button>)}</div>
     <div className="social-composer-grid">
      <div className="v16-compose-copy">
       <Field label={type==='reel'?'Reel caption (optional)':'Your post'}><textarea required={type==='post'} rows={5} maxLength={2200} placeholder="Share a project, a thought, or a moment worth keeping…" value={draft.caption} onChange={e=>setDraft({...draft,caption:e.target.value})}/></Field>
-      <label className={`social-upload ${file?'v16-upload-ready':''}`}><span className="v16-upload-icon">{file?<Check size={24}/>:<Upload size={24}/>}</span><strong>{file?file.name:type==='reel'?'Choose your video':'Add a photo or video'}</strong><span>{type==='reel'?'MP4 / WebM · up to 25 MB':'Images up to 8 MB · MP4 / WebM up to 25 MB'}</span><input ref={fileInput} aria-label={type==='reel'?'Reel video file':'Post photo or video file'} type="file" accept={type==='reel'?'video/mp4,video/webm':'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm'} onChange={choose}/></label>
-      {file?<button className="text-button v16-remove-file" type="button" onClick={()=>{setFile(null);setMediaRatio(null);if(fileInput.current)fileInput.current.value='';}}>Remove attachment</button>:null}
+      <label className={`social-upload ${file?'v16-upload-ready':''}`}><span className="v16-upload-icon">{file?<Check size={24}/>:<Upload size={24}/>}</span><strong>{file?file.name:type==='reel'?'Choose your video':'Add a photo or video'}</strong><span>{type==='reel'?'MP4 / WebM · up to 25 MB':'Images up to 8 MB · MP4 / WebM up to 25 MB'}</span><input ref={fileInput} aria-label={type==='reel'?'Reel video file':'Post photo or video file'} type="file" multiple={type==='post'} accept={type==='reel'?'video/mp4,video/webm':'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm'} onChange={choose}/></label>
+      {file?<button className="text-button v16-remove-file" type="button" onClick={()=>{setFile(null);setExtraFiles([]);setMediaRatio(null);if(fileInput.current)fileInput.current.value='';}}>Remove attachment</button>:null}
+      {canPublishCommunity(data.profile)?<label className="publisher-campus-toggle"><input type="checkbox" role="switch" checked={draft.campusAnnouncement && draft.visibility==='account'} disabled={draft.visibility!=='account'} onChange={e=>setDraft(old=>({...old,campusAnnouncement:e.target.checked}))}/><span><strong>Official campus update</strong><small>Visible to all active campus users, including students who do not follow you.</small></span></label>:null}
+      {extraFiles.length?<p className="composer-photo-count">{1+extraFiles.length} photos selected. The first is the cover; photos swipe in the published post.</p>:null}{progress?<p role="status">{progress}</p>:null}
       <div className="form-grid v16-publish-details">
        <Field label="Audience"><select value={draft.visibility} onChange={e=>setDraft({...draft,visibility:e.target.value})}><option value="account">Campus · respects private account</option><option value="followers">Accepted followers</option><option value="private">Only me</option></select></Field>
        {type==='post'?<Field label="Category"><select value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value})}>{['campus','project','achievement','opportunity'].map(x=><option key={x}>{x}</option>)}</select></Field>:null}
@@ -101,8 +113,8 @@ export default function SocialComposer({onClose,onPublished,initialType='post',e
      </div>
      <div className="v16-compose-visual">
       <div className="v16-preview-heading"><strong>Live preview</strong><span>{type==='reel'?'9:16 reel':'Your campus post'}</span></div>
-      <div className={`social-media-preview v16-media-preview ${type==='reel'?'v16-reel-preview':'v16-post-preview'}`} data-compose-type={type} data-has-media={!!preview} style={type==='post' && mediaRatio?{aspectRatio:mediaRatio}:undefined}>
-       {preview?(file.type.startsWith('video/')?<video src={preview} controls playsInline preload="metadata" onLoadedMetadata={e=>setMediaRatio(e.currentTarget.videoWidth/e.currentTarget.videoHeight || null)} style={{filter:filterStyle(draft.filter)}}/>:<img src={preview} alt="Your attachment preview" onLoad={e=>setMediaRatio(e.currentTarget.naturalWidth/e.currentTarget.naturalHeight || null)} style={{filter:filterStyle(draft.filter)}}/>):<span className="social-preview-label"><ImagePlus size={28}/><strong>{type==='reel'?'Your next campus moment':'A little room for your ideas'}</strong><span>{type==='reel'?'Choose a video to see your look':'Add media to preview filters and text'}</span></span>}
+      <div data-aspect={draft.mediaAspect || 'original'} className={`social-media-preview v16-media-preview ${type==='reel'?'v16-reel-preview':'v16-post-preview'}`} data-compose-type={type} data-has-media={!!preview} style={type==='post' && mediaRatio && draft.mediaAspect==='original'?{aspectRatio:mediaRatio}:undefined}>
+       {preview?(file.type.startsWith('video/')?<video ref={videoPreview} src={preview} controls playsInline preload="metadata" onLoadedMetadata={e=>setMediaRatio(e.currentTarget.videoWidth/e.currentTarget.videoHeight || null)} style={{filter:filterStyle(draft.filter,draft.filterIntensity)}}/>:<img src={preview} alt="Your attachment preview" onLoad={e=>setMediaRatio(e.currentTarget.naturalWidth/e.currentTarget.naturalHeight || null)} style={{filter:filterStyle(draft.filter,draft.filterIntensity)}}/>):<span className="social-preview-label"><ImagePlus size={28}/><strong>{type==='reel'?'Your next campus moment':'A little room for your ideas'}</strong><span>{type==='reel'?'Choose a video to see your look':'Add media to preview filters and text'}</span></span>}
        {preview?<OverlayText entry={draft}/>:null}
       </div>
       <p className="v16-preview-note">{type==='reel'?'Your original video sound is kept. ':''}Filters and text are saved with your {type}.{!preview && type==='post'?' A text-only post uses your caption.':''}</p>

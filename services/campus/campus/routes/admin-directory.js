@@ -1,3 +1,4 @@
+import {CommunityReport} from '../models/community-report.js';
 import {activeEventQuery} from '../services/event-publication.js';
 import {academicLinks} from '../services/academic-links.js';
 import {Placement,CampusPost} from '../models.js';
@@ -19,6 +20,7 @@ export function registerAdminDirectory(router,config){
   if(can('accounts')){counts.members=await User.countDocuments();counts.students=await User.countDocuments({role:'student'});counts.faculty=await User.countDocuments({role:'faculty'});}
   if(can('administrators'))counts.administrators=await User.countDocuments({role:'admin'});
   if(can('events')){counts.activeEvents=await Event.countDocuments(activeEventQuery());counts.registrations=await Registration.countDocuments({status:{$in:['registered','attended']}});counts.attended=await Registration.countDocuments({status:'attended'});}
+  if(can('moderation'))counts.pendingReports=await CommunityReport.countDocuments({status:'pending'});
   const audit=can('audit')?await Audit.find().sort({createdAt:-1}).limit(12).lean():[];
   res.json({counts,audit,mailConfigured:!!config.mail?.configured,owner:isAdminOwner(req.user),account:publicUser(req.user)});
  });

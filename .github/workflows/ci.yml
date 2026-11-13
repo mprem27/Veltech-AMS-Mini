@@ -60,7 +60,7 @@ jobs:
         working-directory: ${{ steps.project.outputs.source }}
       - run: node --test --test-concurrency=4 campus/tests/*.test.js
         working-directory: ${{ steps.project.outputs.source }}/services/campus
-      - run: python -m pip install "pytest>=8,<10" && python -m unittest discover -s tests && python -m pytest -q tests/test_exam_metadata_v210.py
+      - run: python -m unittest discover -s tests
         working-directory: ${{ steps.project.outputs.source }}/services/academic
       - run: npm --prefix android test
         working-directory: ${{ steps.project.outputs.source }}

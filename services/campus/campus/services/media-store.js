@@ -26,10 +26,20 @@ export async function requireOwnedMedia(user,value,{kind}={}) {
  return item;
 }
 function attachmentQuery(url,id){return {$in:[url,id]};}
+export async function ownedAlbum(user,photos) {
+ if(!Array.isArray(photos)||photos.length>10)fail(400,'Choose up to ten distinct photos.');
+ const ids=photos.map(value=>mediaId(value)?.toLowerCase());
+ if(ids.some(id=>!id)||new Set(ids).size!==ids.length)fail(400,'Choose distinct uploaded photos.');
+ if(!ids.length)return [];
+ const assets=await CampusMedia.find({_id:{$in:ids},owner:user._id}).select('_id kind').lean();
+ if(assets.length!==ids.length)fail(403,'You can attach only your own uploaded files.');
+ if(assets.some(asset=>asset.kind!=='image'))fail(400,'Choose uploaded images for an album.');
+ return ids.map(mediaUrl);
+}
 async function activeReferences(item) {
  const db=mongoose.connection.db,url=mediaUrl(item._id),value=attachmentQuery(url,String(item._id)),owner=item.owner;
  const definitions=[
-  ['CampusPost',{user:owner,isArchived:{$ne:true},$or:[{image:value},{video:value}]}],
+  ['CampusPost',{user:owner,isArchived:{$ne:true},$or:[{image:value},{video:value},{images:value}]}],
   ['Post',{user:owner,isArchived:{$ne:true},media:value}],
   ['Reel',{user:owner,isArchived:{$ne:true},$or:[{video:value},{thumbnail:value}]}],
   ['Story',{user:owner,expiresAt:{$gt:new Date()},media:value}],
@@ -42,7 +52,7 @@ async function activeReferences(item) {
  for(const [name,query] of definitions) {
   // Use the registered schema's actual collection; collection names survive legacy migrations.
   const collection=mongoose.models[name]?.collection.name || ({CampusPost:'campusposts',Post:'posts',Reel:'reels',Story:'stories',Event:'events',User:'users'}[name]);
-  const docs=await db.collection(collection).find(query,{projection:{visibility:1,user:1,createdBy:1}}).limit(20).toArray();
+  const docs=await db.collection(collection).find(query,{projection:{visibility:1,user:1,createdBy:1,campusAnnouncement:1}}).limit(20).toArray();
   references.push(...docs.map(doc=>({...doc,event:name==='Event',moderatable:['CampusPost','Post','Reel'].includes(name)})));
  }
  return references;
@@ -61,7 +71,7 @@ export async function canAccessMedia(user,item) {
   if(reference.event)return true;
   const visibility=reference.visibility || 'public';
   if(visibility==='private')continue;
-  if((owner.isPrivate || visibility==='followers') && !follows)continue;
+  if((owner.isPrivate || visibility==='followers') && !follows && !(reference.campusAnnouncement===true && visibility==='account'))continue;
   return true;
  }
  return false;

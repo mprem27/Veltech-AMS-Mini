@@ -117,11 +117,17 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
             try { web.loadUrl(policy.notificationUrl(intent.getDataString())); } catch (Exception ignored) {}
         }
     }
-    private void nativeBack() { if (web != null && web.canGoBack()) web.goBack(); else finish(); }
+    private void nativeBack() {
+        if (web == null) { finish(); return; }
+        web.evaluateJavascript("(function(){return !window.dispatchEvent(new Event('veltech:native-back',{cancelable:true}));})()", handled -> {
+            if (isFinishing() || "true".equals(handled)) return;
+            if (web != null && web.canGoBack()) web.goBack(); else finish();
+        });
+    }
     @Override public void onBackPressed() { nativeBack(); }
     @Override protected void onPause() {
         resume.pause(SystemClock.elapsedRealtime(),isExternalAction());
-        if (web != null) web.onPause(); CookieManager.getInstance().flush(); super.onPause();
+        if (web != null) { web.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(media){media.pause();});window.dispatchEvent(new Event('veltech:native-pause'));",null); web.onPause(); } CookieManager.getInstance().flush(); super.onPause();
     }
     @Override protected void onResume() {
         super.onResume(); if (web != null) web.onResume();

@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {appendCommunityPage,reelMediaResident} from '../src/lib/community-page.js';
+import {filterStyle,mediaStyle,normalizedOverlay} from '../src/lib/social-overlay.js';
+import {markCell} from '../src/lib/academic-marks.js';
+test('appended pages preserve existing positions and coalesce repeated boundaries',()=>{const old=[{kind:'post',item:{id:'a'}},{kind:'reel',item:{id:'b'}}],next=appendCommunityPage(old,[{kind:'reel',item:{id:'b'}},{kind:'post',item:{id:'c'}}]);assert.deepEqual(next.map(r=>r.item.id),['a','b','c']);assert.equal(next[0],old[0]);});
+test('reel residency is bounded independently of list length including endpoints',()=>{for(const active of [0,50,99]){const resident=Array.from({length:100},(_,i)=>i).filter(i=>reelMediaResident(i,active));assert.ok(resident.length<=3);assert.ok(resident.includes(active));}assert.equal(reelMediaResident(NaN,1),false);});
+test('filter intensity preserves original presets and approaches neutral safely',()=>{assert.equal(filterStyle('contrast',1),'contrast(1.3)');assert.equal(filterStyle('contrast',0),'contrast(1)');assert.equal(filterStyle('warm',0),'sepia(0) saturate(1)');assert.equal(filterStyle('blur(999px)',.5),'none');assert.equal(filterStyle('vivid',.5),'saturate(1.275) contrast(1.04)');});
+test('published alignment and width are bounded and retained-score provenance is visible',()=>{assert.equal(mediaStyle({textAlign:'left',textWidth:75}).textAlign,'left');assert.equal(mediaStyle({textWidth:900}).maxWidth,'95%');assert.equal(normalizedOverlay({textAlign:'url(evil)'}).textAlign,'center');assert.match(markCell({testMark1:'20',retainedFields:['testMark1']},'testMark1').note,/earlier AMS sync/);});
+
+import {registerNativeBack} from '../src/lib/native-back.js';
+test('Android back closes the highest overlay before history and cleans up listeners',()=>{const target=new EventTarget(),seen=[],outer=registerNativeBack(target,()=>seen.push('reel'),10),inner=registerNativeBack(target,()=>seen.push('comments'),40);assert.equal(target.dispatchEvent(new Event('veltech:native-back',{cancelable:true})),false);assert.deepEqual(seen,['comments']);inner();target.dispatchEvent(new Event('veltech:native-back',{cancelable:true}));assert.deepEqual(seen,['comments','reel']);outer();assert.equal(target.dispatchEvent(new Event('veltech:native-back',{cancelable:true})),true);});

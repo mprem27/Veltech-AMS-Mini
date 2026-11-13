@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import React,{act} from 'react';
+import {create} from 'react-test-renderer';
+import {transformWithOxc} from 'vite';
+import {moduleUrl} from './helpers/jsx.js';
+globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+async function renderer(file){
+ const react=JSON.stringify(import.meta.resolve('react')),empty=moduleUrl('export default function Empty(){return null;}');
+ const replace={
+ '../lib/api':moduleUrl('export const request=async()=>({});'),
+ '../lib/community':moduleUrl("export const socialAuthor=x=>x.author || {};export const socialCount=x=>Array.isArray(x)?x.length:Number(x || 0);export const shareContent=()=>{};"),
+ 'react-dom':moduleUrl('export const createPortal=children=>children;'),
+ 'react-router-dom':moduleUrl(`import {createElement as h} from ${react};export const Link=({children,...p})=>h('a',p,children);`),
+ '../context/CampusContext':moduleUrl("export const useCampus=()=>({mode:'demo',data:{profile:{id:'owner'}},notify:()=>{},updateDemo:()=>{}});"),
+ '../context/AppPreferences':moduleUrl('export const useAppPreferences=()=>({preferences:{autoplayReels:false,dataSaver:true}});'),
+ './SocialComposer':moduleUrl("export const entityId=x=>String(x?.id || x?._id || '');export const filterStyle=()=>'';export const safeLink=()=>'';export const OverlayText=()=>null;"),
+ './UI':moduleUrl(`import {createElement as h} from ${react};export const Avatar=()=>null;export const Feedback=()=>null;export const Button=({children,...p})=>h('button',p,children);export const IconButton=({children,label,...p})=>h('button',{'aria-label':label,...p},children);`),
+ './Comments':empty,'./ContentMenu':empty,
+ './useMediaGesture':moduleUrl('export default ()=>({handlers:{}});'),
+ './useSocialReactions':moduleUrl('export default ()=>({pending:{},act:async()=>{}});'),
+ '../hooks/useNativeBack.js':moduleUrl('export default ()=>{};'),
+ };
+ let source=(await fs.readFile(file,'utf8')).replace(/^import ['"].*\.css['"];?$/gm,'');
+ source=source.replace(/from\s+(['"])([^'"]+)\1/g,(_,q,p)=>`from ${JSON.stringify(replace[p] || (p.startsWith('.')?new URL(p+(/\.(?:m?js|jsx)$/.test(p)?'':'.js'),file).href:import.meta.resolve(p)))}`);
+ const {code}=await transformWithOxc(source,file.pathname,{jsx:{runtime:'automatic'}});
+ return import(moduleUrl(code.replace(/from "react\/jsx-runtime"/g,`from ${JSON.stringify(import.meta.resolve('react/jsx-runtime'))}`)));
+}
+test('real reel viewer keeps 100 scroll slots but at most three players; previews mount no video',async()=>{
+ const previous={document:globalThis.document,window:globalThis.window,IntersectionObserver:globalThis.IntersectionObserver,requestAnimationFrame:globalThis.requestAnimationFrame,cancelAnimationFrame:globalThis.cancelAnimationFrame};
+ globalThis.document={hidden:false,body:{style:{}},activeElement:null,getElementById:()=>({querySelectorAll:()=>[]}),addEventListener(){},removeEventListener(){}};globalThis.window=new EventTarget();globalThis.IntersectionObserver=class{observe(){}disconnect(){}};globalThis.requestAnimationFrame=fn=>{fn();return 1;};globalThis.cancelAnimationFrame=()=>{};
+ const fixtures=Array.from({length:100},(_,i)=>({id:'reel-'+i,video:'/fictional-'+i+'.mp4',author:{id:'actor',name:'Fictional Student'},comments:[]}));
+ const node=()=>({style:{},children:[],clientHeight:800,scrollTop:0,pause(){},removeAttribute(){},load(){},querySelector:()=>({focus(){}}),querySelectorAll:()=>[]});let view,previews,baseline;
+ try{
+  const module=await renderer(new URL('../src/components/ReelViewer.jsx',import.meta.url));await act(async()=>{view=create(React.createElement(module.default,{reels:fixtures,initialId:'reel-50',onClose(){},onDelete(){}}),{createNodeMock:node});});
+  assert.equal(view.root.findAllByType('video').length,3);assert.equal(view.root.findAll(x=>x.type==='article'&&x.props['data-reel-id']).length,100);
+  await act(async()=>{previews=create(React.createElement(React.Fragment,null,...fixtures.map(reel=>React.createElement(module.ReelCard,{key:reel.id,reel}))));});assert.equal(previews.root.findAllByType('video').length,0);
+  let before=null;
+  if(process.env.REEL_BASELINE_PATH){const legacy=await renderer(new URL('file:///'+process.env.REEL_BASELINE_PATH.replaceAll('\\','/')));await act(async()=>{baseline=create(React.createElement(legacy.default,{reels:fixtures,initialId:'reel-50',onClose(){},onDelete(){}}),{createNodeMock:node});});before=baseline.root.findAllByType('video').length;assert.equal(before,100);}
+  if(process.env.REEL_BENCHMARK_OUTPUT)await fs.writeFile(process.env.REEL_BENCHMARK_OUTPUT,JSON.stringify({scenario:'Actual React viewer rendered with 100 fictional reels, active index 50; not physical decoder/FPS measurement',scrollSlots:100,baselineMountedVideos:before,updatedMountedVideos:3,updatedPreviewVideos:0},null,2)+'\n');
+ }finally{await act(async()=>{view?.unmount();previews?.unmount();baseline?.unmount();});Object.assign(globalThis,previous);}
+});

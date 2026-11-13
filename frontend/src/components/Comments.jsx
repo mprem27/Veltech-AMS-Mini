@@ -1,3 +1,4 @@
+import useNativeBack from '../hooks/useNativeBack.js';
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Heart,Send,X,Pencil,Trash2,CornerDownRight,LoaderCircle} from 'lucide-react';
@@ -14,6 +15,7 @@ export default function Comments({item,kind='post',onChange,onClose,sheet=false,
  const {mode,data,updateDemo,isCurrentAccount,notify}=useCampus(),{preferences}=useAppPreferences();
  const [text,setText]=useState(()=>item._unsentComment?.text || ''),[editing,setEditing]=useState(''),[draft,setDraft]=useState(''),[pending,setPending]=useState({}),[reactions,setReactions]=useState({}),[reply,setReply]=useState(()=>item._unsentComment?.reply || null),[error,setError]=useState(()=>item._unsentComment?.error || ''),[notice,setNotice]=useState(''),[failedDraft,setFailedDraft]=useState(null),[now,setNow]=useState(Date.now),[viewport,setViewport]=useState(null);
  const input=useRef(null),list=useRef(null),section=useRef(null),latest=useRef(null),locks=useRef(new Set()),controllers=useRef(new Map()),lifecycle=useRef({alive:true});
+ useNativeBack(onClose,sheet&&open,40);
  const id=entityId(item),account=`${mode}:${entityId(data.profile)}:${kind}:${id}`,base=`/${kind==='post'?'feed':'reels'}/${encodeURIComponent(id)}/comments`,comments=Array.isArray(item.comments)?item.comments:[];
  latest.current={item,onChange,mode,profile:data.profile,text,account,base,actor:`${mode}:${entityId(data.profile)}`,isCurrentAccount};
  const token=()=>latest.current.account,valid=owner=>token()===owner && latest.current.isCurrentAccount(latest.current.actor);
@@ -23,7 +25,7 @@ export default function Comments({item,kind='post',onChange,onClose,sheet=false,
  useEffect(()=>{if(!sheet || !open || !window.visualViewport)return;const view=window.visualViewport,resize=()=>setViewport({height:view.height,bottom:Math.max(0,window.innerHeight-view.height-view.offsetTop)});resize();view.addEventListener('resize',resize);view.addEventListener('scroll',resize);return()=>{view.removeEventListener('resize',resize);view.removeEventListener('scroll',resize);};},[sheet,open]);
  const update=(transform,extra={})=>{
   const source=latest.current,next={...source.item,...extra,comments:transform(Array.isArray(source.item.comments)?source.item.comments:[])};
-  latest.current.item=next;source.onChange(current=>({...current,...extra,comments:next.comments}));
+  latest.current.item=next;source.onChange(current=>({...current,...extra,comments:next.comments,commentCount:next.comments.length}));
   if(source.mode==='demo')updateDemo(data=>{const found=(kind==='post'?data.posts:data.reels || []).find(entry=>entityId(entry)===id);if(found)found.comments=next.comments.filter(comment=>!comment._sending);return data;});
  };
  const setWorking=(key,value)=>{if(lifecycle.current.alive)setPending(previous=>({...previous,[key]:value}));};

@@ -16,7 +16,7 @@ async function page(path,extra={}){
  source=source.replace(/from\s+(['"])([^'"]+)\1/g,(_,q,p)=>`from ${JSON.stringify(replacements[p] || (p.startsWith('.')?new URL(p+(/\.(?:m?js|jsx)$/.test(p)?'':'.js'),url).href:import.meta.resolve(p)))}`);
  const {code}=await transformWithOxc(source,url.pathname,{jsx:{runtime:'automatic'}});return (await import(moduleUrl(code.replace(/from "react\/jsx-runtime"/g,`from ${JSON.stringify(import.meta.resolve('react/jsx-runtime'))}`)))).default;
 }
-const Notifications=await page('../src/pages/Notifications.jsx');
+const Notifications=await page('../src/pages/Notifications.jsx',{'../components/MyCommunityReports':moduleUrl('export default function Reports(){return null;}')});
 const stub=moduleUrl('export default function Stub(){return null;}');
 const settingsSource=await fs.readFile(new URL('../src/pages/Settings.jsx',import.meta.url),'utf8');
 const extras=Object.fromEntries([...settingsSource.matchAll(/import \w+ from '(\.\.\/components\/[^']+)'/g)].map(match=>[match[1],stub]));

@@ -1,4 +1,4 @@
-param([string]$Sdk = $env:ANDROID_HOME)
+param([string]$Sdk = $env:ANDROID_HOME, [string]$Config = 'android/config.v2.2.1-preview.json')
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 if (-not $Sdk -or -not (Test-Path -LiteralPath (Join-Path $Sdk 'platforms\android-36\android.jar'))) { throw 'Set ANDROID_HOME to an SDK containing platform 36 and Build Tools 36.1.0.' }
@@ -8,12 +8,12 @@ try {
     if (-not (Test-Path -LiteralPath 'frontend\node_modules')) { npm --prefix frontend ci; if ($LASTEXITCODE) { throw 'Frontend install failed.' } }
     npm --prefix frontend run build
     if ($LASTEXITCODE) { throw 'Frontend build failed.' }
-    node scripts/android-prepare.mjs --config android/config.release.json --local-web frontend/dist
+    node scripts/android-prepare.mjs --config $Config --local-web frontend/dist
     if ($LASTEXITCODE) { throw 'Android source preparation failed.' }
     Push-Location 'android\generated'
     try { & .\gradlew.bat --no-daemon --console=plain assembleDebug; if ($LASTEXITCODE) { throw 'Preview APK compilation failed.' } }
     finally { Pop-Location }
-    $apk = Join-Path $projectRoot 'android\out\veltech-ams-mini-v2.2.0-preview.apk'
+    $apk = Join-Path $projectRoot 'android\out\veltech-ams-mini-v2.2.1-preview.apk'
     $signer = Join-Path $env:ANDROID_HOME 'build-tools\36.1.0\apksigner.bat'
     & $signer verify --verbose 'android\generated\app\build\outputs\apk\debug\app-debug.apk'
     if ($LASTEXITCODE) { throw 'APK signature verification failed.' }

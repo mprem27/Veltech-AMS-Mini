@@ -1,0 +1,7 @@
+{
+  "scenario": "Actual React viewer rendered with 100 fictional reels, active index 50; not physical decoder/FPS measurement",
+  "scrollSlots": 100,
+  "baselineMountedVideos": 100,
+  "updatedMountedVideos": 3,
+  "updatedPreviewVideos": 0
+}

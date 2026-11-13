@@ -1,4 +1,4 @@
-# Veltech Mini AMS 2.2.0 — Run guide
+# Veltech Mini AMS 2.2.1 — Run guide
 
 ## Full application on Windows
 
@@ -70,7 +70,7 @@ Enable system or browser alerts in **Settings → Notifications** and allow the 
 
 ## Included Android preview APK
 
-This package includes `android/out/veltech-ams-mini-v2.2.0-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update the distributed v2.3.5 APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
+This package includes `android/out/veltech-ams-mini-v2.2.1-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update the distributed v2.3.5 APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
 
 Rebuild a preview with JDK 21 and the Android SDK:
 
@@ -132,7 +132,7 @@ In **Publish examinations → New schedule**, upload the official document befor
 
 Use **History** in the examination registry for completed, withdrawn and removed schedules. Archive a completed schedule to remove its active publication while retaining staff history. Academic calendar history includes past and archived holidays or special days. Archiving removes their effect from student schedules and retains an audit record.
 
-AMS codes such as `SS2526` and `SW2526` appear as readable summer/winter sessions for academic year 2025–2026. They do not establish a student's numeric semester. Where AMS supplies semester 7 or VII, the app shows Year 4 · Semester 7. The Android release name is 2.2.0 and versionCode is 20311, which is higher than the previous package.
+AMS codes such as `SS2526` and `SW2526` appear as readable summer/winter sessions for academic year 2025–2026. They do not establish a student's numeric semester. Where AMS supplies semester 7 or VII, the app shows Year 4 · Semester 7. The separate v2.2.1 preview has versionName 2.2.1 and versionCode 20312. The retained production configuration is still 2.2.0/20311 and must be deliberately updated only when an actual production release is approved.
 
 
 ## v2.2.0: secondary source, regulations and continuous sessions
@@ -156,3 +156,25 @@ Calendar milestones display dates; Holiday rows pause that day. Enter both last 
 A valid source session refreshes without CAPTCHA. Saved-password renewal is attempted after expiry only when the student enabled remembering the connection. If AMS asks for verification, reconnect manually. Secondary published results are checked after primary work completes when automatic refresh is enabled, with a manual check in Settings > Results calculation. The secondary portal may not publish internal marks, attendance or timetable.
 
 After dependencies are installed and the web build exists, run npm run release:check. Missing private deployment values are expected in the distributed source archive. Restore your existing private configuration and keys. Then run the configured production checks and docs/STUDENT-PILOT-v2.2.0.md. Firebase, mail, a production signing key, real university accounts and physical phones need operator acceptance before student publication.
+
+
+## v2.2.1 community and preview build
+
+Use Community > Create post for up to ten photos or one video, then choose a filter, strength, aspect layout and text styling. Failed uploads retain the draft; retry within the same composer reuses completed photos. Original media files are preserved. Use Reels for vertical playback. Older feed pages append without moving existing cards.
+
+Authorized staff use Management > Publish post/reel and enable Official campus announcement with the Campus audience to reach active campus users, including when their own profile is private. Private/follower-only content keeps its access rules. Management > Community moderation includes content filters and the student report queue. Inspect content, enter an internal review note, and record a decision. Students can view their own report outcomes in Notifications; push still requires the existing provider configuration.
+
+Build a local test-signed preview from PowerShell with JDK 21, Android SDK platform 36/build tools 36.1.0 and installed frontend/Android dependencies:
+
+```powershell
+npm --prefix frontend ci
+npm --prefix android ci
+.\scripts\android-preview.ps1 -Sdk 'C:\path\to\Android\Sdk'
+node .\scripts\release-check.mjs --preview
+```
+
+The preview script defaults to android/config.v2.2.1-preview.json, builds the web assets and writes android/out/veltech-ams-mini-v2.2.1-preview.apk. It does not publish anything. Missing private configuration reported by release-check is expected in this source archive. A local preview cannot update an app signed with a different production key. Use a separate test phone/profile; preserve existing user data and private keys.
+
+The APK connects to the configured HTTPS Campus service. The new server endpoints must be deployed with the matching source before phone users can use them. Production android/config.release.json, deployment files, signing keys and environment templates were deliberately retained. Do not run the older production-build example above expecting new release metadata: an approved production version/configuration update and the original signing key are required first.
+
+See docs/RELEASE-v2.2.1.md, docs/PERFORMANCE-v2.2.1.md and docs/VERIFICATION.md for changes, measurements and remaining acceptance checks. Valid university sessions are reused; required CAPTCHA is not bypassed. Secondary results cannot supply fields that the university does not publish.

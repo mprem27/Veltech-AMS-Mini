@@ -1,3 +1,4 @@
+import useNativeBack from '../hooks/useNativeBack.js';
 import {cloneElement,useEffect,useId,useRef,useState} from 'react';
 import {ArrowRight,ChevronRight,CheckCircle2,AlertCircle,Link2,X,LoaderCircle,Calendar,MapPin} from 'lucide-react';
 import {displayDate} from '../lib/attendance';
@@ -13,6 +14,7 @@ export function Badge({status,children}) {return <span className={`badge ${statu
 export function Dialog({title,children,onClose,wide=false}) {
  const ref=useRef(),closeRef=useRef(onClose),id=useId();
  closeRef.current=onClose;
+ useNativeBack(()=>closeRef.current(),true,50);
  useEffect(()=>{
   const previous=document.activeElement,oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
   const node=ref.current;node.querySelector('button,input,select,textarea')?.focus();

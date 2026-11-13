@@ -1,6 +1,7 @@
 """Persist source rows in the authenticated student's document, retaining partial data."""
 from datetime import datetime, timezone
 import logging
+import json
 from bson import ObjectId
 
 
@@ -29,7 +30,7 @@ def store_academic_rows(db, student_id, data, *, previous=None):
             key=tuple(row.get(k,'') for k in keys)
             grouped.setdefault(key,[]).append(row)
         for key, rows in grouped.items():
-            unique={tuple(sorted(row.items())) for row in rows}
+            unique={json.dumps(row,sort_keys=True,default=str) for row in rows}
             if len(unique)>1:
                 if kind=='results':
                     combined={};conflict=False
@@ -46,6 +47,14 @@ def store_academic_rows(db, student_id, data, *, previous=None):
             else:
                 value=rows[0]
             old=merged.get(key)
+            if kind=='results' and old:
+                from app.services.result_merge import ASSESSMENTS
+                retained=[field for field in ASSESSMENTS if field not in value and field in old]
+                if retained:
+                    value={**value,**{field:old[field] for field in retained},'retainedFields':retained}
+                    for retained_field in retained:
+                        for suffix in ('Max','Maximum'):
+                            if retained_field+suffix in old:value[retained_field+suffix]=old[retained_field+suffix]
             comparable=lambda item:{k:v for k,v in item.items() if k not in {'source','sourceUpdatedAt'}}
             merged[key]=old if old and comparable(old)==comparable(value) else {**value,'source':'ams','sourceUpdatedAt':now}
             if kind=='records' and key not in persisted_keys and str(value.get('status','')).lower()=='absent':

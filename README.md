@@ -1,8 +1,8 @@
 # Veltech Mini AMS
 
-Current release: **2.2.0**. Read [release changes](docs/RELEASE-v2.2.0.md), the [run guide](README-HOW-TO-RUN.md), [verification](docs/VERIFICATION.md) and [student pilot steps](docs/STUDENT-PILOT-v2.2.0.md). New work covers remembered AMS-session renewal, post-AMS secondary checks, reviewed calendar/training imports, private batch assignments, personal completed-exam history, More navigation and Android icon/splash fixes.
+Current release: **2.2.1**. Read [release changes](docs/RELEASE-v2.2.1.md), the [run guide](README-HOW-TO-RUN.md), [verification](docs/VERIFICATION.md) and [measured performance](docs/PERFORMANCE-v2.2.1.md) and [backend code review](docs/CODE-REVIEW-v2.2.1.md). This update adds bounded community pages and video players, photo albums and styling, authorized campus-wide posts, report triage, Android interaction improvements and complementary result merging.
 
-Combined student, faculty and administrator workspace · **2.2.0**.
+Combined student, faculty and administrator workspace · **2.2.1**.
 
 Veltech Mini AMS is a student-built web app and Android WebView app for attendance, timetables, marks, campus notices, events and student community features. The Android package keeps the existing application ID. A release update requires your original signing key; the included preview is test-signed. Website/PWA updates and signed APK updates are separate.
 
@@ -32,7 +32,17 @@ npm --prefix frontend run dev
 
 Open **http://localhost:5173**. See [the full run guide](README-HOW-TO-RUN.md) for backend, APK and sync details.
 
-## Version 2.2.0
+## Version 2.2.1
+
+- Twelve-item cursor pages and stable append order reduce initial community work. Only the current and adjacent reel players remain mounted.
+- Up to ten-photo albums, filter strength, aspect layouts, text alignment and width, retry-safe uploads and native switches improve publishing and Android use.
+- Authorized official posts reach campus users; scoped overview, filtered moderation, reported-content inspection and reporter outcomes improve administration.
+- Primary published grades retain complementary secondary assessment marks. Partial reports preserve older missing fields with visible provenance.
+- Original logo, academic tools, package ID, data boundaries and dependencies are retained. The included APK is a local test-signed preview; production configuration and signing remain unchanged.
+
+See [v2.2.1 changes](docs/RELEASE-v2.2.1.md) and [implementation plan](docs/BUILD-PLAN-v2.2.1.md).
+
+## Retained v2.2.0 functionality
 
 - Successful AMS reads renew the local session lease. Concurrent modules and independent report budgets improve responsiveness and preserve partial records.
 - The official secondary results portal fills published-result gaps when AMS expires. Administrators with the assigned permission and AMS operators can update its URL.

@@ -3,6 +3,7 @@ import {OVERLAY_FONTS,OVERLAY_STYLES,MEDIA_FILTERS,OVERLAY_LIMITS} from "../../.
 
 const storySchema = new mongoose.Schema(
   {
+    campusAnnouncement:{type:Boolean,default:false},filterIntensity:{type:Number,min:0,max:1},textAlign:{type:String,enum:['left','center','right']},textWidth:{type:Number,min:30,max:95},mediaAspect:{type:String,enum:['original','square','portrait','landscape']},
     hashtags: [{type:String,maxlength:30}],
     mentions: [{type:String,maxlength:30}],
     visibility: {type:String,enum:["account","followers","private"],default:"account"},

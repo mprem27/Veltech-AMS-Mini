@@ -17,10 +17,19 @@ async function target(type,id){
 export function registerAdminCommunity(router,config){
  router.get('/admin/community',config.auth,async(req,res)=>{
   requireAdminAction(req.user,'moderation','view');const q=String(req.query.q || '').trim();if(q.length>100)fail(400,'Search is too long.');
+  if(req.query.type && !['post','reel'].includes(req.query.type) || req.query.media && !['image','video','text'].includes(req.query.media))fail(400,'Choose supported content filters.');
   const regex=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),base={isArchived:{$ne:true}};const rows=[];
   for(const [model,type] of [[CampusPost,'post'],[Post,'post'],[Reel,'reel']]){
-   const query=q?{...base,$or:[{text:{$regex:regex,$options:'i'}},{caption:{$regex:regex,$options:'i'}}]}:base;
-   for(const item of await model.find(query).sort({createdAt:-1}).limit(60).populate('user','name username image').lean())rows.push({id:String(item._id),type,text:item.text || item.caption || '',image:item.image || item.thumbnail || (item.mediaType==='image'?item.media:''),video:item.video || (item.mediaType==='video'?item.media:''),createdAt:item.createdAt,visibility:item.visibility,user:item.user?{id:String(item.user._id),name:item.user.name,username:item.user.username,image:item.user.image}:null});
+   if(req.query.type && type!==req.query.type || type==='reel' && ['image','text'].includes(req.query.media))continue;
+   const query=q?{...base,$or:[{text:{$regex:regex,$options:'i'}},{caption:{$regex:regex,$options:'i'}}]}:{...base};
+   if(req.query.media){
+    if(req.query.media==='text'){
+     if(model===Post)query.type={$nin:['image','video']};
+     else query.$and=[{image:{$in:['',null]}},{video:{$in:['',null]}}];
+    }else if(model===Post)query.type=req.query.media;
+    else query[req.query.media==='image'?'image':'video']={$nin:['',null]};
+   }
+   for(const item of await model.find(query).sort({createdAt:-1}).limit(60).populate('user','name username image').lean())rows.push({id:String(item._id),type,text:item.text || item.caption || '',image:item.image || item.thumbnail || (item.type==='image'?item.media:''),video:item.video || (item.type==='video'?item.media:''),createdAt:item.createdAt,visibility:item.visibility,user:item.user?{id:String(item.user._id),name:item.user.name,username:item.user.username,image:item.user.image}:null});
   }
   rows.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));res.json({items:rows.slice(0,100)});
  });
@@ -29,7 +38,7 @@ export function registerAdminCommunity(router,config){
   if(typeof reason!=='string' || reason.trim().length<8 || reason.length>1000)fail(400,'Give a clear removal reason between 8 and 1,000 characters.');
   const {item,source}=await target(req.params.type,req.params.id);let action=await ModerationAction.findOne({targetType:req.params.type,targetId:item._id});
   if(!action){if(item.isArchived)fail(409,'This content is already archived.');try{action=await ModerationAction.create({targetType:req.params.type,targetId:item._id,owner:item.user,actor:req.user._id,reason:reason.trim(),excerpt:String(item.text || item.caption || '').slice(0,200),source});}catch(error){if(!duplicateKey(error))throw error;action=await ModerationAction.findOne({targetType:req.params.type,targetId:item._id});}}
-  item.isArchived=true;item.moderationLocked=true;await item.save();await restrictOrphanedMedia([item.image,item.video,item.media,item.thumbnail]);
+  item.isArchived=true;item.moderationLocked=true;await item.save();await restrictOrphanedMedia([item.image,item.video,item.media,item.thumbnail,...(item.images || [])]);
   const user=await User.findById(action.owner);if(user){
    const title=`Your ${action.targetType} was removed`,body=`Your ${action.targetType} was removed by campus moderation.\n\nReason: ${action.reason}\n\nYou can contact campus support if you believe this decision is incorrect.`;
    const campaign=await prepareCampaign({actor:{_id:action.actor},requestId:'moderation:'+action.id,title,body,audience:{kind:'moderation'},kind:'moderation',directRecipients:[{user:user._id,to:accountEmail(user)}],email:true,inApp:true,mail:config.mail});

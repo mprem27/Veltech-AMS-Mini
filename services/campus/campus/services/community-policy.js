@@ -1,3 +1,4 @@
+import {canPublishCommunity} from '../../../../shared/admin-access.mjs';
 import Follow from '../../models/Follow.js';
 import {isSocialLinkUrl} from '../../models/User.js';
 import {fail,httpUrl} from '../security.js';
@@ -25,6 +26,7 @@ export function canReadContent(item,user,accepted=new Set()) {
   if(!author || !user || author.isActive===false) return false;
   if(sameId(author,user)) return true;
   if(item.visibility==='private') return false;
+  if(item.campusAnnouncement===true && item.visibility==='account')return true;
   if(author.isPrivate || item.visibility==='followers') return accepted.has(String(author._id ?? author.id));
   return true;
 }
@@ -38,13 +40,18 @@ export const FONTS=OVERLAY_FONTS;
 export const STYLES=OVERLAY_STYLES;
 export const FILTERS=['',...MEDIA_FILTERS];
 export const BACKGROUNDS=['','navy','teal','sunset','purple','ocean','rose','#0b1830','#0e7490','#0f766e','#7c3aed','#1e293b','#f97316','linear-gradient(135deg,#122a48,#087c79)','linear-gradient(135deg,#345079,#914f81)','linear-gradient(135deg,#785135,#c38648)','linear-gradient(135deg,#174c43,#527e4c)'];
+export function publicationInput(body,user){
+ if(body.campusAnnouncement!==undefined && typeof body.campusAnnouncement!=='boolean')fail(400,'Choose the campus announcement state.');
+ if(body.campusAnnouncement===true && !canPublishCommunity(user))fail(403,'Only an assigned campus publisher can publish an official announcement.');
+ return {campusAnnouncement:body.campusAnnouncement===true && (!body.visibility || body.visibility==='account' || body.visibility==='public')};
+}
 export function overlayInput(body={}) {
   const output={};
-  for(const [key,alias,allowed] of [['textFont','font',FONTS],['textStyle','style',STYLES],['filter',null,FILTERS]]) {
+  for(const [key,alias,allowed] of [['textFont','font',FONTS],['textStyle','style',STYLES],['filter',null,FILTERS],['textAlign',null,['left','center','right']],['mediaAspect',null,['original','square','portrait','landscape']]]) {
     const value=body[key] ?? (alias?body[alias]:undefined);if(value===undefined)continue;
     if(!allowed.includes(value))fail(400,`Invalid ${key}`);output[key]=value;
   }
-  for(const [key,alias] of [['textSize','fontSize'],['textX','overlayX'],['textY','overlayY']]) {
+  for(const [key,alias] of [['textSize','fontSize'],['textX','overlayX'],['textY','overlayY'],['filterIntensity','filterIntensity'],['textWidth','textWidth']]) {
     const {min,max}=OVERLAY_LIMITS[key];
     const value=body[key] ?? body[alias];if(value===undefined)continue;
     if(typeof value!=='number' || !Number.isFinite(value) || value<min || value>max)fail(400,`Invalid ${key}`);output[key]=value;
@@ -72,7 +79,7 @@ export function overlayInput(body={}) {
   return output;
 }
 export function overlayView(item) {
-  return Object.fromEntries(['overlayText','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','location','visibility'].map(key=>[key,item[key] ?? (key==='visibility'?'account':'')]));
+  return Object.fromEntries(['campusAnnouncement','filterIntensity','textAlign','textWidth','mediaAspect','overlayText','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','location','visibility'].map(key=>[key,item[key] ?? (key==='visibility'?'account':'')]));
 }
 export function boundedQuery(value,max=100) {if(value===undefined)return '';if(typeof value!=='string'||value.length>max)fail(400,`Search must be at most ${max} characters`);return value.trim();}
 export const escapeRegex=value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');

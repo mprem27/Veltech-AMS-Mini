@@ -9,9 +9,9 @@ import {encryptToken} from '../security.js';
 
 const key=crypto.randomBytes(32).toString('hex');
 const jwt=(sub,exp=Date.now()/1000+3600)=>`${Buffer.from('{"alg":"HS256"}').toString('base64url')}.${Buffer.from(JSON.stringify({sub,role:'student',exp})).toString('base64url')}.synthetic-signature`;
-let app,owner,academicId,bootstraps,requests,release,upstreamError,returnedId;
+let app,owner,academicId,bootstraps,requests,release,upstreamError,returnedId,bootstrapStarted;
 const academic={
- async bootstrap(identity){bootstraps++;if(release)await release;return {token:jwt(returnedId || academicId),user:{id:returnedId || academicId,email:identity.email}};},
+ async bootstrap(identity){bootstraps++;bootstrapStarted?.();if(release)await release;return {token:jwt(returnedId || academicId),user:{id:returnedId || academicId,email:identity.email}};},
  async request(token,path){requests.push({token,path});if(upstreamError)throw Object.assign(new Error('Workspace inactive'),{status:403});return {state:'idle',modules:[]};}
 };
 before(async()=>{app=await harness('academic_links_v18',(router,config)=>registerAcademics(router,{...config,bridgeEnabled:true,academic,linkKey:key}));await AcademicLink.init();});
@@ -56,8 +56,10 @@ test('renewal cannot replace an existing academic owner and inactive service acc
 test('an in-flight renewal cannot overwrite a newly changed durable link',async()=>{
  const saved=await link({sealedToken:encryptToken(jwt(academicId,1),key)});
  let unlock;release=new Promise(resolve=>{unlock=resolve;});
+ const entered=new Promise(resolve=>{bootstrapStarted=resolve;});
  const pending=app.call('/academics/sync-status',{user:owner});
- await new Promise(resolve=>setTimeout(resolve,75));
+ await Promise.race([entered,pending.then(()=>{throw new Error('Request ended before bootstrap began');})]);
+ bootstrapStarted=null;
  const replacement=String(new mongoose.Types.ObjectId());
  await AcademicLink.updateOne({_id:saved.id},{$set:{academicId:replacement,managed:false,sealedToken:encryptToken(jwt(replacement),key)}});
  unlock();

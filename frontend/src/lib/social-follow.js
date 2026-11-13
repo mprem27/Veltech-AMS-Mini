@@ -52,6 +52,7 @@ export function createRelationshipReads(){
 }
 
 export function canDisplayCachedSocialContent(item,author,people,viewerId){
+ if(item.campusAnnouncement===true && item.visibility==='account')return true;
  const authorId=String(author?.id || author?._id || ''),relation=people.find(person=>String(person.id || person._id)===authorId);
  return !(relation && !relation.following && authorId!==String(viewerId) && (author.isPrivate || item.visibility==='followers'));
 }

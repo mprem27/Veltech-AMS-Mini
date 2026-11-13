@@ -10,9 +10,9 @@ import {fail,validateId} from '../security.js';
 import {commentView,commentText,assertCommentEdit,commentEditDates} from '../services/comment-policy.js';
 import {refreshKeyQuery,refreshedItems} from '../services/recommendations.js';
 import {requireOwnedMedia,mediaUrl} from '../services/media-store.js';
-import {AUTHOR_FIELDS,authorView,sameId,hasId,acceptedAuthors,canReadContent,overlayInput,overlayView} from '../services/community-policy.js';
+import {AUTHOR_FIELDS,authorView,sameId,hasId,acceptedAuthors,canReadContent,overlayInput,publicationInput,overlayView} from '../services/community-policy.js';
 
-const STORY_FIELDS=['media','type','text','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','tags','views','comments','visibility','hashtags','mentions'];
+const STORY_FIELDS=['filterIntensity','textAlign','textWidth','mediaAspect','media','type','text','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','tags','views','comments','visibility','hashtags','mentions'];
 export async function initializeMediaSocialIndexes() {
   // An older TTL index deleted stories before they could be archived. Remove only that index.
   let indexes=[];try{indexes=await Story.collection.indexes();}catch(error){if(error.code!==26)throw error;}
@@ -118,7 +118,7 @@ export function registerMediaSocial(router,config) {
     const video=await ownedMedia(req.user,req.body.videoId || req.body.video,'video');
     const thumbnail=req.body.thumbnail?await ownedMedia(req.user,req.body.thumbnail,'image'):'';
     const eventId=await assertEvent(req.body.eventId);
-    const reel=await Reel.create({user:req.user._id,caption:caption.trim(),video,thumbnail,isMuted,eventId,...overlay});
+    const reel=await Reel.create({user:req.user._id,caption:caption.trim(),video,thumbnail,isMuted,eventId,...overlay,...publicationInput(req.body,req.user)});
     await notifyMentions({actor:req.user,content:{...reel.toObject(),user:req.user},reel:reel._id});res.status(201).json({id:reel.id});
   });
   router.patch('/reels/:id',config.auth,async(req,res)=>{
