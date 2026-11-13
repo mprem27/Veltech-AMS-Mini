@@ -16,7 +16,7 @@ import {commentView,commentText,assertCommentEdit,commentEditDates} from '../ser
 
 export function postView(post,user,{legacy=false}={}) {
   const comments=(post.comments || []).filter(comment=>comment?.text && comment?.user).map(comment=>commentView(comment,user,post.user));
-  return {id:String(post._id),author:authorView(post.user),text:legacy?post.caption:post.text,image:legacy?(post.type==='image'?post.media:''):post.image || '',video:legacy?(post.type==='video'?post.media:''):post.video || '',category:legacy?'campus':post.category,createdAt:post.createdAt,likes:(post.likes || []).length,liked:hasId(post.likes,user._id),saved:legacy?hasId(user.savedPosts,post._id):hasId(post.savedBy,user._id),canEdit:sameId(post.user,user),...overlayView(post),tags:(post.tags || []).map(String),hashtags:post.hashtags || [],mentions:post.mentions || [],comments,legacy,eventId:post.eventId?String(post.eventId):null};
+  return {id:String(post._id),author:authorView(post.user),text:legacy?post.caption:post.text,image:legacy?(post.type==='image'?post.media:''):post.image || '',video:legacy?(post.type==='video'?post.media:''):post.video || '',images:legacy?[]:post.images || [],category:legacy?'campus':post.category,createdAt:post.createdAt,likes:(post.likes || []).length,liked:hasId(post.likes,user._id),saved:legacy?hasId(user.savedPosts,post._id):hasId(post.savedBy,user._id),canEdit:sameId(post.user,user),...overlayView(post),tags:(post.tags || []).map(String),hashtags:post.hashtags || [],mentions:post.mentions || [],comments,legacy,eventId:post.eventId?String(post.eventId):null};
 }
 function legacyFields(query) {
   if(Array.isArray(query))return query.map(legacyFields);

@@ -150,9 +150,8 @@ def snapshot(current_user: dict = Depends(get_current_user), db: Database = Depe
             academic[field] = current_user[field]
     from app.services.secondary_results import DEFAULT_URL
     primary=academic.get('results',[])
-    key=lambda row:(str(row.get('courseCode','')).upper(),str(row.get('semester','')))
-    primary_keys={key(row) for row in primary if row.get('grade') or row.get('gradePoints') is not None}
-    academic['results']=[*primary,*[row for row in current_user.get('secondaryResults',[]) if key(row) not in primary_keys]]
+    from app.services.result_merge import merge_primary_secondary
+    academic['results']=merge_primary_secondary(primary,current_user.get('secondaryResults',[]))
     academic['availableTerms']=current_user.get('amsAvailableTerms',[])
     academic['secondaryResultsSync']=current_user.get('secondaryResultsSync',{})
     academic['sourceModules']=metadata.get('sourceModules',[])

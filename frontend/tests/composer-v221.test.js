@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import React,{act} from 'react';
+import {create} from 'react-test-renderer';
+import {transformWithOxc} from 'vite';
+import {moduleUrl,settle} from './helpers/jsx.js';
+globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+const file=new URL('../src/components/SocialComposer.jsx',import.meta.url),react=JSON.stringify(import.meta.resolve('react'));
+let source=(await fs.readFile(file,'utf8')).replace(/^import ['"].*\.css['"];?$/gm,'');
+const replacements={'../context/CampusContext':moduleUrl('export const useCampus=()=>globalThis.__composerCampus;'),'../lib/api':moduleUrl('export const request=(...args)=>globalThis.__composerRequest(...args);'),'./UI':moduleUrl(`import {createElement as h} from ${react};export const Avatar=()=>null;export const Button=({children,...p})=>h('button',p,children);export const Field=({label,children,...p})=>h('label',null,label,children || h('input',p));export const Feedback=({error})=>error?h('p',{'role':'alert'},error):null;`)};
+source=source.replace(/from\s+(['"])([^'"]+)\1/g,(_,q,p)=>`from ${JSON.stringify(replacements[p] || (p.startsWith('.')?new URL(p+(/\.(?:m?js|jsx)$/.test(p)?'':'.js'),file).href:import.meta.resolve(p)))}`);
+const {code}=await transformWithOxc(source,file.pathname,{jsx:{runtime:'automatic'}}),{default:Composer}=await import(moduleUrl(code.replace(/from "react\/jsx-runtime"/g,`from ${JSON.stringify(import.meta.resolve('react/jsx-runtime'))}`)));
+async function fixture(send){
+ const urls={create:URL.createObjectURL,revoke:URL.revokeObjectURL};URL.createObjectURL=()=>'/fictional-preview.png';URL.revokeObjectURL=()=>{};const published=[];
+ globalThis.__composerCampus={mode:'connected',data:{profile:{id:'owner',accountRole:'student',name:'Fictional Student'}},compose:async value=>published.push(value),notify(){},updateDemo(){}};globalThis.__composerRequest=send;
+ let view;await act(async()=>{view=create(React.createElement(Composer));});
+ await act(async()=>{view.root.findAllByType('textarea').find(n=>n.props.maxLength===2200).props.onChange({target:{value:'Fictional caption'}});view.root.findByProps({'aria-label':'Post photo or video file'}).props.onChange({target:{files:[new File(['png'],'one.png',{type:'image/png'}),new File(['png'],'two.png',{type:'image/png'})],value:''}});});
+ return {view,published,async close(){await act(async()=>view.unmount());URL.createObjectURL=urls.create;URL.revokeObjectURL=urls.revoke;delete globalThis.__composerCampus;delete globalThis.__composerRequest;}};
+}
+test('multi-photo composer publishes a stable ordered album after all uploads',async()=>{let uploads=0;const f=await fixture(async()=>({kind:'image',id:String(++uploads),url:'/api/campus/media/fictional-'+uploads}));try{await act(async()=>{await f.view.root.findByType('form').props.onSubmit({preventDefault(){}});});assert.equal(f.published.length,1);assert.equal(f.published[0].images.length,2);assert.equal(f.published[0].image,f.published[0].images[0]);assert.equal(f.published[0].text,'Fictional caption');}finally{await f.close();}});
+test('failed album upload preserves the caption and does not publish a partial post',async()=>{let uploads=0;const f=await fixture(async()=>{if(++uploads===2)throw new Error('Fictional upload failed');return {kind:'image',id:'one',url:'/api/campus/media/fictional-one'};});try{await act(async()=>{await f.view.root.findByType('form').props.onSubmit({preventDefault(){}});});assert.equal(f.published.length,0);assert.equal(f.view.root.findAllByType('textarea').find(n=>n.props.maxLength===2200).props.value,'Fictional caption');assert.match(JSON.stringify(f.view.toJSON()),/Fictional upload failed/);}finally{await f.close();}});
+test('leaving the composer cancels a pending upload before publication',async()=>{let release,signal;const f=await fixture((_path,options)=>{signal=options.signal;return new Promise(resolve=>{release=resolve;});});try{let pending;await act(async()=>{pending=f.view.root.findByType('form').props.onSubmit({preventDefault(){}});await settle();});await act(async()=>f.view.unmount());assert.equal(signal.aborted,true);release({kind:'image',id:'late',url:'/api/campus/media/fictional-late'});await pending;assert.equal(f.published.length,0);}finally{await f.close();}});
+
+test('retry reuses a completed upload within the same composer and preserves photo order',async()=>{let uploads=0;const f=await fixture(async()=>{const id=++uploads;if(id===2)throw new Error('Fictional transient upload failure');return {kind:'image',id:String(id),url:'/api/campus/media/fixture-'+id};});try{await act(async()=>{await f.view.root.findByType('form').props.onSubmit({preventDefault(){}});});assert.equal(f.published.length,0);await act(async()=>{await f.view.root.findByType('form').props.onSubmit({preventDefault(){}});});assert.equal(uploads,3);assert.deepEqual(f.published[0].images,['/api/campus/media/fixture-1','/api/campus/media/fixture-3']);}finally{await f.close();}});

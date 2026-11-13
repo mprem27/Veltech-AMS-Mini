@@ -4,6 +4,7 @@ import {OVERLAY_FONTS,OVERLAY_STYLES,MEDIA_FILTERS,OVERLAY_LIMITS} from "../../.
 
 const storyArchiveSchema = new mongoose.Schema(
   {
+ filterIntensity:Number,textAlign:String,textWidth:Number,mediaAspect:String,
     originalStory: {type:mongoose.Schema.Types.ObjectId,ref:"Story"},
     hashtags: [{type:String,maxlength:30}],
     mentions: [{type:String,maxlength:30}],

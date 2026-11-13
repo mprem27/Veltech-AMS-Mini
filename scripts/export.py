@@ -12,7 +12,7 @@ def allowed(path):
 def export(destination, include_preview_apk=False):
  destination.mkdir(parents=True,exist_ok=True)
  source=destination/'veltech-ams-mini-source.zip'
- preview=ROOT/'android/out/veltech-ams-mini-v2.2.0-preview.apk'
+ preview=ROOT/'android/out/veltech-ams-mini-v2.2.1-preview.apk'
  preview_member='veltech-ams-mini/android/out/'+preview.name
  if include_preview_apk and not preview.is_file():raise RuntimeError('Build and verify the preview APK first: scripts/android-preview.ps1')
  with zipfile.ZipFile(source,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
@@ -38,7 +38,7 @@ def export(destination, include_preview_apk=False):
     if name not in {preview_member,preview_member+'.sha256'} and any(part in EXCLUDED-{'dist'} for part in Path(name).parts):raise RuntimeError('Excluded member in export')
     data=archive.read(name)
     if re.search(rb'vtu' + rb'263[0-9]{2}|' + rb'Lo' + rb'@[0-9]{8}',data,re.I):raise RuntimeError('Private account pattern in export')
- manifest={'version':'2.2.0','project':'veltech-ams-mini','files':[]}
+ manifest={'version':'2.2.1','project':'veltech-ams-mini','files':[]}
  for path in (source,mobile,guide):
   manifest['files'].append({'name':path.name,'bytes':path.stat().st_size,'sha256':hashlib.sha256(path.read_bytes()).hexdigest()})
  target=destination/'manifest.json';target.write_text(json.dumps(manifest,indent=2)+'\n')

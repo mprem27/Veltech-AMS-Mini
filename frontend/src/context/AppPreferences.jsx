@@ -4,6 +4,7 @@ import {isNativeShell} from '../lib/native-app.js';
 const Context=createContext(null),KEY='unievecampus:preferences:v1';
 export function AppPreferencesProvider({children}) {
  const native=isNativeShell();
+ useEffect(()=>{document.documentElement.dataset.platform=native?'android':'web';return()=>{delete document.documentElement.dataset.platform;};},[native]);
  const [preferences,setPreferences]=useState(()=>{try {return normalizePreferences(JSON.parse(localStorage.getItem(KEY)) || {});}catch{return {...defaultPreferences};}});
  const [installPrompt,setInstallPrompt]=useState(null),[installed,setInstalled]=useState(()=>!native && (matchMedia('(display-mode: standalone)').matches || navigator.standalone===true)),[online,setOnline]=useState(navigator.onLine);
  useEffect(()=>{

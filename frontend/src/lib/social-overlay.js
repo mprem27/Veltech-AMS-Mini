@@ -11,13 +11,13 @@ export const overlayPlacements=Object.freeze([
 ]);
 export function normalizedOverlay(entry={}) {
  const result={...OVERLAY_DEFAULTS};
- for(const [key,allowed] of [['textFont',OVERLAY_FONTS],['textStyle',OVERLAY_STYLES],['filter',MEDIA_FILTERS]])if(allowed.includes(entry[key]))result[key]=entry[key];
+ for(const [key,allowed] of [['textFont',OVERLAY_FONTS],['textStyle',OVERLAY_STYLES],['filter',MEDIA_FILTERS],['textAlign',['left','center','right']],['mediaAspect',['original','square','portrait','landscape']]])if(allowed.includes(entry[key]))result[key]=entry[key];
  for(const [key,{min,max}] of Object.entries(OVERLAY_LIMITS))if(typeof entry[key]==='number' && Number.isFinite(entry[key]))result[key]=Math.min(max,Math.max(min,entry[key]));
  if(isOverlayColor(entry.textColor))result.textColor=entry.textColor;
  return result;
 }
-export const filterStyle=value=>Object.hasOwn(filterStyles,value)?filterStyles[value]:'none';
+export function filterStyle(value,intensity=1){const style=Object.hasOwn(filterStyles,value)?filterStyles[value]:'none',weight=typeof intensity==='number'?Math.max(0,Math.min(1,intensity)):1;if(weight===1)return style;return style.replace(/([a-z-]+)\(([\d.]+)(deg)?\)/g,(_,name,n,unit='')=>{const neutral=['contrast','brightness','saturate'].includes(name)?1:0;return `${name}(${Number((neutral+(Number(n)-neutral)*weight).toFixed(3))}${unit})`;});}
 export function mediaStyle(entry={}) {
  const value=normalizedOverlay(entry),x=value.textX*100,y=value.textY*100;
- return {fontFamily:fontFamilies[value.textFont],fontSize:`${value.textSize}px`,'--overlay-size':value.textSize,color:value.textColor,left:`${x}%`,top:`${y}%`,transform:`translate(-${x}%,-${y}%)`};
+ return {textAlign:value.textAlign,maxWidth:`${value.textWidth}%`,width:'max-content',overflowWrap:'anywhere',fontFamily:fontFamilies[value.textFont],fontSize:`${value.textSize}px`,'--overlay-size':value.textSize,color:value.textColor,left:`${x}%`,top:`${y}%`,transform:`translate(-${x}%,-${y}%)`};
 }

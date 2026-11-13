@@ -46,8 +46,9 @@ export function markCell(row,field){
  const maxima=[...new Set(supplied.map(academicNumber).filter(item=>item!==null && item>0))];
  const invalid=supplied.some(item=>academicNumber(item)===null || academicNumber(item)<=0);
  const conflicting=maxima.length>1,maximum=!invalid && !conflicting && maxima.length===1?maxima[0]:null;
+ const retainedNote=row.retainedFields?.includes(field)?' Retained from an earlier AMS sync; this field was not returned in the latest report.':'';
  const state=/^(?:ab|abs|absent)$/i.test(text)?'absent':value!==null?'numeric':'unavailable';
- return {text:value!==null && maximum!==null?`${text} / ${maximum}`:text,state,value,maximum,note:invalid?'Invalid source maximum; denominator withheld.':conflicting?'Conflicting source maxima; denominator withheld.':value!==null && maximum!==null && value>maximum?'Source mark exceeds its supplied maximum.':''};
+ return {text:value!==null && maximum!==null?`${text} / ${maximum}`:text,state,value,maximum,note:invalid?'Invalid source maximum; denominator withheld.':conflicting?'Conflicting source maxima; denominator withheld.':value!==null && maximum!==null && value>maximum?'Source mark exceeds its supplied maximum.':retainedNote};
 }
 
 // Both download formats receive this exact projection of the visible records.

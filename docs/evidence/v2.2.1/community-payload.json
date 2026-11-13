@@ -1,0 +1,8 @@
+{
+  "scenario": "100 fictional posts with 20 comments each and 100 reels; serialized JSON, not phone frame timing",
+  "baselineItems": 200,
+  "firstPageItems": 12,
+  "baselineBytes": 1389482,
+  "firstPageBytes": 10092,
+  "reductionPercent": 99.27
+}

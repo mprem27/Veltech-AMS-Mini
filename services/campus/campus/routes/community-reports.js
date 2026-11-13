@@ -1,4 +1,4 @@
-import {CampusPost} from '../models.js';
+import {CampusPost,Audit} from '../models.js';
 import Post from '../../models/Post.js';
 import Reel from '../../models/Reel.js';
 import User from '../../models/User.js';
@@ -6,6 +6,8 @@ import {CommunityReport,REPORT_REASONS} from '../models/community-report.js';
 import {AUTHOR_FIELDS,acceptedAuthors,canReadContent} from '../services/community-policy.js';
 import {campusRole} from '../policy.js';
 import {fail,validateId} from '../security.js';
+import {requireAdminAction} from '../services/admin-access.js';
+import {createNotification} from '../services/notifications.js';
 
 async function reportable(type,id,user) {
   validateId(id);
@@ -29,15 +31,38 @@ export function registerCommunityReports(router,config) {
     res.status(201).json({id:report.id,status:report.status});
   });
   router.get('/community/reports/admin',config.auth,admin,async(req,res)=>{
+    requireAdminAction(req.user,'moderation','view');
     const status=req.query.status;if(status!==undefined&&!['pending','reviewed','dismissed'].includes(status))fail(400,'Choose a valid report status');
-    const reports=await CommunityReport.find(status?{status}:{}).sort({createdAt:-1}).limit(100).lean();
+    const base={};
+    if(req.query.type){if(!['post','reel','user'].includes(req.query.type))fail(400,'Choose a report type.');base.targetType=req.query.type;}
+    if(req.query.reason){if(!REPORT_REASONS.includes(req.query.reason))fail(400,'Choose a report reason.');base.reason=req.query.reason;}
+    for(const key of ['from','to'])if(req.query[key]){const value=req.query[key];if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(Date.parse(value))||new Date(value).toISOString().slice(0,10)!==value)fail(400,'Choose valid report dates.');base.createdAt={...base.createdAt,[key==='from'?'$gte':'$lte']:new Date(value+(key==='to'?'T23:59:59.999Z':'T00:00:00Z'))};}
+    if(req.query.from && req.query.to && req.query.from>req.query.to)fail(400,'Report dates must be ordered.');
+    if(req.query.q){if(typeof req.query.q!=='string'||req.query.q.length>100)fail(400,'Search is too long.');base.details={$regex:req.query.q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),$options:'i'};}
+    const before=req.query.before?{_id:{$lt:validateId(req.query.before)}}:{};
+    const reports=await CommunityReport.find({...base,...(status?{status}:{}),...before}).sort({_id:-1}).limit(req.query.paged==='true'?26:100).lean();
     // Reviewers receive report metadata, never a copied private post or official student record.
-    res.json(reports.map(adminView));
+    if(req.query.paged==='true'){
+      const totals=Object.fromEntries(await Promise.all(['pending','reviewed','dismissed'].map(async status=>[status,await CommunityReport.countDocuments({...base,status})])));
+      res.json({reports:reports.slice(0,25).map(adminView),totals,nextBefore:reports.length>25?String(reports[24]._id):null});
+    }else res.json(reports.map(adminView));
+  });
+  router.get('/community/reports/mine',config.auth,async(req,res)=>{const rows=await CommunityReport.find({reporter:req.user._id}).sort({_id:-1}).limit(30).lean();res.json({reports:rows.map(r=>({id:String(r._id),targetType:r.targetType,status:r.status,reason:r.reason,createdAt:r.createdAt,reviewedAt:r.reviewedAt}))});});
+  router.get('/community/reports/admin/:id/context',config.auth,admin,async(req,res)=>{
+    requireAdminAction(req.user,'moderation','view');const report=await CommunityReport.findById(validateId(req.params.id));if(!report)fail(404,'Report not found.');
+    if(report.targetType==='user'){const target=await User.findById(report.targetId).select('name username image bio isPrivate isActive').lean();return res.json({target:target?{name:target.name,username:target.username,image:target.image,bio:target.bio,private:target.isPrivate}:null});}
+    let item=await (report.targetType==='reel'?Reel:CampusPost).findById(report.targetId).populate('user','name username').lean();
+    if(!item && report.targetType==='post')item=await Post.findById(report.targetId).populate('user','name username').lean();
+    res.json({target:item?{name:item.user?.name,username:item.user?.username,text:item.text || item.caption || '',images:(item.images || []).slice(0,10),image:item.image || item.thumbnail || (item.type==='image'?item.media:''),video:item.video || (item.type==='video'?item.media:''),archived:!!item.isArchived}:null});
   });
   router.patch('/community/reports/admin/:id',config.auth,admin,async(req,res)=>{
     validateId(req.params.id);const {status,reviewNote=''}=req.body;
     if(!['reviewed','dismissed'].includes(status)||typeof reviewNote!=='string'||reviewNote.length>1000)fail(400,'Choose reviewed or dismissed and a note up to 1,000 characters');
-    const report=await CommunityReport.findByIdAndUpdate(req.params.id,{$set:{status,reviewNote:reviewNote.trim(),reviewedBy:req.user._id,reviewedAt:new Date()}},{returnDocument:'after',runValidators:true});
-    if(!report)fail(404,'Report not found');res.json({success:true,report:adminView(report)});
+    requireAdminAction(req.user,'moderation','update');
+    const report=await CommunityReport.findOneAndUpdate({_id:req.params.id,status:'pending'},{$set:{status,reviewNote:reviewNote.trim(),reviewedBy:req.user._id,reviewedAt:new Date()}},{returnDocument:'after',runValidators:true});
+    if(!report){if(await CommunityReport.exists({_id:req.params.id}))fail(409,'Another administrator already reviewed this report. Reload the queue.');fail(404,'Report not found');}
+    await Audit.create({actor:req.user._id,action:'community.report.'+status,target:report.id});
+    await createNotification({toUser:report.reporter,fromUser:req.user._id,type:'moderation',eventKey:'report-review:'+report.id,title:'Your community report was reviewed',message:status==='dismissed'?'Campus moderation reviewed your report and closed it without action.':'Campus moderation reviewed your report. Thank you for helping keep the community useful.',link:'/notifications',category:'community'});
+    res.json({success:true,report:adminView(report)});
   });
 }

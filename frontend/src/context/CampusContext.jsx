@@ -102,8 +102,8 @@ export function CampusProvider({children}) {
    }
    campusIdentity.current=auth.user;
    const range=calendarDateRange(campusDate()),calendarPath='/academic-calendar?'+new URLSearchParams(range);
-   const paths=[...(needsAcademicWorkspace(auth.user)?['/academics/overview']:[]),'/events','/registrations','/placements','/feed','/people','/notices','/notifications/inbox','/timetable-rooms',calendarPath];
-   const keys={'/events':'events','/registrations':'registrations','/placements':'placements','/feed':'posts','/people':'people','/notices':'notices'};
+   const paths=[...(needsAcademicWorkspace(auth.user)?['/academics/overview']:[]),'/events','/registrations','/placements','/people','/notices','/notifications/inbox','/timetable-rooms',calendarPath];
+   const keys={'/events':'events','/registrations':'registrations','/placements':'placements','/people':'people','/notices':'notices'};
    const failures=workspaceFailures.current;
    let overviewRevision,peopleRead;
    await loadWorkspace(paths,path=>{if(path==='/people')peopleRead=captureRelationshipRead();if(path==='/academics/overview'){overviewRevision=++academicRevision.current;return workspaceReader.current(accountKey.current,{signal:abort.signal});}if(path===calendarPath || path==='/timetable-rooms')return calendarReader.current.read(accountKey.current,path);return request(path,{signal:abort.signal});},{isCurrent:()=>gate.current.currentRefresh(run),onValue:(path,value)=>{

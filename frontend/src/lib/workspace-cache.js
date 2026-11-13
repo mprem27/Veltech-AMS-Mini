@@ -10,7 +10,7 @@ for(const field of 'availableTerms contentVersion sourceSemester semesterMapping
 const assessmentFields=new Set('testMark1 testMark2 testMark3 midTestMark1 midTestMark2 labMark assignmentMark internalMark'.split(' '));
 const assessmentMaxima=new Set([...assessmentFields].flatMap(field=>[`${field}Max`,`${field}Maximum`]));
 for(const field of assessmentMaxima)fields.add(field);
-fields.add('markMaximums');
+fields.add('markMaximums');fields.add('retainedFields');
 // Source maxima accept a bounded scalar vocabulary. Never copy arbitrary
 // nested data or URL/token text through a newly supported metadata field.
 function cleanMaximum(value){

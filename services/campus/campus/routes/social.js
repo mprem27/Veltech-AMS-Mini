@@ -8,9 +8,9 @@ import Notification from '../../models/Notification.js';
 import Event from '../../models/Event.js';
 import mongoose from 'mongoose';
 import {commentView} from '../services/comment-policy.js';
-import {readable,overlayInput,authorView as safeAuthorView} from '../services/community-policy.js';
+import {readable,overlayInput,publicationInput,authorView as safeAuthorView} from '../services/community-policy.js';
 import {visiblePosts} from './community-extra.js';
-import {requireOwnedMedia,mediaUrl,restrictOrphanedMedia} from '../services/media-store.js';
+import {requireOwnedMedia,mediaUrl,mediaId,ownedAlbum,restrictOrphanedMedia} from '../services/media-store.js';
 import {refreshKeyQuery,refreshedItems} from '../services/recommendations.js';
 import {notifySocial,notifyComment,notifyMentions} from '../services/notifications.js';
 import {fail,validateId} from '../security.js';
@@ -33,10 +33,14 @@ export function registerSocial(router,config) {
   router.post('/feed',config.auth,async(req,res)=>{
     const {text,category='campus',image='',video=''}=req.body;
     const styles=overlayInput(req.body);
-    let ownedImage='',ownedVideo='';if(image)ownedImage=mediaUrl((await requireOwnedMedia(req.user,image,{kind:'image'}))._id);if(video)ownedVideo=mediaUrl((await requireOwnedMedia(req.user,video,{kind:'video'}))._id);if(image && video)fail(400,'Choose one attachment per post');
+    if(image && video || video && req.body.images?.length)fail(400,'Choose photos or one video.');
     if(req.body.eventId){validateId(req.body.eventId);if(!await Event.exists({_id:req.body.eventId,status:{$ne:'cancelled'},archivedAt:null}))fail(404,'Event not found');styles.eventId=req.body.eventId;}
     if(typeof text!=='string' || !text.trim() || text.length>2200 || !['campus','achievement','project','opportunity'].includes(category)) fail(400,'Write a post up to 2,200 characters and choose a category');
-    const post=await CampusPost.create({user:req.user._id,text:text.trim(),category,image:ownedImage,video:ownedVideo,...styles});
+    const images=req.body.images===undefined?[]:await ownedAlbum(req.user,req.body.images);
+    if(images.length && image && mediaId(image)?.toLowerCase()!==mediaId(images[0]))fail(400,'The cover must be the first photo.');
+    const ownedImage=images[0] || (image?mediaUrl((await requireOwnedMedia(req.user,image,{kind:'image'}))._id):'');
+    const ownedVideo=video?mediaUrl((await requireOwnedMedia(req.user,video,{kind:'video'}))._id):'';
+    const post=await CampusPost.create({images,user:req.user._id,text:text.trim(),category,image:ownedImage,video:ownedVideo,...styles,...publicationInput(req.body,req.user)});
     await notifyMentions({actor:req.user,content:{...post.toObject(),user:req.user},post:post._id});res.status(201).json({id:post.id});
   });
   router.patch('/feed/:id',config.auth,async(req,res)=>{
@@ -51,7 +55,7 @@ export function registerSocial(router,config) {
     const {post,legacy}=await ownPost(req.params.id,req.user);
     if(String(post.user._id)!==req.user.id)fail(403,'Only the author can remove this post');
     if(legacy)await LegacyPost.updateOne({_id:post._id,user:req.user._id},{$set:{isArchived:true}});
-    else {await restrictOrphanedMedia([post.image,post.video],req.user);await CampusPost.deleteOne({_id:post._id,user:req.user._id});}
+    else {await restrictOrphanedMedia([post.image,post.video,...(post.images || [])],req.user);await CampusPost.deleteOne({_id:post._id,user:req.user._id});}
     res.json({success:true});
   });
   router.put('/feed/:id/like',config.auth,async(req,res)=>{
