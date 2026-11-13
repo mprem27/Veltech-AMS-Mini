@@ -25,7 +25,7 @@ if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.
  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
  const read=name=>{try{return parse(readFileSync(path.join(root,'.private',name)));}catch{return {};}};
  const json=name=>{try{return JSON.parse(readFileSync(path.join(root,name),'utf8'));}catch{return {};}};
- const app=json('package.json'),android=json(process.argv.includes('--preview')?'android/config.v2.1.3-preview.json':'android/config.release.json'),web=json('frontend/dist/app-build.json');
+ const app=json('package.json'),android=json(process.argv.includes('--preview')?'android/config.v2.1.4-preview.json':'android/config.release.json'),web=json('frontend/dist/app-build.json');
  const result=checkRelease(read('campus.env'),read('academic.env'),{version:app.version,webVersion:web.version,androidVersion:android.versionName,androidCode:android.versionCode});
  if(process.argv.includes('--json'))console.log(JSON.stringify(result,null,2));else{for(const c of result.checks)console.log(`${c.status.toUpperCase()} ${c.id}: ${c.action}`);console.log(result.acceptance);}
  process.exitCode=result.configurationChecksPassed?0:1;

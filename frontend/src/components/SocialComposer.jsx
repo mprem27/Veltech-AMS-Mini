@@ -1,5 +1,6 @@
+import AlbumEditor from './AlbumEditor';
 import {canPublishCommunity} from '../../../shared/admin-access.mjs';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {ImagePlus,Film,Send,Type,Upload,Check} from 'lucide-react';
 import {useCampus} from '../context/CampusContext';
 import {request} from '../lib/api';
@@ -67,14 +68,21 @@ export function OverlayOptions({draft,setDraft,maxTextLength=250,disabled=false}
 
 export default function SocialComposer({onClose,onPublished,initialType='post',event,types=['post','reel']}) {
  const {data,mode,compose,updateDemo,notify}=useCampus();
- const fileInput=useRef(null),videoPreview=useRef(null),uploadedFiles=useRef(new WeakMap()),operation=useRef(null),ownerRef=useRef('');ownerRef.current=`${mode}:${data.profile.id}`;
+ const fileInput=useRef(null),appendPhotos=useRef(false),videoPreview=useRef(null),uploadedFiles=useRef(new WeakMap()),operation=useRef(null),ownerRef=useRef('');ownerRef.current=`${mode}:${data.profile.id}`;
  const [extraFiles,setExtraFiles]=useState([]),[progress,setProgress]=useState('');
  useEffect(()=>{uploadedFiles.current=new WeakMap();return()=>operation.current?.abort();},[mode,data.profile.id]);
  const [mediaRatio,setMediaRatio]=useState(null),[stage,setStage]=useState('media');
  const [type,setType]=useState(initialType),[file,setFile]=useState(null),[preview,setPreview]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [draft,setDraft]=useState({...overlayDefaults,campusAnnouncement:canPublishCommunity(data.profile),mediaAspect:'landscape',caption:'',category:'campus',visibility:'account',tags:'',mentions:'',link:'',location:''});
  useEffect(()=>{if(!file){setPreview('');return;}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url);},[file]);
- const choose=e=>{const next=e.target.files?.[0];if(!next)return;try {const chosen=[...e.target.files];if(chosen.length>10 || type==='reel'&&chosen.length>1 || chosen.length>1&&chosen.some(file=>!file.type.startsWith('image/')))throw new Error('Choose up to ten photos or one video.');chosen.forEach(file=>validateFile(file,{videoOnly:type==='reel'}));setExtraFiles(chosen.slice(1));setFile(next);setMediaRatio(null);setError('');}catch(err){setError(err.message);e.target.value='';}};
+ const attachments=useMemo(()=>file?[file,...extraFiles]:[],[file,extraFiles]);
+ const setAttachments=next=>{setFile(next[0]||null);setExtraFiles(next.slice(1));setMediaRatio(null);};
+ const choose=e=>{const selected=[...e.target.files||[]];if(!selected.length)return;try{
+  const chosen=appendPhotos.current?[...attachments,...selected]:selected;
+  if(chosen.length>10||type==='reel'&&chosen.length>1||chosen.length>1&&chosen.some(f=>!f.type.startsWith('image/')))throw new Error('Choose up to ten photos or one video.');
+  chosen.forEach(f=>validateFile(f,{videoOnly:type==='reel'}));setAttachments(chosen);setError('');
+ }catch(err){setError(err.message);}finally{appendPhotos.current=false;e.target.value='';}};
+
  const publish=async e=>{e.preventDefault();const owner=ownerRef.current,abort=new AbortController();operation.current?.abort();operation.current=abort;const current=()=>ownerRef.current===owner&&!abort.signal.aborted;setError('');setBusy(true);try {
   if(type==='reel' && !file)throw new Error('A reel needs an MP4 or WebM video.');
   if(type==='post' && !draft.caption.trim())throw new Error('Write a caption for your post.');
@@ -111,14 +119,14 @@ export default function SocialComposer({onClose,onPublished,initialType='post',e
        <Field label="Link (optional)" type="url" placeholder="https://…" maxLength={500} value={draft.link} onChange={e=>setDraft({...draft,link:e.target.value})}/>
       </div>
      </div>
-     <div className="v16-compose-visual"><Button type="button" variant="secondary" onClick={()=>fileInput.current?.click()}>{file?'Replace media':type==='reel'?'Choose video':'Choose photos or video'}</Button>
+     <div className="v16-compose-visual"><Button type="button" variant="secondary" onClick={()=>{appendPhotos.current=false;fileInput.current?.click();}}>{file?'Replace media':type==='reel'?'Choose video':'Choose photos or video'}</Button>
       <div className="v16-preview-heading"><strong>Live preview</strong><span>{type==='reel'?'Video studio':'Photo studio'}</span></div>
       <div data-aspect={draft.mediaAspect || 'original'} className={`media-viewport social-media-preview v16-media-preview ${type==='reel'?'v16-reel-preview':'v16-post-preview'}`} data-compose-type={type} data-has-media={!!preview} style={mediaRatio && draft.mediaAspect==='original'?{'--original-ratio':draft.mediaRotation%180?1/mediaRatio:mediaRatio}:undefined}>
        {preview?(file.type.startsWith('video/')?<video ref={videoPreview} src={preview} controls playsInline preload="metadata" onLoadedMetadata={e=>setMediaRatio(e.currentTarget.videoWidth/e.currentTarget.videoHeight || null)} style={framedMediaStyle(draft)}/>:<img src={preview} alt="Your attachment preview" onLoad={e=>setMediaRatio(e.currentTarget.naturalWidth/e.currentTarget.naturalHeight || null)} style={framedMediaStyle(draft)}/>):<span className="social-preview-label"><ImagePlus size={28}/><strong>{type==='reel'?'Your next campus moment':'A little room for your ideas'}</strong><span>{type==='reel'?'Choose a video to see your look':'Add media to preview filters and text'}</span></span>}
        {preview?<OverlayText entry={draft}/>:null}
       </div>
       <p className="v16-preview-note">{type==='reel'?'Your original video sound is kept. ':''}Filters and text are saved with your {type}.{!preview && type==='post'?' A text-only post uses your caption.':''}</p>
-      <OverlayOptions draft={draft} setDraft={setDraft} maxTextLength={300} disabled={busy}/>
+      {file?.type.startsWith('image/')?<><AlbumEditor files={attachments} onChange={setAttachments} disabled={busy}/>{attachments.length<10?<Button type="button" variant="secondary" onClick={()=>{appendPhotos.current=true;fileInput.current?.click();}}>Add more photos</Button>:null}</>:null}<OverlayOptions draft={draft} setDraft={setDraft} maxTextLength={300} disabled={busy}/>
      </div>
     </div>
    </fieldset>

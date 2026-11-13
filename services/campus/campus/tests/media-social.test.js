@@ -99,3 +99,17 @@ test('current composer gradients, hashtag aliases and mentions persist through a
   assert.equal((await call(`/stories/archive/${archived.body.id}/views`,viewer)).status,404);assert.equal((await call(`/stories/archive/${archived.body.id}/views`,owner)).body[0].username,'viewer');
   const snapshot=await StoryArchive.findById(archived.body.id);assert.deepEqual(snapshot.hashtags,['robotics','showcase']);assert.deepEqual(snapshot.mentions,['viewer']);
 });
+
+test('published and archived text stories expose the text used by the actual overlay renderer',async()=>{
+ const published=await call('/stories',owner,'POST',{type:'text',text:'Visible story text',bgGradient:'ocean'});
+ assert.equal(published.status,201);
+ const rows=(await call('/stories',owner)).body;assert.equal(rows[0].overlayText,'Visible story text');
+ const archived=await call('/stories/'+published.body.id+'/archive',owner,'POST',{});
+ assert.equal(archived.status,200);assert.equal((await call('/stories/archive',owner)).body[0].overlayText,'Visible story text');
+});
+test('hidden recent stories do not crowd an older visible story out of the rail',async()=>{
+ owner.isPrivate=true;await owner.save();
+ await Story.insertMany(Array.from({length:205},(_,i)=>({user:owner._id,type:'text',text:'Hidden '+i,expiresAt:new Date(Date.now()+86400000)})));
+ await Story.create({user:viewer._id,type:'text',text:'My older story',createdAt:new Date('2026-01-01'),expiresAt:new Date(Date.now()+86400000)});
+ const rows=await call('/stories',viewer);assert.equal(rows.status,200);assert.equal(rows.body.length,1);assert.equal(rows.body[0].text,'My older story');
+});

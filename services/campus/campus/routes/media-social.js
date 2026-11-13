@@ -32,7 +32,7 @@ export async function expireAndArchiveStories(now=new Date()) {
   return expired.length;
 }
 export function storyView(story,user,{archive=false}={}) {
-  return {id:String(story._id),author:authorView(story.user),type:story.type,media:story.media || '',text:story.text || '',...overlayView(story),tags:(story.tags || []).map(String),hashtags:story.hashtags || [],mentions:story.mentions || [],createdAt:archive?story.originalCreatedAt:story.createdAt,expiresAt:story.expiresAt,expiredAt:story.expiredAt,viewCount:(story.views || []).length,viewed:hasId(story.views,user._id),canEdit:sameId(story.user,user)};
+  return {id:String(story._id),author:authorView(story.user),type:story.type,media:story.media || '',text:story.text || '',...overlayView(story),overlayText:story.overlayText || story.text || '',tags:(story.tags || []).map(String),hashtags:story.hashtags || [],mentions:story.mentions || [],createdAt:archive?story.originalCreatedAt:story.createdAt,expiresAt:story.expiresAt,expiredAt:story.expiredAt,viewCount:(story.views || []).length,viewed:hasId(story.views,user._id),canEdit:sameId(story.user,user)};
 }
 export function reelView(reel,user) {
   const own=sameId(reel.user,user);
@@ -68,8 +68,20 @@ export function registerMediaSocial(router,config) {
   router.get('/stories',config.auth,async(req,res)=>{
     const now=new Date();await expireAndArchiveStories(now);
     const accepted=await acceptedAuthors(req.user);
-    const rows=await Story.find({expiresAt:{$gt:now}}).sort({createdAt:-1}).limit(200).populate('user',AUTHOR_FIELDS);
-    res.json(rows.filter(story=>canReadContent(story,req.user,accepted)).map(story=>storyView(story,req.user)));
+    const allowed=[...accepted, String(req.user._id)].map(id=>new Story.base.Types.ObjectId(id));
+    // Filter authors/audiences before limiting: hidden recent stories must not
+    // crowd a student's own or otherwise readable stories out of the rail.
+    const rows=await Story.aggregate([
+      {$match:{expiresAt:{$gt:now}}},{$sort:{createdAt:-1,_id:-1}},
+      {$lookup:{from:User.collection.name,localField:'user',foreignField:'_id',as:'storyAuthor'}},
+      {$unwind:'$storyAuthor'},{$match:{'storyAuthor.isActive':{$ne:false},$or:[
+        {user:req.user._id},
+        {user:{$in:allowed},visibility:{$ne:'private'}},
+        {'storyAuthor.isPrivate':{$ne:true},visibility:{$nin:['private','followers']}}
+      ]}},{$limit:200},{$project:{_id:1,type:1,media:1,text:1,overlayText:1,createdAt:1,expiresAt:1,views:1,tags:1,hashtags:1,mentions:1,...Object.fromEntries(['campusAnnouncement','filterIntensity','textAlign','textWidth','mediaAspect','mediaRotation','mediaFit','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','location','visibility'].map(key=>[key,1])),user:{_id:'$storyAuthor._id',...Object.fromEntries(AUTHOR_FIELDS.split(' ').map(key=>[key,'$storyAuthor.'+key]))}}}
+    ]);
+    res.json(rows.map(story=>storyView(story,req.user)));
+
   });
   router.post('/stories',config.auth,async(req,res)=>{
     const {type='text',text=''}=req.body;
