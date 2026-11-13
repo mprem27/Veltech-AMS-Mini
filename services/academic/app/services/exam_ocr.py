@@ -2,6 +2,7 @@
 import csv
 import io
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -14,6 +15,15 @@ _render_lock=threading.Lock()
 
 def scanned_schedule(content):
     executable=shutil.which('tesseract')
+    if not executable and os.name=='nt':
+        from app.services.planning_import import read_document
+        from app.services.exam_schedule import _table
+        tables,lines,warnings=read_document('schedule.pdf',content)
+        rows=[]
+        for table in tables:
+            found,_=_table(table,warnings)
+            rows.extend(found)
+        return rows,'\n'.join(lines),warnings
     if not executable:
         return [], '', ['Scanned PDF text recognition is unavailable in this local runtime. Use the Docker academic service or upload a searchable PDF.']
     import pypdfium2 as pdfium

@@ -90,7 +90,7 @@ test('university status distinguishes an active source session from saved record
   globalThis.__universityCampus.data.syncStatus.sourceSession={state:'active',refreshAvailable:true,expiresInSeconds:900};
   await act(async()=>{renderer=create(createElement(syncStatus,{detailed:true}));});assert.match(renderedText(renderer),/University connection active/);assert.match(renderedText(renderer),/15 minutes/);
   globalThis.__universityCampus.data.syncStatus.sourceSession={state:'reconnect_required',refreshAvailable:false,expiresInSeconds:0};
-  await act(async()=>renderer.update(createElement(syncStatus,{detailed:true})));assert.match(renderedText(renderer),/Sign in to the university source again/);assert.match(renderedText(renderer),/27 Oct/);
+  await act(async()=>renderer.update(createElement(syncStatus,{detailed:true})));assert.match(renderedText(renderer),/If AMS requests verification, reconnect here/);assert.match(renderedText(renderer),/27 Oct/);
  }finally{if(renderer)await act(async()=>renderer.unmount());}
 });
 test('queued university work uses the shared controller and does not claim completed records',async()=>{
@@ -104,7 +104,7 @@ test('queued university work uses the shared controller and does not claim compl
 test('source status respects manual refresh and expires an old capability even when status transport is delayed',async()=>{
  fixture();let renderer;globalThis.__universityCampus.automaticUniversityRefresh=false;globalThis.__universityCampus.data.syncStatus.sourceSession={state:'active',refreshAvailable:true,expiresInSeconds:900,expiresAt:Date.now()+900000};
  try{await act(async()=>{renderer=create(createElement(syncStatus,{detailed:true}));});assert.match(renderedText(renderer),/Automatic refresh is off/);
-  globalThis.__universityCampus.data.syncStatus.sourceSession.expiresAt=Date.now()-1;await act(async()=>renderer.update(createElement(syncStatus,{detailed:true})));assert.match(renderedText(renderer),/Sign in to the university source again/);assert.doesNotMatch(renderedText(renderer),/University connection active/);
+  globalThis.__universityCampus.data.syncStatus.sourceSession.expiresAt=Date.now()-1;await act(async()=>renderer.update(createElement(syncStatus,{detailed:true})));assert.match(renderedText(renderer),/If AMS requests verification, reconnect here/);assert.doesNotMatch(renderedText(renderer),/University connection active/);
  }finally{if(renderer)await act(async()=>renderer.unmount());}
 });
 

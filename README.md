@@ -1,6 +1,8 @@
 # Veltech Mini AMS
 
-Combined student, faculty and administrator workspace · **2.1.0**.
+Current release: **2.2.0**. Read [release changes](docs/RELEASE-v2.2.0.md), the [run guide](README-HOW-TO-RUN.md), [verification](docs/VERIFICATION.md) and [student pilot steps](docs/STUDENT-PILOT-v2.2.0.md). New work covers remembered AMS-session renewal, post-AMS secondary checks, reviewed calendar/training imports, private batch assignments, personal completed-exam history, More navigation and Android icon/splash fixes.
+
+Combined student, faculty and administrator workspace · **2.2.0**.
 
 Veltech Mini AMS is a student-built web app and Android WebView app for attendance, timetables, marks, campus notices, events and student community features. The Android package keeps the existing application ID. A release update requires your original signing key; the included preview is test-signed. Website/PWA updates and signed APK updates are separate.
 
@@ -30,17 +32,16 @@ npm --prefix frontend run dev
 
 Open **http://localhost:5173**. See [the full run guide](README-HOW-TO-RUN.md) for backend, APK and sync details.
 
-## Version 2.1.0
+## Version 2.2.0
 
-- Home shows subject attendance and today's classes directly, with Sync now above the student profile. The duplicate overall percentage card is removed.
-- One login flow verifies AMS and requests CAPTCHA only when the university requires it. A valid session is reused; optional encrypted remembered credentials make reconnect ask only for CAPTCHA when possible.
-- Marks and results use readable academic years and source sessions. Numeric semesters retain their real year mapping. Unknown marks remain unpublished.
-- Staff can preview text or sanitized HTML emails, add labelled links and attach private files. Student password recovery points to official AMS; app resets are limited to assigned staff roles.
-- Examination PDFs can populate an unsaved draft's rows and explicitly printed metadata. Scanned PDF OCR is included in the Docker academic service, with mandatory review before publishing.
-- Completed exam schedules and past or archived calendar entries have history views. Admins retain posts and reels publishing controls.
-- The original logo and full centre emblem are preserved. The staged logo reveal runs in web and Android without additional lights or particles. Manrope is bundled for both interfaces.
+- Successful AMS reads renew the local session lease. Concurrent modules and independent report budgets improve responsiveness and preserve partial records.
+- The official secondary results portal fills published-result gaps when AMS expires. Administrators with the assigned permission and AMS operators can update its URL.
+- Semesters sort chronologically and wrap on phones. Exact administrator regulation rules can supply grade scales and map source seasons to numeric semesters.
+- Optional Firebase phone push includes a private server outbox, account checks and visible delivery setup status. Firebase configuration is required; periodic checks remain available.
+- Exam and calendar history can be removed and restored by authorized staff. Official student portal links are included.
+- Existing Home improvements, single login, saved-password reconnect, posts/reels, reviewed exam imports, HTML email, original logo and staged animation are retained.
 
-See [v2.1.0 changes and login design](docs/RELEASE-v2.1.0.md), [run and APK guide](README-HOW-TO-RUN.md), [Android signing](docs/ANDROID.md), and [current verification](docs/VERIFICATION.md).
+See [v2.2.0 changes and setup](docs/RELEASE-v2.2.0.md), [run and APK guide](README-HOW-TO-RUN.md), [Android signing](docs/ANDROID.md), and [current verification](docs/VERIFICATION.md).
 
 The app is not affiliated with the official university portal. It reads only the data available to the student's own verified AMS account and does not bypass university login or CAPTCHA requirements.
 

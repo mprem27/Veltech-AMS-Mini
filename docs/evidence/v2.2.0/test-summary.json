@@ -1,0 +1,30 @@
+{
+  "version": "2.2.0",
+  "date": "2026-11-13",
+  "frontend": {
+    "passed": 482,
+    "failed": 0
+  },
+  "campus": {
+    "passed": 454,
+    "failed": 0
+  },
+  "academic": {
+    "passed": 253,
+    "failed": 0,
+    "skipped": 1,
+    "subtestsPassed": 10
+  },
+  "androidHelpers": {
+    "passed": 27,
+    "failed": 0
+  },
+  "totalPassed": 1216,
+  "runtimeAudit": {
+    "frontend": 0,
+    "campus": 0
+  },
+  "realAmsAccountTested": false,
+  "physicalPhoneTested": false,
+  "productionSigned": false
+}

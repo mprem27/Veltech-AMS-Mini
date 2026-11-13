@@ -1,5 +1,4 @@
-import {queueSecondary} from '../services/university-sources.js';
-import {academicLinks} from '../services/academic-links.js';
+import {refreshUniversityRecords} from '../services/source-refresh.js';
 import {duplicateKey} from '../security.js';
 import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
@@ -29,12 +28,7 @@ export async function resolveCampusPortal(result){
  return user;
 }
 export function registerPortalLogin(router,config){
- router.post('/academics/ams/refresh',config.auth,async(req,res)=>{
-  const link=await AcademicLink.findOne({user:req.user._id}).select('+sealedToken');
-  if(!link || !config.linkKey)fail(409,'Sign in with your AMS username and password to refresh your records.');
-  try{res.json(await academicLinks(config).read(req.user,'/campus/ams/refresh','POST',{}));}
-  catch(error){if([401,409,502,503].includes(error.status) && verifiedPortalStudent(req.user)){try{const fallback=await queueSecondary(req.user,config);if(fallback.queued===true || fallback.retryAfter)return res.json({...fallback,secondary:true,partial:true,refreshAvailable:false,notes:['AMS needs reconnection. The secondary source can refresh results only; attendance, timetable and internal records remain from AMS.']});}catch{/* Source failures never discard the primary owner records. */}}if(error.status===401)fail(409,'Sign in to the university source again to refresh your records. Your app account stays signed in.');throw error;}
- });
+ router.post('/academics/ams/refresh',config.auth,async(req,res)=>res.json(await refreshUniversityRecords(req.user,config,{sessionId:req.session._id})));
  router.post('/portal/challenge',async(req,res)=>{
   if(!config.linkKey)fail(503,'Configure the persistent academic encryption key before AMS sign-in.');
   const browser=newToken(),owner=crypto.createHmac('sha256',config.linkKey).update(browser).digest('hex');
@@ -73,7 +67,7 @@ export function registerPortalLogin(router,config){
    const supported=Buffer.byteLength(password,'utf8')<=72;
    user.password=await bcrypt.hash(supported?password:newToken(),12);user.portalPasswordSetAt=supported?new Date():undefined;await user.save();
   }
-  await AcademicLink.findOneAndUpdate({user:user._id},{$set:{academicId:result.user.id,email:user.email,sealedToken:encryptToken(result.token,config.linkKey),managed:false,linkedAt:new Date(),...(req.body.rememberPassword===true?{sealedPortalPassword:encryptToken(JSON.stringify({userId:String(user._id),principal:result.portalPrincipal,password}),config.linkKey),portalPasswordUpdatedAt:new Date()}:{})},...(req.body.rememberPassword===false?{$unset:{sealedPortalPassword:1,portalPasswordUpdatedAt:1}}:{})},{upsert:true});
+  await AcademicLink.findOneAndUpdate({user:user._id},{$set:{academicId:result.user.id,email:user.email,sealedToken:encryptToken(result.token,config.linkKey),managed:false,sourceRenewal:{},linkedAt:new Date(),...(req.body.rememberPassword===true?{sealedPortalPassword:encryptToken(JSON.stringify({userId:String(user._id),principal:result.portalPrincipal,password}),config.linkKey),portalPasswordUpdatedAt:new Date()}:{})},...(req.body.rememberPassword===false?{$unset:{sealedPortalPassword:1,portalPasswordUpdatedAt:1}}:{})},{upsert:true});
   const {csrfToken}=await issueSession(user,res,config);
   res.clearCookie(cookieName,{httpOnly:true,sameSite:'strict',secure:config.cookieSecure,path:cookiePath});
   res.json({user:publicUser(user),csrfToken,partial:!!result.partial,syncPending:!!result.syncPending,notes:result.notes || [],syncStatus:result.syncStatus,refreshAvailable:!!result.refreshAvailable,amsSessionExpiresIn:result.amsSessionExpiresIn || 0,source:'ams-manual-login'});
@@ -82,7 +76,7 @@ export function registerPortalLogin(router,config){
   const link=await AcademicLink.findOne({user:req.user._id}).select('+sealedPortalPassword');
   res.json({username:req.user.portalPrincipal || '',savedPasswordAvailable:!!link?.sealedPortalPassword && verifiedPortalStudent(req.user)});
  });
- router.delete('/portal/connection',config.auth,async(req,res)=>{await AcademicLink.updateOne({user:req.user._id},{$unset:{sealedPortalPassword:1,portalPasswordUpdatedAt:1}});res.json({removed:true});});
+ router.delete('/portal/connection',config.auth,async(req,res)=>{await AcademicLink.updateOne({user:req.user._id},{$unset:{sealedPortalPassword:1,portalPasswordUpdatedAt:1,sourceRenewal:1}});res.json({removed:true});});
  router.post('/portal/reconnect',config.auth,async(req,res)=>{
   if(!verifiedPortalStudent(req.user))fail(403,'Only your verified student account can reconnect to AMS.');
   let password=req.body?.password;

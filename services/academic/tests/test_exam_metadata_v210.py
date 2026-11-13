@@ -20,6 +20,7 @@ def test_printed_metadata_is_extracted_without_filename_guessing():
 
 def test_missing_ocr_reports_an_actionable_warning(monkeypatch):
     from app.services import exam_ocr
+    monkeypatch.setattr(exam_ocr,'os',__import__('types').SimpleNamespace(name='posix'))
     monkeypatch.setattr(exam_ocr.shutil,'which',lambda _:None)
     rows,text,warnings=exam_ocr.scanned_schedule(b'not used')
     assert rows==[] and not text

@@ -39,6 +39,19 @@ class StorageReliabilityTests(unittest.TestCase):
   import os
   self.client=MongoClient('mongodb://127.0.0.1:27017',serverSelectionTimeoutMS=5000);self.name='academic_test_reliability_'+str(os.getpid());self.db=self.client[self.name];self.sid=str(self.db.users.insert_one({'name':'Fictional student'}).inserted_id)
  def tearDown(self):self.client.drop_database(self.name);self.client.close()
+ def test_secondary_job_replaces_stale_attempt_time_and_exposes_its_own_progress(self):
+  from unittest.mock import patch
+  from app.services.secondary_results import queue_secondary,_tasks
+  from app.services.ams.sync_status import read_sync_status
+  self.db.users.update_one({'_id':ObjectId(self.sid)},{'$set':{'role':'student','active':True,'portalVerifiedPrincipal':'vtu00000'}})
+  self.db.timetable_metadata.insert_one({'studentId':self.sid,'amsSync':{'state':'failed','lastAttemptAt':'2020-01-01T00:00:00+00:00'}})
+  async def run():
+   with patch('app.services.secondary_results.fetch_results',new=AsyncMock(return_value=[{'courseCode':'CS101','semester':'1','grade':'A','source':'results-portal'}])):
+    result=await queue_secondary(self.db,self.sid,'vtu00000');self.assertTrue(result['queued'])
+    status=read_sync_status(self.db,self.sid);self.assertEqual(status['state'],'syncing');self.assertEqual(status['secondaryResults']['state'],'syncing')
+    await _tasks[self.sid]
+    self.assertEqual(read_sync_status(self.db,self.sid)['secondaryResults']['state'],'available')
+  asyncio.run(run())
  def test_complementary_marks_merge_and_true_grade_conflicts_restore_the_baseline(self):
   baseline=self.db.users.find_one({'_id':ObjectId(self.sid)})
   store_academic_rows(self.db,self.sid,{'results':[{'courseCode':'CS1','semester':'SS2526','testMark1':'20'},{'courseCode':'CS1','semester':'SS2526','assignmentMark':'10'}]},previous=baseline)
@@ -51,6 +64,17 @@ class StorageReliabilityTests(unittest.TestCase):
   store_academic_rows(self.db,self.sid,{'results':[{'courseCode':'CS1','semester':'1','grade':'S'}]});self.assertNotEqual(publish_content_version(self.db,self.sid),version)
 
 class SecondarySourceTests(unittest.IsolatedAsyncioTestCase):
+ async def test_linked_secondary_history_reads_more_than_three_terms_and_rejects_foreign_identity(self):
+  def page(number):
+   return f'<h2>VTU00000</h2><a href="Results.aspx?sem={number+1}">Next result</a><table><tr><th>Course Code</th><th>Semester</th><th>Internal Assessment Marks</th></tr><tr><td>CS10{number}</td><td>{number}</td><td>32</td></tr></table>'
+  def handle(request):
+   if request.url.path.endswith('Login.htm'):return httpx.Response(200,text='<form method="post" action="Validation.aspx"><input name="username"></form>')
+   if request.url.path.endswith('Validation.aspx'):return httpx.Response(302,headers={'location':'Results.aspx?sem=1'})
+   number=int(request.url.params.get('sem','1'))
+   return httpx.Response(200,text=page(number) if number<=8 else '<h2>VTU99999</h2>'+page(9))
+  rows=await fetch_results('vtu00000',client_factory=lambda **kw:httpx.AsyncClient(transport=httpx.MockTransport(handle),**kw))
+  self.assertEqual({row['semester'] for row in rows},set(map(str,range(1,9))))
+  self.assertTrue(all(row.get('internalMark')=='32' for row in rows))
  async def test_only_the_verified_id_is_submitted_and_labelled_secondary_rows_retain_provenance(self):
   calls=[]
   def handle(request):

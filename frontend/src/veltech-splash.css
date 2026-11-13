@@ -1,17 +1,17 @@
 /* Original 512px logo layers retain their exact shared canvas and proportions. */
-.app-launch.veltech-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;background:#000!important;color:#fff;overflow:hidden}
+.app-launch.veltech-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;background:#fff!important;color:#182b4e;overflow:hidden}
 .veltech-splash::before{display:none}.veltech-splash .app-launch-mark{position:relative;width:min(300px,70vw);height:auto;aspect-ratio:1;margin:0}
 .hybrid-logo-parts{position:absolute;inset:0;width:100%;height:100%}
 .hybrid-logo-parts>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;will-change:transform,opacity;animation-fill-mode:both}
-.splash-cap{z-index:3;animation:splash-cap-drop 1000ms cubic-bezier(.22,1,.36,1) both}
-.splash-left{z-index:1;animation:splash-left-sweep 1800ms cubic-bezier(.22,.8,.3,1) 1000ms both}
-.splash-right{z-index:1;animation:splash-right-sweep 1800ms cubic-bezier(.22,.8,.3,1) 1000ms both}
-.splash-centre{z-index:2;animation:splash-centre-in 1400ms cubic-bezier(.22,1,.36,1) 3000ms both}
-.splash-emblem{z-index:3;animation:splash-centre-in 1400ms cubic-bezier(.22,1,.36,1) 3000ms both}
-.splash-complete{z-index:4;animation:splash-intact 100ms linear 5000ms both}
+.splash-cap{z-index:3;animation:splash-cap-drop 450ms cubic-bezier(.22,1,.36,1) both}
+.splash-left{z-index:1;animation:splash-left-sweep 700ms cubic-bezier(.22,.8,.3,1) 450ms both}
+.splash-right{z-index:1;animation:splash-right-sweep 700ms cubic-bezier(.22,.8,.3,1) 450ms both}
+.splash-centre{z-index:2;animation:splash-centre-in 650ms cubic-bezier(.22,1,.36,1) 1150ms both}
+.splash-emblem{z-index:3;animation:splash-centre-in 650ms cubic-bezier(.22,1,.36,1) 1150ms both}
+.splash-complete{z-index:4;animation:splash-intact 100ms linear 1800ms both}
 @keyframes splash-intact{from{opacity:0}to{opacity:1}}
-.veltech-splash strong.splash-title{font-family:var(--font-campus);font-size:clamp(22px,5vw,30px);font-weight:750;color:#fff;text-align:center;letter-spacing:-.035em;animation:splash-text-in 800ms ease-out 5800ms both}
-.splash-footer{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:16px;right:16px;font-size:11px;color:#c4cbd5;text-align:center;animation:splash-text-in 700ms ease-out 7000ms both}
+.veltech-splash strong.splash-title{font-family:var(--font-campus);font-size:clamp(22px,5vw,30px);font-weight:750;color:#182b4e;text-align:center;letter-spacing:-.035em;animation:splash-text-in 400ms ease-out 2000ms both}
+.splash-footer{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:16px;right:16px;font-size:11px;color:#536783;text-align:center;animation:splash-text-in 350ms ease-out 2200ms both}
 .veltech-splash .app-launch-static{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .veltech-splash .app-launch-progress{display:none}
 @keyframes splash-cap-drop{from{opacity:0;transform:translateY(-60vh)}15%{opacity:1}to{opacity:1;transform:none}}
@@ -23,3 +23,5 @@
 @keyframes splash-leave{to{opacity:0}}
 .veltech-splash[data-motion=reduced] .splash-title,.veltech-splash[data-motion=reduced] .splash-footer{animation:none;opacity:1}
 @media(prefers-reduced-motion:reduce){.hybrid-logo-parts>img,.veltech-splash .splash-title,.splash-footer{animation:none!important;opacity:1;transform:none}}
+
+.veltech-splash>.campus-backdrop{position:absolute;z-index:0;opacity:.5}.veltech-splash>.app-launch-mark,.veltech-splash>.splash-title,.veltech-splash>.splash-footer{z-index:1}.veltech-splash .campus-backdrop span{color:#9aafcb}

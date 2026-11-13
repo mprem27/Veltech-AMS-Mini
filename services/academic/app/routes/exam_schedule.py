@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.routes.campus_bridge import require_service
 from app.services.exam_schedule import parse_exam_schedule_file
+from app.services.planning_import import parse_planning_file
 
 router = APIRouter(prefix='/campus/bridge/exams', tags=['internal-exams'])
 
@@ -25,4 +26,18 @@ def parse_upload(body: ExamScheduleUpload):
     try:
         return parse_exam_schedule_file(body.filename, content)
     except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+class PlanningUpload(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    filename: str = Field(min_length=1, max_length=180)
+    contentBase64: str = Field(min_length=1, max_length=55_924_056)
+    kind: str = Field(pattern='^(calendar|training)$')
+
+@router.post('/planning-parse', dependencies=[Depends(require_service)])
+def parse_planning_upload(body: PlanningUpload):
+    try:
+        content = base64.b64decode(body.contentBase64, validate=True)
+        return parse_planning_file(body.filename, content, body.kind)
+    except (ValueError, binascii.Error) as exc:
         raise HTTPException(400, str(exc))

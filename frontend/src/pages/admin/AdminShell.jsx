@@ -14,6 +14,7 @@ const PublishingDirectory=lazy(()=>import('./PublishingDirectory'));
 const CampusDocuments=lazy(()=>import('../CampusDocuments'));
 const Schedules=lazy(()=>import('../Schedules'));
 const AdminPlacements=lazy(()=>import('./AdminPlacements'));
+const StudentPlans=lazy(()=>import('../StudentPlans'));
 const EventEditor=lazy(()=>import('../EventEditor'));
 const AccountDetails=lazy(()=>import('./AdminAccountDetails'));
 const ExamScheduleEditor=lazy(()=>import('../ExamScheduleEditor'));
@@ -60,7 +61,7 @@ export default function AdminShell(){
     {['events','users','notices','audit','support','reports'].map(tab=><Route key={tab} path={'/admin/manage/'+tab} element={(tab==='users'?can('accounts') || can('administrators'):can(managementPermissions[tab]))?<Management initialTab={tab} embedded/>:denied}/>)}
     <Route path="/admin/manage/placements" element={allowed('placements',<AdminPlacements/>)}/><Route path="/admin/moderation" element={allowed('moderation',<Moderation/>)}/><Route path="/admin/messages" element={allowed('communications',<Messages/>)}/><Route path="/messages" element={<Navigate to="/admin/messages" replace/>}/><Route path="/admin/access-history" element={allowed('audit',<AccessHistory/>)}/><Route path="/event-operations" element={allowed('events',<EventOperations/>)}/>
     <Route path="/faculty-exams" element={allowed('examinations',<FacultyExams/>)}/><Route path="/faculty-exams/new" element={allowed('examinations',<ExamScheduleEditor/>)}/><Route path="/faculty-exams/:id" element={allowed('examinations',<ExamScheduleEditor/>)}/>
-    <Route path="/schedules/manage" element={allowed('calendar',<Schedules manage/>)}/><Route path="/academic-calendar" element={allowed('calendar',<Calendar/>)}/><Route path="/academic-admin" element={canAccessAcademics(data.profile)?<AcademicAdmin/>:denied}/>
+    <Route path="/semester-training" element={allowed('calendar',<StudentPlans/>)}/><Route path="/training-plans" element={allowed('placements',<StudentPlans initialKind="training"/>)}/><Route path="/schedules/manage" element={allowed('calendar',<Schedules manage/>)}/><Route path="/academic-calendar" element={allowed('calendar',<Calendar/>)}/><Route path="/academic-admin" element={canAccessAcademics(data.profile)?<AcademicAdmin/>:denied}/>
     <Route path="/forms" element={allowed('forms',<Forms/>)}/><Route path="/forms/new" element={allowed('forms',<FormBuilder/>)}/><Route path="/forms/:id/edit" element={allowed('forms',<FormBuilder/>)}/><Route path="/forms/:id" element={allowed('forms',<FormDetails/>)}/><Route path="/forms/:id/responses" element={allowed('forms',<FormResponses/>)}/><Route path="/app-feedback/manage" element={allowed('support',<AppFeedback mode="manage"/>)}/><Route path="/settings/*" element={<SettingsPage/>}/><Route path="/notifications" element={<Notifications openNotice={notice=>{if(can('notices'))route('/admin/manage/notices');else notify(notice.title);}}/>}/><Route path="*" element={<Navigate to="/management" replace/>}/>
    </Routes></Suspense><footer className="developer-credit">Developed by Vel Tech Students</footer></main>
   </div>

@@ -15,7 +15,7 @@ const logoSource=(await fs.readFile(logoFile,'utf8')).replace("'../lib/branding.
 const {code}=await transformWithOxc(logoSource,logoFile.pathname,{jsx:{runtime:'automatic'}});
 const logoModule=moduleUrl(code.replace(/from "react\/jsx-runtime"/g,`from ${JSON.stringify(import.meta.resolve('react/jsx-runtime'))}`));
 const preferences=moduleUrl('export const useAppPreferences=()=>({preferences:globalThis.__launchPreferences});');
-const {default:AppLaunch}=await loadJsx(new URL('../src/components/AppLaunch.jsx',import.meta.url),{'../context/AppPreferences':preferences,'./HybridLogo':logoModule});
+const {default:AppLaunch}=await loadJsx(new URL('../src/components/AppLaunch.jsx',import.meta.url),{'../context/AppPreferences':preferences,'./CampusBackdrop':moduleUrl('export default function CampusBackdrop(){return null;}'),'./HybridLogo':logoModule});
 const overlay=view=>view.root.findAllByProps({'aria-label':'Opening Veltech mini'});
 const content=view=>view.root.findByProps({className:'app-launch-content'});
 
@@ -131,7 +131,7 @@ test('normal motion reaches a settled phase before fading and releases interacti
   assert.equal(view.root.findAllByProps({className:'app-launch-progress'}).length,1);
   await act(async()=>t.mock.timers.tick(1000));assert.equal(overlay(view)[0].props['data-phase'],'settled');
   assert.equal(view.root.findByProps({className:'splash-title'}).children.join(''),'Veltech Mini Ams');
-  await act(async()=>t.mock.timers.tick(7400));assert.equal(overlay(view)[0].props['data-transition'],'leaving');assert.equal(content(view).props.inert,true);
-  await act(async()=>t.mock.timers.tick(401));assert.equal(overlay(view).length,0);assert.equal(content(view).props.inert,false);
+  await act(async()=>t.mock.timers.tick(1900));assert.equal(overlay(view)[0].props['data-transition'],'leaving');assert.equal(content(view).props.inert,true);
+  await act(async()=>t.mock.timers.tick(301));assert.equal(overlay(view).length,0);assert.equal(content(view).props.inert,false);
  }finally{await act(async()=>view?.unmount());env.restore();}
 });

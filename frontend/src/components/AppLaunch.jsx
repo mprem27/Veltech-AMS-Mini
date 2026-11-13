@@ -2,6 +2,7 @@ import {APP_LOGO} from '../lib/branding.js';
 import {useEffect,useRef,useState} from 'react';
 import {useAppPreferences} from '../context/AppPreferences';
 import HybridLogo from './HybridLogo';
+import CampusBackdrop from './CampusBackdrop';
 
 export default function AppLaunch({children,onDone}){
  const {preferences}=useAppPreferences();
@@ -16,9 +17,9 @@ export default function AppLaunch({children,onDone}){
   const timers=[];
   if(!reduced){
    timers.push(setTimeout(()=>setPhase('settled'),1000));
-   timers.push(setTimeout(()=>setPhase('leaving'),8400));
+   timers.push(setTimeout(()=>setPhase('leaving'),2900));
   }
-  timers.push(setTimeout(()=>{active.current=false;setPending(false);onDone?.();},reduced?180:8800));
+  timers.push(setTimeout(()=>{active.current=false;setPending(false);onDone?.();},reduced?180:3200));
   return()=>timers.forEach(clearTimeout);
  },[pending,enabled,reduced]);
 
@@ -48,6 +49,7 @@ export default function AppLaunch({children,onDone}){
      data-phase={phase}
      data-transition={phase==='leaving'?'leaving':'arriving'}
     >
+     <CampusBackdrop/>
      <div className="app-launch-mark" aria-hidden="true">
       {reduced?<img className="app-launch-static" src={APP_LOGO} alt=""/>:<HybridLogo mode="splash"/>}
      </div>

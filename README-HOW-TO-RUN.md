@@ -1,4 +1,4 @@
-# Veltech Mini AMS 2.1.0 — Run guide
+# Veltech Mini AMS 2.2.0 — Run guide
 
 ## Full application on Windows
 
@@ -52,7 +52,7 @@ Use the single sign-in screen and your own university username and password. The
 
 The Home **Sync** button starts a refresh directly on Home. If AMS access expired, reconnect in the dialog on the same page; it does not send you to Settings.
 
-After sign-in, the app keeps a short-lived authorized AMS session for source refresh. It checks sync progress every second while a refresh is running and shows each updated section as the saved records arrive. Automatic AMS requests are limited to a two-minute minimum while the app is open, connected and visible. Manual sync uses the same limit. If the portal is slow, unavailable or asks you to sign in again, previously saved records remain available.
+After sign-in, the app retains an authorized AMS session for source refresh. Successful reads renew its local two-hour idle lease, up to a twenty-four-hour maximum; the university can still expire its cookies earlier. It checks sync progress every second while a refresh is running and shows each updated section as the saved records arrive. Automatic AMS requests are limited to a two-minute minimum while the app is open, connected and visible. Manual sync uses the same limit. If the portal is slow, unavailable or asks you to sign in again, previously saved records remain available.
 
 The university may change its login page, challenge or data layout. Live sign-in and data availability require a working university session and cannot be confirmed without the student's own credentials and the university service being available.
 
@@ -66,11 +66,11 @@ Sign in with the administrator account created during setup. Open **Management �
 
 ## Phone notifications
 
-Enable system or browser alerts in **Settings → Notifications** and allow the permission on the device. The Android APK shows foreground notifications and schedules cached-inbox checks after closing the app. Android permits periodic background jobs at a 15-minute minimum and may delay them for battery saving. A valid signed-in session and network connection are required; force-stopping the app pauses jobs until reopening. Quiet hours and silent mode apply to background notifications. Choose the Android channel sound with **Choose Android notification sound**; chime/bell/soft and volume control the sound while the web app is open. Browser/PWA background push requires configured VAPID provider keys and a subscription in Academic notifications.
+Enable system or browser alerts in **Settings → Notifications** and allow the permission on the device. The Android APK supports optional immediate Firebase push after closing the app, plus periodic cached-inbox checks. Configure your own Firebase project using [the v2.2.0 setup](docs/RELEASE-v2.2.0.md#phone-alerts-when-closed); no provider credentials are shipped. Android permits periodic background jobs at a 15-minute minimum and may delay them for battery saving. A valid signed-in session and network connection are required; force-stopping the app pauses jobs until reopening. Quiet hours and silent mode apply to background notifications. Choose the Android channel sound with **Choose Android notification sound**; chime/bell/soft and volume control the sound while the web app is open. Browser/PWA background push requires configured VAPID provider keys and a subscription in Academic notifications.
 
 ## Included Android preview APK
 
-This package includes `android/out/veltech-ams-mini-v2.1.0-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update the distributed v2.3.5 APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
+This package includes `android/out/veltech-ams-mini-v2.2.0-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update the distributed v2.3.5 APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
 
 Rebuild a preview with JDK 21 and the Android SDK:
 
@@ -132,4 +132,27 @@ In **Publish examinations → New schedule**, upload the official document befor
 
 Use **History** in the examination registry for completed, withdrawn and removed schedules. Archive a completed schedule to remove its active publication while retaining staff history. Academic calendar history includes past and archived holidays or special days. Archiving removes their effect from student schedules and retains an audit record.
 
-AMS codes such as `SS2526` and `SW2526` appear as readable summer/winter sessions for academic year 2025–2026. They do not establish a student's numeric semester. Where AMS supplies semester 7 or VII, the app shows Year 4 · Semester 7. The Android release name is 2.1.0 and versionCode is 20309, which is higher than the previous package.
+AMS codes such as `SS2526` and `SW2526` appear as readable summer/winter sessions for academic year 2025–2026. They do not establish a student's numeric semester. Where AMS supplies semester 7 or VII, the app shows Year 4 · Semester 7. The Android release name is 2.2.0 and versionCode is 20311, which is higher than the previous package.
+
+
+## v2.2.0: secondary source, regulations and continuous sessions
+
+See [the v2.2.0 guide](docs/RELEASE-v2.2.0.md) for primary/secondary source behavior, admin or AMS operator URL management, manual grade rules, chronological season labels, removed-history restoration and Firebase setup. The original data and private encryption keys must be retained when upgrading.
+
+Source-session defaults can be overridden by copying selected entries from `config/ams.example.env` into the existing `.private/academic.env`. Do not replace the whole private file. Both Docker compositions load the private env files directly. Restart/recreate the affected service after an environment change; service restart clears retained university cookies and requires a new source login.
+
+The secondary portal can refresh supported published results using the same verified student identifier. It does not receive your AMS password. It cannot supply attendance or timetable when AMS is offline. Missing data is labelled and existing records remain available. Private secondary result pages and closed-app phone delivery still need acceptance with your own account and device.
+
+## New calendar and training tools
+
+Students open More > Semester calendar & placement training, or Semester & training in the desktop sidebar. Administrators use Operations > Semester calendar imports and Placement training. Department coordinators manage their assigned calendar scope; placement officers manage training. Assigned admin calendar/placement action permissions apply.
+
+Create a draft, import a PDF/CSV/XLSX/DOCX/TSV/text file, review all fields, and publish. Planning imports allow 40 MB and 60 PDF pages. Docker includes Tesseract; native Windows can use local Windows OCR. Correct uncertain OCR values before saving. Templates are in docs/templates and linked in the editor. Import a roster first, then append training-classes.csv or equivalent date/time rows.
+
+Calendar milestones display dates; Holiday rows pause that day. Enter both last instructional day and class-resumption date to pause regular classes strictly between those dates. Existing day-specific exceptions take priority. Edit and republish for changes. Archived publications leave student views.
+
+## University and deployment checks
+
+A valid source session refreshes without CAPTCHA. Saved-password renewal is attempted after expiry only when the student enabled remembering the connection. If AMS asks for verification, reconnect manually. Secondary published results are checked after primary work completes when automatic refresh is enabled, with a manual check in Settings > Results calculation. The secondary portal may not publish internal marks, attendance or timetable.
+
+After dependencies are installed and the web build exists, run npm run release:check. Missing private deployment values are expected in the distributed source archive. Restore your existing private configuration and keys. Then run the configured production checks and docs/STUDENT-PILOT-v2.2.0.md. Firebase, mail, a production signing key, real university accounts and physical phones need operator acceptance before student publication.

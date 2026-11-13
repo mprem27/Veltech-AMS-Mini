@@ -1,4 +1,5 @@
 import {uniqueExaminationSessions} from '../../../../shared/examination-records.mjs';
+import mongoose from 'mongoose';
 import {assertNoPublishedExamCollision,withExamPublicationLock} from '../services/exam-collisions.js';
 import {sameDepartment,departmentQuery} from '../../../../shared/publishing-directory.mjs';
 import {studentExamAudience,matchesExamAudience} from '../services/exam-audience.js';
@@ -10,6 +11,9 @@ import {FacultyExam} from '../models/faculty-exams.js';
 import {Audit} from '../models.js';
 import {campusRole} from '../policy.js';
 import {fail,httpUrl,validateId} from '../security.js';
+const historySchema=new mongoose.Schema({user:{type:mongoose.Schema.Types.ObjectId,required:true},exam:{type:mongoose.Schema.Types.ObjectId,required:true}},{timestamps:true});
+historySchema.index({user:1,exam:1},{unique:true});
+export const ExamHistoryHidden=mongoose.models.CampusExamHistoryHidden || mongoose.model('CampusExamHistoryHidden',historySchema);
 
 export function canPublishExams(user){
  if(!user || user.isActive===false)return false;
@@ -42,6 +46,11 @@ export function examInput(body,user){
  return value;
 }
 export function registerFacultyExams(router,config){
+ router.post('/academics/exam-history/:id',config.auth,async(req,res)=>{
+  const id=validateId(req.params.id),exam=await FacultyExam.findOne({_id:id,isPublished:true}).lean(),today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),audience=await studentExamAudience(req.user,config);
+  if(!exam || exam.date>=today || !matchesExamAudience(exam,audience))fail(404,'A completed examination matching your verified academic record is required.');
+  await ExamHistoryHidden.updateOne({user:req.user._id,exam:id},{$setOnInsert:{user:req.user._id,exam:id}},{upsert:true});res.json({hidden:true});
+ });
  router.get('/academics/faculty-exams',config.auth,async(req,res)=>{
   if(campusRole(req.user)==='admin')requireAdminAction(req.user,'examinations','view');
   const staff=canPublishExams(req.user),audience=staff?null:await studentExamAudience(req.user,config);
@@ -49,7 +58,8 @@ export function registerFacultyExams(router,config){
   const candidates=await FacultyExam.find({isPublished:true,...(staff?(campusRole(req.user)!=='admin'?{department:departmentQuery(req.user.department)}:{}):{$or:[{courseMatchKey:{$in:audience.courseCodes}},{courseMatchKey:{$exists:false}}]})}).sort({date:1,startTime:1}).lean();
   const matched=(await currentPublishedExams(candidates)).filter(row=>staff || matchesExamAudience(row,audience)),rows=staff?matched:uniqueExaminationSessions(matched),ids=[...new Set(rows.filter(row=>row.planId).map(row=>String(row.planId)))];
   const plans=ids.length?await ExamPlan.find({_id:{$in:ids},status:'published'}).lean():[];
-  res.json({examinations:rows.map(examView),scheduleDocuments:plans.filter(p=>p.publishedDocument?.name).map(p=>({id:String(p._id),title:p.publishedTitle || p.title,name:p.publishedDocument.name,mime:p.publishedDocument.mime,url:`/api/campus/exam-plans/${p._id}/document`,publishedAt:p.publishedAt})),source:'faculty-published',department:audience?.department || req.user.department || '',matchingStatus:'matched'});
+  const hidden=new Set((await ExamHistoryHidden.find({user:req.user._id}).select('exam').lean()).map(r=>String(r.exam)));
+  res.json({examinations:rows.filter(r=>!hidden.has(String(r._id))).map(examView),scheduleDocuments:plans.filter(p=>p.publishedDocument?.name).map(p=>({id:String(p._id),title:p.publishedTitle || p.title,name:p.publishedDocument.name,mime:p.publishedDocument.mime,url:`/api/campus/exam-plans/${p._id}/document`,publishedAt:p.publishedAt})),source:'faculty-published',department:audience?.department || req.user.department || '',matchingStatus:'matched'});
  });
  router.get('/faculty-exams',config.auth,async(req,res)=>{
   const scope=staffScope(req.user);

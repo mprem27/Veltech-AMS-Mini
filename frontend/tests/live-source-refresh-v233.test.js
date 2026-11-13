@@ -5,10 +5,10 @@ import {browserFixture,settle} from './helpers/jsx.js';
 
 const saved='2026-10-28T10:00:00Z';
 const status=(patch={})=>({state:'partial',lastSuccessAt:saved,modules:[{id:'profile',lastSuccessAt:saved,recordCount:1}],sourceSession:{state:'active',refreshAvailable:true,expiresInSeconds:1800},...patch});
-function fixture({refreshSeconds=60,source,readStatus}={}){
- const browser=browserFixture(),tasks=new Map(),published=[],applied=[];let id=0,time=0,current=true,reads=0,writes=0,workspaceReads=0,latest=status(),snapshot=status();
- const stop=startAcademicRefresh({refreshSeconds,getSnapshotStatus:()=>snapshot,initialStatus:latest,isCurrent:()=>current,readStatus:async()=>{reads++;return readStatus?readStatus():latest;},requestRefresh:async()=>{writes++;return source?source():{queued:true,syncStatus:status({state:'syncing'})};},readWorkspace:async()=>{workspaceReads++;return {profile:{name:'Owner'}};},onStatus:value=>published.push(value),onWorkspace:(value,next)=>{applied.push(value);snapshot=next;},documentTarget:browser.document,windowTarget:browser.window,schedule:(fn,delay)=>{tasks.set(++id,{fn,delay});return id;},unschedule:id=>tasks.delete(id),now:()=>time});
- return {browser,tasks,stop,published,applied,get reads(){return reads;},get writes(){return writes;},get workspaceReads(){return workspaceReads;},get now(){return time;},setTime(value){time=value;},setStatus(value){latest=value;},invalidate(){current=false;},async tick(){assert.ok(tasks.size,'Expected scheduled check');const [key,task]=tasks.entries().next().value;tasks.delete(key);time+=task.delay;await task.fn();await settle();},close(){stop();browser.restore();}};
+function fixture({refreshSeconds=60,source,readStatus,secondary}={}){
+ const browser=browserFixture(),tasks=new Map(),published=[],applied=[],refreshStates=[];let id=0,time=0,current=true,reads=0,writes=0,workspaceReads=0,latest=status(),snapshot=status();
+ const stop=startAcademicRefresh({refreshSeconds,getSnapshotStatus:()=>snapshot,initialStatus:latest,isCurrent:()=>current,readStatus:async()=>{reads++;return readStatus?readStatus():latest;},requestSecondary:secondary,requestRefresh:async()=>{writes++;return source?source():{queued:true,syncStatus:status({state:'syncing'})};},readWorkspace:async()=>{workspaceReads++;return {profile:{name:'Owner'}};},onStatus:value=>published.push(value),onRefreshState:value=>refreshStates.push(value),onWorkspace:(value,next)=>{applied.push(value);snapshot=next;},documentTarget:browser.document,windowTarget:browser.window,schedule:(fn,delay)=>{tasks.set(++id,{fn,delay});return id;},unschedule:id=>tasks.delete(id),now:()=>time});
+ return {browser,tasks,stop,published,applied,refreshStates,get reads(){return reads;},get writes(){return writes;},get workspaceReads(){return workspaceReads;},get now(){return time;},setTime(value){time=value;},setStatus(value){latest=value;},invalidate(){current=false;},async tick(){assert.ok(tasks.size,'Expected scheduled check');const [key,task]=tasks.entries().next().value;tasks.delete(key);time+=task.delay;await task.fn();await settle();},close(){stop();browser.restore();}};
 }
 
 test('automatic refresh starts a real source job then reloads only committed academic changes',async()=>{
@@ -116,4 +116,26 @@ test('a rejected university session cannot be revived by an older active status 
   assert.equal(f.published.at(-1).sourceSession.refreshAvailable,false);
   assert.notEqual(f.published.at(-1).state,'syncing');assert.equal(f.tasks.size,0);
  }finally{f.close();}
+});
+
+
+test('completed jobs clear queued UI state and secondary cooldown never looks like an active job',async()=>{
+ const f=fixture({refreshSeconds:0});try{await f.stop.refreshSource();assert.equal(f.refreshStates.at(-1).state,'queued');f.setStatus(status({state:'partial'}));await f.tick();assert.equal(f.refreshStates.at(-1).state,'idle');}finally{f.close();}
+ const g=fixture({source:async()=>({queued:false,secondary:true,retryAfter:60})});try{await g.stop.refreshSource();assert.equal(g.refreshStates.at(-1).state,'waiting');await assert.rejects(g.stop.refreshSource(),e=>e.status===429);assert.equal(g.writes,1);}finally{g.close();}
+});
+
+test('saved-password recovery still runs when the secondary source is disabled',async()=>{
+ const f=fixture();try{f.setStatus(status({automaticReconnectAvailable:true,secondaryFallbackAvailable:false,sourceSession:{refreshAvailable:false,expiresInSeconds:0}}));for(let i=0;i<4;i++)await f.tick();assert.equal(f.writes,1);}finally{f.close();}
+});
+
+
+test('secondary checks wait for AMS completion and respect automatic check intervals',async()=>{
+ let checks=0;const f=fixture({secondary:async()=>{checks++;return {queued:true};}});try{
+  f.setStatus(status({state:'syncing',secondaryFallbackAvailable:true}));await f.tick();assert.equal(checks,0);
+  f.setStatus(status({state:'partial',secondaryFallbackAvailable:true}));await f.tick();assert.equal(checks,1);
+  for(let i=0;i<3;i++)await f.tick();assert.equal(checks,1,'Progress and focus must not repeatedly submit secondary jobs');
+ }finally{f.close();}
+});
+test('manual-only and unverified accounts never automatically submit secondary checks',async()=>{
+ for(const manual of [true,false]){let checks=0;const f=fixture({refreshSeconds:manual?0:60,secondary:async()=>{checks++;}});try{if(!manual){f.setStatus(status({secondaryFallbackAvailable:false}));await f.tick();}assert.equal(checks,0);}finally{f.close();}}
 });
