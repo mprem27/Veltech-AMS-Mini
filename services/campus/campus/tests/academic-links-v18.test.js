@@ -1,3 +1,4 @@
+import User from '../../models/User.js';
 import test,{before,after,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -66,4 +67,14 @@ test('an in-flight renewal cannot overwrite a newly changed durable link',async(
  assert.equal((await pending).status,409);
  assert.equal((await AcademicLink.findById(saved.id)).academicId,replacement);
  assert.equal(requests.length,0);
+});
+
+test('a delayed workspace bootstrap cannot recreate an academic link after account deactivation',async()=>{
+ let unlock;release=new Promise(resolve=>{unlock=resolve;});
+ const entered=new Promise(resolve=>{bootstrapStarted=resolve;});
+ const pending=app.call('/academics/sync-status',{user:owner});
+ await entered;bootstrapStarted=null;
+ await User.updateOne({_id:owner._id},{$set:{isActive:false}});
+ unlock();assert.equal((await pending).status,409);
+ assert.equal(await AcademicLink.countDocuments({user:owner._id}),0);
 });

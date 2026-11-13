@@ -4,7 +4,7 @@ import {ImagePlus,Film,Send,Type,Upload,Check} from 'lucide-react';
 import {useCampus} from '../context/CampusContext';
 import {request} from '../lib/api';
 import {Avatar,Button,Field,Feedback} from './UI';
-import {OVERLAY_FONTS,OVERLAY_STYLES,MEDIA_FILTERS,OVERLAY_DEFAULTS,normalizedOverlay,overlayPlacements,optionLabel,filterStyle,mediaStyle} from '../lib/social-overlay';
+import {OVERLAY_FONTS,OVERLAY_STYLES,MEDIA_FILTERS,OVERLAY_DEFAULTS,normalizedOverlay,overlayPlacements,optionLabel,filterStyle,mediaStyle,framedMediaStyle} from '../lib/social-overlay';
 import '../media-social.css';
 import '../composer-v16.css';
 
@@ -43,7 +43,7 @@ export function OverlayOptions({draft,setDraft,maxTextLength=250,disabled=false}
   </div>
   <Field label={`Filter strength · ${Math.round(appearance.filterIntensity*100)}%`}><input type="range" min="0" max="1" step="0.01" value={appearance.filterIntensity} onChange={e=>change({filterIntensity:Number(e.target.value)})}/></Field>
   <div className="compose-choice-row" role="group" aria-label="Photo layout">{['original','square','portrait','landscape'].map(mediaAspect=><button type="button" key={mediaAspect} aria-pressed={appearance.mediaAspect===mediaAspect} onClick={()=>change({mediaAspect})}>{optionLabel(mediaAspect)}</button>)}</div>
-  <details className="social-overlay-options" open>
+  <div className="studio-transform-controls"><div className="compose-choice-row" role="group" aria-label="Rotate media"><button type="button" onClick={()=>change({mediaRotation:(appearance.mediaRotation+270)%360})}>Rotate left</button><output aria-live="polite">{appearance.mediaRotation}°</output><button type="button" onClick={()=>change({mediaRotation:(appearance.mediaRotation+90)%360})}>Rotate right</button></div><div className="compose-choice-row" role="group" aria-label="Media fit">{[['contain','Fit entire media'],['cover','Fill frame']].map(([mediaFit,title])=><button key={mediaFit} type="button" aria-pressed={appearance.mediaFit===mediaFit} onClick={()=>change({mediaFit})}>{title}</button>)}</div></div><details className="social-overlay-options">
    <summary><Type size={17}/>Text & layout<span className="v16-overlay-summary">Make it yours</span></summary>
    <div className="v16-overlay-content">
     <Field label="Overlay text"><textarea rows={2} maxLength={maxTextLength} value={draft.text || ''} placeholder="Add a few words…" onChange={e=>change({text:e.target.value})}/></Field>
@@ -70,9 +70,9 @@ export default function SocialComposer({onClose,onPublished,initialType='post',e
  const fileInput=useRef(null),videoPreview=useRef(null),uploadedFiles=useRef(new WeakMap()),operation=useRef(null),ownerRef=useRef('');ownerRef.current=`${mode}:${data.profile.id}`;
  const [extraFiles,setExtraFiles]=useState([]),[progress,setProgress]=useState('');
  useEffect(()=>{uploadedFiles.current=new WeakMap();return()=>operation.current?.abort();},[mode,data.profile.id]);
- const [mediaRatio,setMediaRatio]=useState(null);
+ const [mediaRatio,setMediaRatio]=useState(null),[stage,setStage]=useState('media');
  const [type,setType]=useState(initialType),[file,setFile]=useState(null),[preview,setPreview]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const [draft,setDraft]=useState({...overlayDefaults,campusAnnouncement:canPublishCommunity(data.profile),caption:'',category:'campus',visibility:'account',tags:'',mentions:'',link:'',location:''});
+ const [draft,setDraft]=useState({...overlayDefaults,campusAnnouncement:canPublishCommunity(data.profile),mediaAspect:'landscape',caption:'',category:'campus',visibility:'account',tags:'',mentions:'',link:'',location:''});
  useEffect(()=>{if(!file){setPreview('');return;}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url);},[file]);
  const choose=e=>{const next=e.target.files?.[0];if(!next)return;try {const chosen=[...e.target.files];if(chosen.length>10 || type==='reel'&&chosen.length>1 || chosen.length>1&&chosen.some(file=>!file.type.startsWith('image/')))throw new Error('Choose up to ten photos or one video.');chosen.forEach(file=>validateFile(file,{videoOnly:type==='reel'}));setExtraFiles(chosen.slice(1));setFile(next);setMediaRatio(null);setError('');}catch(err){setError(err.message);e.target.value='';}};
  const publish=async e=>{e.preventDefault();const owner=ownerRef.current,abort=new AbortController();operation.current?.abort();operation.current=abort;const current=()=>ownerRef.current===owner&&!abort.signal.aborted;setError('');setBusy(true);try {
@@ -91,12 +91,12 @@ export default function SocialComposer({onClose,onPublished,initialType='post',e
   if(!current())return;if(mode==='connected' && type==='reel')notify('Reel published');onPublished?.();onClose?.();
  }catch(err){if(current())setError(err.message);}finally{if(current()){setBusy(false);setProgress('');}}};
  return <section className="panel social-compose-page v16-composer" aria-label={event?`Create for ${event.title}`:'Create a post or reel'}>
-  <form onSubmit={publish} className="social-composer" aria-busy={busy}>
+  <form onSubmit={publish} className="social-composer" data-studio-stage={stage} aria-busy={busy}>
    <div className="post-author"><Avatar name={data.profile.socialName || data.profile.name} src={data.profile.socialImage || data.profile.image || data.profile.photo}/><div><h3>{data.profile.socialName || data.profile.name}</h3><small>{mode==='demo'?'Fictional demo · device files are temporary':'Your campus, your voice'}</small></div><span className="v16-composer-label">CREATE</span></div>
    <fieldset disabled={busy} className="v16-composer-fields"><legend className="sr-only">Compose your content</legend>
-    <div className="tabs v16-compose-types" role="group" aria-label="Content type">{types.map(x=><button type="button" key={x} aria-pressed={type===x} className={type===x?'active':''} onClick={()=>{setType(x);setMediaRatio(null);setExtraFiles([]);if(x==='reel' && file && !file.type.startsWith('video/')){setFile(null);if(fileInput.current)fileInput.current.value='';}}}>{x==='reel'?<Film size={17}/>:<ImagePlus size={17}/>} {x==='reel'?'Reel':'Post'}</button>)}</div>
-    <div className="social-composer-grid">
-     <div className="v16-compose-copy">
+    <nav className="studio-steps" aria-label="Publishing steps"><button type="button" aria-current={stage==='media'?'step':undefined} onClick={()=>setStage('media')}>1. Media & look</button><button type="button" aria-current={stage==='details'?'step':undefined} onClick={()=>setStage('details')}>2. Caption & audience</button></nav><div className="tabs v16-compose-types" role="group" aria-label="Content type">{types.map(x=><button type="button" key={x} aria-pressed={type===x} className={type===x?'active':''} onClick={()=>{setType(x);setMediaRatio(null);setExtraFiles([]);if(x==='reel' && file && !file.type.startsWith('video/')){setFile(null);if(fileInput.current)fileInput.current.value='';}}}>{x==='reel'?<Film size={17}/>:<ImagePlus size={17}/>} {x==='reel'?'Reel':'Post'}</button>)}</div>
+    <div className="social-composer-grid" data-studio-stage={stage}>
+     <div className="v16-compose-copy"><h2 className="studio-section-title">Caption & audience</h2>
       <Field label={type==='reel'?'Reel caption (optional)':'Your post'}><textarea required={type==='post'} rows={5} maxLength={2200} placeholder="Share a project, a thought, or a moment worth keeping…" value={draft.caption} onChange={e=>setDraft({...draft,caption:e.target.value})}/></Field>
       <label className={`social-upload ${file?'v16-upload-ready':''}`}><span className="v16-upload-icon">{file?<Check size={24}/>:<Upload size={24}/>}</span><strong>{file?file.name:type==='reel'?'Choose your video':'Add a photo or video'}</strong><span>{type==='reel'?'MP4 / WebM · up to 25 MB':'Images up to 8 MB · MP4 / WebM up to 25 MB'}</span><input ref={fileInput} aria-label={type==='reel'?'Reel video file':'Post photo or video file'} type="file" multiple={type==='post'} accept={type==='reel'?'video/mp4,video/webm':'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm'} onChange={choose}/></label>
       {file?<button className="text-button v16-remove-file" type="button" onClick={()=>{setFile(null);setExtraFiles([]);setMediaRatio(null);if(fileInput.current)fileInput.current.value='';}}>Remove attachment</button>:null}
@@ -111,10 +111,10 @@ export default function SocialComposer({onClose,onPublished,initialType='post',e
        <Field label="Link (optional)" type="url" placeholder="https://…" maxLength={500} value={draft.link} onChange={e=>setDraft({...draft,link:e.target.value})}/>
       </div>
      </div>
-     <div className="v16-compose-visual">
-      <div className="v16-preview-heading"><strong>Live preview</strong><span>{type==='reel'?'9:16 reel':'Your campus post'}</span></div>
-      <div data-aspect={draft.mediaAspect || 'original'} className={`social-media-preview v16-media-preview ${type==='reel'?'v16-reel-preview':'v16-post-preview'}`} data-compose-type={type} data-has-media={!!preview} style={type==='post' && mediaRatio && draft.mediaAspect==='original'?{aspectRatio:mediaRatio}:undefined}>
-       {preview?(file.type.startsWith('video/')?<video ref={videoPreview} src={preview} controls playsInline preload="metadata" onLoadedMetadata={e=>setMediaRatio(e.currentTarget.videoWidth/e.currentTarget.videoHeight || null)} style={{filter:filterStyle(draft.filter,draft.filterIntensity)}}/>:<img src={preview} alt="Your attachment preview" onLoad={e=>setMediaRatio(e.currentTarget.naturalWidth/e.currentTarget.naturalHeight || null)} style={{filter:filterStyle(draft.filter,draft.filterIntensity)}}/>):<span className="social-preview-label"><ImagePlus size={28}/><strong>{type==='reel'?'Your next campus moment':'A little room for your ideas'}</strong><span>{type==='reel'?'Choose a video to see your look':'Add media to preview filters and text'}</span></span>}
+     <div className="v16-compose-visual"><Button type="button" variant="secondary" onClick={()=>fileInput.current?.click()}>{file?'Replace media':type==='reel'?'Choose video':'Choose photos or video'}</Button>
+      <div className="v16-preview-heading"><strong>Live preview</strong><span>{type==='reel'?'Video studio':'Photo studio'}</span></div>
+      <div data-aspect={draft.mediaAspect || 'original'} className={`media-viewport social-media-preview v16-media-preview ${type==='reel'?'v16-reel-preview':'v16-post-preview'}`} data-compose-type={type} data-has-media={!!preview} style={mediaRatio && draft.mediaAspect==='original'?{'--original-ratio':draft.mediaRotation%180?1/mediaRatio:mediaRatio}:undefined}>
+       {preview?(file.type.startsWith('video/')?<video ref={videoPreview} src={preview} controls playsInline preload="metadata" onLoadedMetadata={e=>setMediaRatio(e.currentTarget.videoWidth/e.currentTarget.videoHeight || null)} style={framedMediaStyle(draft)}/>:<img src={preview} alt="Your attachment preview" onLoad={e=>setMediaRatio(e.currentTarget.naturalWidth/e.currentTarget.naturalHeight || null)} style={framedMediaStyle(draft)}/>):<span className="social-preview-label"><ImagePlus size={28}/><strong>{type==='reel'?'Your next campus moment':'A little room for your ideas'}</strong><span>{type==='reel'?'Choose a video to see your look':'Add media to preview filters and text'}</span></span>}
        {preview?<OverlayText entry={draft}/>:null}
       </div>
       <p className="v16-preview-note">{type==='reel'?'Your original video sound is kept. ':''}Filters and text are saved with your {type}.{!preview && type==='post'?' A text-only post uses your caption.':''}</p>
@@ -124,7 +124,7 @@ export default function SocialComposer({onClose,onPublished,initialType='post',e
    </fieldset>
    {event?<p className="inline-note">This {type} links to {event.title}. Registration opens on the event page.</p>:null}
    <div role="alert" aria-live="assertive"><Feedback error={error}/></div>
-   <div className="dialog-actions v16-publish-actions"><span className="muted">{draft.caption.length.toLocaleString()} / 2,200</span><Button busy={busy} type="submit"><Send size={16}/>Publish {type}</Button></div>
+   <div className="dialog-actions v16-publish-actions"><Button type="button" variant="secondary" onClick={()=>setStage(stage==='media'?'details':'media')}>{stage==='media'?'Next: caption & audience':'Back to media'}</Button><span className="muted">{draft.caption.length.toLocaleString()} / 2,200</span><Button busy={busy} type="submit"><Send size={16}/>Publish {type}</Button></div>
   </form>
  </section>;
 }

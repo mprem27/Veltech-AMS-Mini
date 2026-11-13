@@ -28,3 +28,23 @@ class PartialStorageTests(unittest.TestCase):
    store_academic_rows(db,sid,{'results':[{'courseCode':'CS101','semester':'1','resultType':'Test marks','testMark1':'22'}]});row=db.users.find_one({'_id':ObjectId(sid)})['results'][0]
    self.assertEqual((row['testMark1'],row['testMark2']),('22','25'));self.assertIn('testMark2',row['retainedFields']);self.assertEqual(row['testMark2Max'],'30')
   finally:c.drop_database(db.name);c.close()
+
+ def test_incremental_checkpoint_keeps_a_mark_fetched_earlier_in_the_same_sync(self):
+  c=MongoClient('mongodb://127.0.0.1:27017',serverSelectionTimeoutMS=1000);db=c['academic_test_checkpoint_v213_'+str(__import__('os').getpid())]
+  try:
+   initial={'results':[{'courseCode':'CS101','semester':'1','resultType':'Test marks','testMark1':'10'}]}
+   sid=str(db.users.insert_one(initial.copy()).inserted_id)
+   store_academic_rows(db,sid,{'results':[{'courseCode':'CS101','semester':'1','resultType':'Test marks','testMark1':'20','testMark2':'25'}]},previous=initial)
+   store_academic_rows(db,sid,{'results':[{'courseCode':'CS101','semester':'1','resultType':'Test marks','testMark1':'22'}]},previous=initial)
+   row=db.users.find_one({'_id':ObjectId(sid)})['results'][0]
+   self.assertEqual(row['testMark1'],'22');self.assertEqual(row['testMark2'],'25')
+  finally:c.drop_database(db.name);c.close()
+
+ def test_new_course_checkpoint_preserves_previous_assessment_in_same_run(self):
+  c=MongoClient('mongodb://127.0.0.1:27017',serverSelectionTimeoutMS=1000);db=c['academic_test_new_checkpoint_v213_'+str(__import__('os').getpid())]
+  try:
+   baseline={'results':[]};sid=str(db.users.insert_one(baseline.copy()).inserted_id)
+   store_academic_rows(db,sid,{'results':[{'courseCode':'NEW','semester':'1','internalMark':'31','labMark':'22'}]},previous=baseline)
+   store_academic_rows(db,sid,{'results':[{'courseCode':'NEW','semester':'1','internalMark':'32'}]},previous=baseline)
+   self.assertEqual(db.users.find_one({'_id':ObjectId(sid)})['results'][0]['labMark'],'22')
+  finally:c.drop_database(db.name);c.close()

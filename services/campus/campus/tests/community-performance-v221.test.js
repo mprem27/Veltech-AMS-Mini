@@ -26,8 +26,8 @@ test('cursor pages are stable, deduplicate append boundaries and never expose pr
 });
 test('authorized official publications and all album attachments are visible without following a private admin',async()=>{
  const assets=await CampusMedia.insertMany([1,2].map(i=>({owner:admin.user._id,key:'fixture-'+i,mime:'image/png',kind:'image',size:100})));
- const created=await call('/feed',{as:admin,method:'POST',body:{text:'Official fictional campus announcement',campusAnnouncement:true,visibility:'account',image:mediaUrl(assets[0]._id),images:assets.map(mediaUrl),filter:'warm',filterIntensity:.5,textAlign:'left',textWidth:75,mediaAspect:'portrait'}});assert.equal(created.status,201);
- const page=await call('/community/feed-page');assert.equal(page.body.items.length,1);assert.equal(page.body.items[0].item.images.length,2);assert.equal(page.body.items[0].item.filterIntensity,.5);assert.equal(await canAccessMedia(student.user,assets[1]),true);
+ const created=await call('/feed',{as:admin,method:'POST',body:{text:'Official fictional campus announcement',campusAnnouncement:true,visibility:'account',image:mediaUrl(assets[0]._id),images:assets.map(mediaUrl),filter:'warm',filterIntensity:.5,textAlign:'left',textWidth:75,mediaAspect:'portrait',mediaRotation:90,mediaFit:'cover'}});assert.equal(created.status,201);
+ const page=await call('/community/feed-page');assert.equal(page.body.items.length,1);assert.equal(page.body.items[0].item.images.length,2);assert.equal(page.body.items[0].item.filterIntensity,.5);assert.equal(page.body.items[0].item.mediaRotation,90);assert.equal(page.body.items[0].item.mediaFit,'cover');assert.equal(await canAccessMedia(student.user,assets[1]),true);
  assert.equal((await call('/feed',{method:'POST',body:{text:'spoof',campusAnnouncement:true}})).status,403);
  await call('/feed',{as:admin,method:'POST',body:{text:'Private admin note',visibility:'private',campusAnnouncement:false}});assert.equal((await call('/community/feed-page')).body.items.length,1);
  assert.equal((await call('/feed',{as:admin,method:'POST',body:{text:'Invalid filter',filterIntensity:5}})).status,400);
