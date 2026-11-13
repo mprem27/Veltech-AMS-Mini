@@ -1,8 +1,8 @@
 # Veltech Mini AMS
 
-Current release: **2.1.3**. Read [release changes](docs/RELEASE-v2.1.3.md), [run guide](README-HOW-TO-RUN.md), [verification](docs/VERIFICATION.md) and [code review](docs/CODE-REVIEW-v2.1.3.md). Community has a dedicated social layout, a fitted rotation/filter studio, owner-only permanent account deletion and corrected incremental marks retention.
+Current release: **2.1.4**. Read [release changes](docs/RELEASE-v2.1.4.md), [run guide](README-HOW-TO-RUN.md), [verification](docs/VERIFICATION.md) and [code review](docs/CODE-REVIEW-v2.1.4.md). Phone stories now use a full-screen editor/player with reliable text display and owner controls. Community includes ordered multi-photo albums, red likes, refined reels and an explicit chat-under-development screen. Existing academic, administrator and notification functionality is retained.
 
-Combined student, faculty and administrator workspace · **2.1.3**.
+Combined student, faculty and administrator workspace · **2.1.4**.
 
 Veltech Mini AMS is a student-built web app and Android WebView app for attendance, timetables, marks, campus notices, events and student community features. The Android package keeps the existing application ID. A release update requires your original signing key; the included preview is test-signed. Website/PWA updates and signed APK updates are separate.
 

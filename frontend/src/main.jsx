@@ -26,6 +26,7 @@ import './live-sync.css';
 import './release-v236.css';
 import './community-v221.css';
 import './community-studio-v213.css';
+import './android-social-v214.css';
 import './admin-studio-v213.css';
 ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);
 
