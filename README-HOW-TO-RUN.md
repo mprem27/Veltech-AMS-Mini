@@ -1,4 +1,4 @@
-# Veltech Mini AMS 2.1.4 — Run guide
+# Veltech Mini AMS 2.1.5 — Run guide
 
 ## Full application on Windows
 
@@ -78,7 +78,7 @@ Enable system or browser alerts in **Settings → Notifications** and allow the 
 
 ## Included Android preview APK
 
-This package includes `android/out/veltech-ams-mini-v2.1.4-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update the distributed v2.3.5 APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
+This package includes `android/out/veltech-ams-mini-v2.1.5-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update the distributed v2.3.5 APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
 
 Rebuild a preview with JDK 21 and the Android SDK:
 
@@ -181,19 +181,35 @@ npm --prefix android ci
 node .\scripts\release-check.mjs --preview
 ```
 
-The preview script defaults to android/config.v2.1.4-preview.json, builds the web assets and writes android/out/veltech-ams-mini-v2.1.4-preview.apk. It does not publish anything. Missing private configuration reported by release-check is expected in this source archive. A local preview cannot update an app signed with a different production key. Use a separate test phone/profile; preserve existing user data and private keys.
+The preview script defaults to android/config.v2.1.5-preview.json, builds the web assets and writes android/out/veltech-ams-mini-v2.1.5-preview.apk. It does not publish anything. Missing private configuration reported by release-check is expected in this source archive. A local preview cannot update an app signed with a different production key. Use a separate test phone/profile; preserve existing user data and private keys.
 
 The APK connects to the configured HTTPS Campus service. The new server endpoints must be deployed with the matching source before phone users can use them. Production android/config.release.json, deployment files, signing keys and environment templates were deliberately retained. Do not run the older production-build example above expecting new release metadata: an approved production version/configuration update and the original signing key are required first.
 
 See docs/RELEASE-v2.2.1.md, docs/PERFORMANCE-v2.2.1.md and docs/VERIFICATION.md for changes, measurements and remaining acceptance checks. Valid university sessions are reused; required CAPTCHA is not bypassed. Secondary results cannot supply fields that the university does not publish.
 
 
-## v2.1.4 community upgrade and retained account tools
+## v2.1.5 community upgrade and retained account tools
 
-Community > Create opens the media studio. Choose photos/video, rotate and select Fit entire media or Fill frame. Landscape is the new-upload default; choose Portrait for a tall preview. Select Next: caption & audience on phones. Existing media retains its stored appearance. Reels display vertically with fitted content.
+Community > Create opens the media studio. Choose photos/video, rotate and select Fit entire media or Fill frame. New posts use a 4:5 portrait preview; reels and stories use 9:16. Choose Fit entire media to retain the whole image or video inside that frame. Select Next: caption & audience on phones. Existing media retains its stored appearance. Reels display vertically with fitted content.
 
 Owner administrators open People & access > View details > Permanent account deletion. Exact username confirmation and their current administrator password are required. No recovery is provided. Shared institutional records and audits remain. If the academic service or file cleanup fails, retry with the same disabled account after resolving that error. Keep operator backups under your own retention policy.
 
 For Android, Settings > Notifications > Allow & connect phone alerts requests system permission and registers this phone with configured Firebase delivery. Phone notification settings opens OS channel controls. Production provider credentials and testing on real phones are required for closed-app acceptance.
 
-The release label is 2.1.4 and preview code 20314, increasing over v2.1.3. The retained production configuration remains unchanged and needs an approved production version update plus the original signing key. The preview build script uses android/config.v2.1.4-preview.json. See docs/RELEASE-v2.1.4.md and docs/VERIFICATION.md.
+The release label is 2.1.5 and preview code 20315, increasing over v2.1.4. The retained production configuration remains unchanged and needs an approved production version update plus the original signing key. The preview build script uses android/config.v2.1.5-preview.json. See docs/RELEASE-v2.1.5.md and docs/VERIFICATION.md.
+
+## v2.1.5 phone and community guide
+
+On sign-in, check the acknowledgement that the app is developed by Vel Tech students and is not the official university website. University verification still appears when required.
+
+Community opens Feed. Use Search for a display name or unique username; Profile opens your own social profile. Posts and Reels use grids. Campus, Following, Projects and Saved are your profile collections. Edit social profile checks username availability automatically; an occupied name cannot be saved. The normal academic notification inbox stays outside the community header. Student chat remains Under development.
+
+Reels fill the screen. Use the small fit control to switch to the entire original video; this can add black borders for wide media. Swipe/scroll to advance, tap playback/sound controls, and use the heart, comments, save and share actions. Data saver and autoplay choices remain in Settings. Saved reels appear on your profile's Saved tab.
+
+Your story opens Camera, Gallery and Text. Camera support depends on the device/browser permission and picker. Add words, drag them on the canvas, or use Text/Look/Share to for styling and audience. Share story publishes for 24 hours. The viewer shows a segment per story; hold a navigation area to pause, use left/right for previous/next and Story options for your own management actions.
+
+Home > Customize Home saves section visibility and order on this device. Enable Stories or Reels and move them earlier/later. Student identity and Sync stay fixed. The existing Home reels preference in social settings remains compatible with this choice.
+
+Credit earned shows a published total first. A labelled available-course fallback is used only when explicit earned-credit fields are complete and unambiguous. Marks preserve source semesters/season labels; numeric mapping still requires a matching administrator regulation rule. Do not treat unavailable or retained records as freshly verified results.
+
+Returning from recent apps resumes the screen and checks for committed updates; it does not replay the opening animation. Fully reopening after process death can show the splash again. Accepted Android installation closes/defer the update notice; if a download fails, retry remains visible. A preview is test-signed: use a test device/profile and retain production data and the original signing key. Matching backend deployment is necessary before distribution.

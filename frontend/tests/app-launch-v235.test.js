@@ -55,14 +55,14 @@ test('ordinary route rerenders do not replay or remount a drafted form',async t=
  }finally{await act(async()=>view?.unmount());env.restore();}
 });
 
-test('a native return after 30 seconds replays without remounting children',async t=>{
+test('a native return after 30 seconds preserves the screen without replaying the splash',async t=>{
  const env=environment();t.mock.timers.enable({apis:['setTimeout']});let view,mounts=0;
  function Draft(){const [value,setValue]=useState(()=>{mounts++;return 'Saved draft';});return React.createElement('input',{value,onChange:event=>setValue(event.target.value)});}
  try{
   await act(async()=>{view=create(React.createElement(AppLaunch,null,React.createElement(Draft)));});
   await act(async()=>t.mock.timers.tick(8801));
   await act(async()=>env.resume({backgroundMs:30000,externalAction:false}));
-  assert.equal(overlay(view).length,1);assert.equal(content(view).props.inert,true);
+  assert.equal(overlay(view).length,0);assert.equal(content(view).props.inert,false);
   await act(async()=>t.mock.timers.tick(8801));
   assert.equal(overlay(view).length,0);assert.equal(mounts,1);assert.equal(view.root.findByType('input').props.value,'Saved draft');
  }finally{await act(async()=>view?.unmount());env.restore();}
@@ -86,7 +86,7 @@ test('duplicate native resume notifications do not extend an active opening',asy
   await act(async()=>{view=create(React.createElement(AppLaunch,null,'Campus'));});
   await act(async()=>t.mock.timers.tick(8801));
   await act(async()=>{env.resume({backgroundMs:45000,externalAction:false});env.resume({backgroundMs:45000,externalAction:false});});
-  assert.equal(overlay(view).length,1);
+  assert.equal(overlay(view).length,0);
   await act(async()=>t.mock.timers.tick(700));
   await act(async()=>env.resume({backgroundMs:45000,externalAction:false}));
   await act(async()=>t.mock.timers.tick(8101));
@@ -94,7 +94,7 @@ test('duplicate native resume notifications do not extend an active opening',asy
  }finally{await act(async()=>view?.unmount());env.restore();}
 });
 
-for(const preference of [{motion:'reduced'},{reduced:true}])test(`reduced motion uses a brief static logo for fresh and native openings (${JSON.stringify(preference)})`,async t=>{
+for(const preference of [{motion:'reduced'},{reduced:true}])test(`reduced motion uses a brief static logo only for fresh openings (${JSON.stringify(preference)})`,async t=>{
  const env=environment(preference);t.mock.timers.enable({apis:['setTimeout']});let view;
  try{
   await act(async()=>{view=create(React.createElement(AppLaunch,null,'Campus'));});
@@ -102,8 +102,7 @@ for(const preference of [{motion:'reduced'},{reduced:true}])test(`reduced motion
   assert.equal(view.root.findAllByProps({className:'app-launch-progress'}).length,0);
   await act(async()=>t.mock.timers.tick(181));assert.equal(overlay(view).length,0);
   await act(async()=>env.resume({backgroundMs:30000,externalAction:false}));
-  assert.equal(overlay(view).length,1);
-  assert.equal(overlay(view)[0].props['data-motion'],'reduced');
+  assert.equal(overlay(view).length,0);
   await act(async()=>t.mock.timers.tick(181));assert.equal(overlay(view).length,0);
  }finally{await act(async()=>view?.unmount());env.restore();}
 });
@@ -116,7 +115,7 @@ test('disabled openings never block fresh or native use and toggling the prefere
   await act(async()=>env.resume({backgroundMs:60000,externalAction:false}));assert.equal(overlay(view).length,0);
   globalThis.__launchPreferences.openingAnimation=true;
   await act(async()=>view.update(React.createElement(AppLaunch,null,'Settings')));assert.equal(overlay(view).length,0);
-  await act(async()=>env.resume({backgroundMs:60000,externalAction:false}));assert.equal(overlay(view).length,1);
+  await act(async()=>env.resume({backgroundMs:60000,externalAction:false}));assert.equal(overlay(view).length,0);
   globalThis.__launchPreferences.openingAnimation=false;
   await act(async()=>view.update(React.createElement(AppLaunch,null,'Settings')));assert.equal(overlay(view).length,0);assert.equal(content(view).props.inert,false);
   await act(async()=>t.mock.timers.tick(2000));assert.equal(overlay(view).length,0);

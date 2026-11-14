@@ -1,3 +1,4 @@
+import {earnedCreditTotal} from '../lib/credit-total';
 import {useState} from 'react';
 import {ChevronDown,Download,FileText} from 'lucide-react';
 import {downloadFile,csv} from '../lib/download';
@@ -13,6 +14,7 @@ function fieldsFor(rows){
 }
 function sectionTitle(group){return `${group.report || names[group.kind]}${group.semester?` · Semester ${group.semester}`:''}`;}
 export default function CreditDetails({rows=[],summary=[]}){
+ const total=earnedCreditTotal(rows,summary);
  const [requestedKind,setKind]=useState('all'),groups=creditReportSections(rows),kinds=[...new Set(groups.map(group=>group.kind))],kind=kinds.includes(requestedKind)?requestedKind:'all',selected=kind==='all'?groups:groups.filter(group=>group.kind===kind);
  function save(){
   const output=[];
@@ -20,7 +22,7 @@ export default function CreditDetails({rows=[],summary=[]}){
   if(summary.length)output.push(['Published AMS summary'],['Summary','Value','Source report','Source'],...summary.map(row=>[row.label,row.value,row.sourceReport,row.source]));
   downloadFile('ams-credit-earned-details.csv',csv(output),'text/csv');
  }
- return <div className="credit-details">
+ return <div className="credit-details"><section className="credit-total-hero" aria-label="Total credits earned"><div><small>Academic progress</small><h2>Total credits earned</h2><p>{total.source}</p></div><strong>{total.value===null?'—':Number(total.value.toFixed(2))}<small>credits</small></strong></section>
   {summary.length?<section className="credit-published-summary" aria-label="Published credit summary"><h3>Published summary</h3><div className="credits-summary">{summary.map((row,index)=><div key={index}><small>{row.label}</small><strong>{row.value}</strong>{row.sourceReport?<span>{row.sourceReport}</span>:null}</div>)}</div></section>:null}
   {kinds.length>1?<div className="academic-view-switch credit-view-switch" role="group" aria-label="Credit record category"><button type="button" aria-pressed={kind==='all'} onClick={()=>setKind('all')}>All credit reports<span>{rows.length}</span></button>{kinds.map(value=><button type="button" key={value} aria-pressed={kind===value} onClick={()=>setKind(value)}>{names[value]}<span>{groups.filter(group=>group.kind===value).reduce((count,group)=>count+group.rows.length,0)}</span></button>)}</div>:null}
   <div className="academic-record-heading"><div><h3>{kind==='all'?'Credit reports':names[kind]}</h3><p>{selected.reduce((count,group)=>count+group.rows.length,0)} source records · {selected.length} {selected.length===1?'report division':'report divisions'}</p></div><Button variant="secondary" disabled={!rows.length&&!summary.length} onClick={save}><Download size={15}/>Export credit details</Button></div>

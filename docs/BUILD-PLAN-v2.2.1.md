@@ -32,4 +32,4 @@ Branch: codex/v2.2.1-community-performance. Baseline: delivered v2.2.0, imported
 - Compose, Paging 3, RecyclerView, Coil/Glide and ViewPager2: no new native screen/player is required by these fixes, so retain React and browser/native caches.
 - Android Keystore: inspect and retain existing secure storage boundaries; do not export or replace keys.
 
-Public release acceptance: original signing key, real AMS account comparisons, Firebase delivery and physical-phone/frame/memory tests remain pending. Local builds and regression fixtures can verify logic, bounded DOM/media counts and payload size, not universal completeness or Instagram-level frame rates on every phone.
+Public release acceptance: original signing key, real AMS account comparisons, Firebase delivery and physical-phone/frame/memory tests remain pending. Local builds and regression fixtures can verify logic, bounded DOM/media counts and payload size, not universal completeness or commercial-app frame rates on every phone.

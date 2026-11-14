@@ -31,3 +31,5 @@ import './admin-studio-v213.css';
 ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);
 
 if (import.meta.env.PROD && !isNativeShell() && 'serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(registration=>{const available=()=>{if(registration.waiting)window.dispatchEvent(new CustomEvent('campus-update-available',{detail:registration.waiting}));};available();registration.addEventListener('updatefound',()=>{const worker=registration.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)available();});});void registration.update().catch(()=>{});}).catch(()=>{}));
+
+import './campus-social-v215.css';

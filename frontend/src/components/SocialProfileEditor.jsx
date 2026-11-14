@@ -20,10 +20,16 @@ export default function SocialProfileEditor({onClose,onSaved}={}) {
  },[mode,data.profile.id]);
  useEffect(()=>{if(!file){setPreview('');return;}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url);},[file]);
  const change=(key,value)=>setDraft(current=>({...current,[key]:value}));
- const checkUsername=async()=>{if(mode!=='connected'||!draft.username.trim())return;try {const result=await request(`/members/check-username?username=${encodeURIComponent(draft.username.trim())}`);setAvailability(result.available?'Username available':'That username is already taken');}catch{setAvailability('Your username will be checked when you save.');}};
+ useEffect(()=>{
+  setAvailability('');if(mode!=='connected'||!loaded)return;
+  const name=draft.username.trim().toLowerCase();if(!/^[a-z0-9_.]{3,30}$/.test(name)){setAvailability('Use 3–30 letters, numbers, dots or underscores.');return;}
+  const abort=new AbortController();setAvailability('Checking username…');
+  const timer=setTimeout(()=>{request(`/members/check-username?username=${encodeURIComponent(name)}`,{signal:abort.signal}).then(result=>{if(!abort.signal.aborted)setAvailability(result.available?'Username available':'That username is already taken');}).catch(()=>{if(!abort.signal.aborted)setAvailability('Availability could not be checked. Save will verify it.');});},350);
+  return()=>{clearTimeout(timer);abort.abort();};
+ },[draft.username,mode,loaded]);
  const setLink=(index,key,value)=>setDraft(current=>({...current,socialLinks:current.socialLinks.map((link,i)=>i===index?{...link,[key]:value}:link)}));
  const save=async event=>{
-  event.preventDefault();if(busy||loading||!loaded)return;setBusy(true);setError('');
+  event.preventDefault();if(busy||loading||!loaded)return;if(availability==='That username is already taken'){setError(availability);return;}setBusy(true);setError('');
   try {
    const body=socialProfileBody(draft),upload=file?await uploadSocialFile(file,mode):null;if(upload)body.image=upload.url;
    if(mode==='connected'){await request('/members/me',{method:'PATCH',body});await refresh();}
@@ -34,7 +40,7 @@ export default function SocialProfileEditor({onClose,onSaved}={}) {
  return <div className="profile-v14 social-editor-page">{!onClose?<PageHeader title="Edit social profile" description="Make room for your work, interests and the person behind them."><Link className="social-inline-link" to={back}><ArrowLeft size={16}/>Your profile</Link></PageHeader>:null}
   <div className="social-editor-layout"><form className="panel social-editor-form" onSubmit={save}>
    <div className="social-editor-photo"><Avatar name={draft.name} src={preview || draft.image} size="xl"/><div><h2>Your campus presence</h2><p className="muted">A photo people will recognize.</p><label className="button secondary social-editor-upload"><Camera size={16}/>{file?'Change selected photo':'Change photo'}<input aria-label="Social profile photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={busy||loading||!loaded} onChange={event=>{const selected=event.target.files?.[0];if(!selected)return;try {if(validateFile(selected)!=='image')throw new Error('Choose an image for your profile.');setFile(selected);setError('');}catch(err){setError(err.message);event.target.value='';}}}/></label><small>{file?.name || 'JPEG, PNG, WebP or GIF · up to 8 MB'}</small>{draft.image||file?<button className="text-button" type="button" disabled={busy||loading||!loaded} onClick={()=>{setFile(null);change('image','');}}>Remove photo</button>:null}</div></div>
-   <fieldset disabled={busy||loading||!loaded}><legend className="sr-only">Social profile details</legend><div className="form-grid"><Field label="Display name" required maxLength={100} autoComplete="nickname" value={draft.name} onChange={event=>change('name',event.target.value)}/><Field label="Username" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_.]+" title="Letters, numbers, underscores and dots" autoComplete="username" value={draft.username} onBlur={checkUsername} onChange={event=>{change('username',event.target.value);setAvailability('');}}/></div>
+   <fieldset disabled={busy||loading||!loaded}><legend className="sr-only">Social profile details</legend><div className="form-grid"><Field label="Display name" required maxLength={100} autoComplete="nickname" value={draft.name} onChange={event=>change('name',event.target.value)}/><Field label="Username" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_.]+" title="Letters, numbers, underscores and dots" autoComplete="username" value={draft.username} onChange={event=>{change('username',event.target.value);setAvailability('');}}/></div>
    {availability?<p className="social-editor-help" role="status">{availability}</p>:null}
    <Field label="Bio"><textarea rows={4} maxLength={300} value={draft.bio} onChange={event=>change('bio',event.target.value)} placeholder="What interests you? What are you making?"/></Field><p className="social-editor-help social-editor-counter">{draft.bio.length}/300</p>
    <Field label="Social department / field of interest" maxLength={100} value={draft.socialDepartment} placeholder="e.g. Product design · Robotics · Computer science" onChange={event=>change('socialDepartment',event.target.value)}/><p className="social-editor-help">A self-described field for your social profile. Your college department stays in your official record.</p>
