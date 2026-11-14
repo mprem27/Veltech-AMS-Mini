@@ -6,7 +6,7 @@ import {create} from 'react-test-renderer';
 import {transformWithOxc} from 'vite';
 import {moduleUrl} from './helpers/jsx.js';
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
-async function renderer(file){
+async function renderer(file,preview=false){
  const react=JSON.stringify(import.meta.resolve('react')),empty=moduleUrl('export default function Empty(){return null;}');
  const replace={
  '../lib/api':moduleUrl('export const request=async()=>({});'),
@@ -14,7 +14,7 @@ async function renderer(file){
  'react-dom':moduleUrl('export const createPortal=children=>children;'),
  'react-router-dom':moduleUrl(`import {createElement as h} from ${react};export const Link=({children,...p})=>h('a',p,children);`),
  '../context/CampusContext':moduleUrl("export const useCampus=()=>({mode:'demo',data:{profile:{id:'owner'}},notify:()=>{},updateDemo:()=>{}});"),
- '../context/AppPreferences':moduleUrl('export const useAppPreferences=()=>({preferences:{autoplayReels:false,dataSaver:true}});'),
+ '../context/AppPreferences':moduleUrl('export const useAppPreferences=()=>({preferences:{autoplayReels:false,dataSaver:'+String(!preview)+'}});'),
  './SocialComposer':moduleUrl("export const entityId=x=>String(x?.id || x?._id || '');export const filterStyle=()=>'';export const safeLink=()=>'';export const OverlayText=()=>null;"),
  './UI':moduleUrl(`import {createElement as h} from ${react};export const Avatar=()=>null;export const Feedback=()=>null;export const Button=({children,...p})=>h('button',p,children);export const IconButton=({children,label,...p})=>h('button',{'aria-label':label,...p},children);`),
  './Comments':empty,'./ContentMenu':empty,
@@ -40,4 +40,10 @@ test('real reel viewer keeps 100 scroll slots but at most three players; preview
   if(process.env.REEL_BASELINE_PATH){const legacy=await renderer(new URL('file:///'+process.env.REEL_BASELINE_PATH.replaceAll('\\','/')));await act(async()=>{baseline=create(React.createElement(legacy.default,{reels:fixtures,initialId:'reel-50',onClose(){},onDelete(){}}),{createNodeMock:node});});before=baseline.root.findAllByType('video').length;assert.equal(before,100);}
   if(process.env.REEL_BENCHMARK_OUTPUT)await fs.writeFile(process.env.REEL_BENCHMARK_OUTPUT,JSON.stringify({scenario:'Actual React viewer rendered with 100 fictional reels, active index 50; not physical decoder/FPS measurement',scrollSlots:100,baselineMountedVideos:before,updatedMountedVideos:3,updatedPreviewVideos:0},null,2)+'\n');
  }finally{await act(async()=>{view?.unmount();previews?.unmount();baseline?.unmount();});Object.assign(globalThis,previous);}
+});
+
+test('preview video mounts only in a visible card and is released when it leaves the viewport',async()=>{
+ const saved={document:globalThis.document,window:globalThis.window,IntersectionObserver:globalThis.IntersectionObserver},observers=[];let tree,paused=0;
+ globalThis.document={hidden:false,addEventListener(){},removeEventListener(){}};globalThis.window=new EventTarget();globalThis.IntersectionObserver=class{constructor(callback){this.callback=callback;observers.push(this);}observe(){}unobserve(){}disconnect(){}};
+ try{const module=await renderer(new URL('../src/components/ReelViewer.jsx',import.meta.url),true);await act(async()=>{tree=create(React.createElement(React.Fragment,null,...Array.from({length:20},(_,i)=>React.createElement(module.ReelCard,{key:i,reel:{id:String(i),video:'/fake.mp4',author:{name:'Fictional'}}}))),{createNodeMock:()=>({pause(){paused++;},removeAttribute(){},load(){}})});});assert.equal(tree.root.findAllByType('video').length,0);await act(async()=>observers[0].callback([{isIntersecting:true,intersectionRatio:.8}]));assert.equal(tree.root.findAllByType('video').length,1);await act(async()=>observers[0].callback([{isIntersecting:false,intersectionRatio:0}]));assert.equal(tree.root.findAllByType('video').length,0);assert.ok(paused>0);}finally{await act(async()=>tree?.unmount());Object.assign(globalThis,saved);}
 });

@@ -21,11 +21,11 @@ const bandUrl=await jsxModule('../src/components/StudentBand.jsx',{'./UI':ui});
 const {default:StudentBand}=await import(bandUrl);
 const passive=moduleUrl('export default function Fixture(){return null;}');
 const summary=moduleUrl('export default function Fixture(){return null;} export function useStudentSummary(){return {};}');
-const {default:Home}=await import(await jsxModule('../src/pages/Home.jsx',{
+const {default:Home}=await import(await jsxModule('../src/pages/Home.jsx',{'../context/AppPreferences':moduleUrl('export const useAppPreferences=()=>({preferences:{showHomeReels:false,homeLayout:{hidden:["stories"]}}});'),
  '../context/CampusContext':moduleUrl('export function useCampus(){return globalThis.__identityCampus;}'),
  '../components/UI':ui,'../components/StudentBand':bandUrl,
  '../components/AcademicQuickAccess':summary,
- ...Object.fromEntries(['OfficialLinks','LiveSyncBadge','LiveReminderHub','AttendanceOverview','ClassTimeline','SourceSyncStatus','HomeReels'].map(name=>[`../components/${name}`,passive])),
+ ...Object.fromEntries(['Stories','HomeCustomize','OfficialLinks','LiveSyncBadge','LiveReminderHub','AttendanceOverview','ClassTimeline','SourceSyncStatus','HomeReels'].map(name=>[`../components/${name}`,passive])),
 }));
 const fullName='Ananya Lakshmi Narayanan Subramanian';
 const official={name:fullName,vtuNumber:'VTU00042',department:'Computer Science and Engineering',degree:'B.Tech',semester:'5',section:'C',batch:'2023–2027',mentor:'Dr. Test Mentor',photo:'/fixtures/student-portrait.svg'};

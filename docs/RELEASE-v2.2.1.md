@@ -1,6 +1,6 @@
 # Veltech Mini AMS 2.2.1
 
-This release improves the existing React/Vite community and Java Android shell. It retains academic tools, the original logo, the Android package ID, authentication and private data boundaries. It uses familiar social-app interactions; it does not implement every Instagram or LinkedIn feature.
+This release improves the existing React/Vite community and Java Android shell. It retains academic tools, the original logo, the Android package ID, authentication and private data boundaries. It uses familiar social-app interactions; it does not implement every social or networking feature.
 
 ## Community and media
 

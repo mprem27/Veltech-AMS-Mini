@@ -114,7 +114,7 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); setIntent(intent);
         if (web != null && intent.getDataString() != null) {
-            try { web.loadUrl(policy.notificationUrl(intent.getDataString())); } catch (Exception ignored) {}
+            try { String url = policy.notificationUrl(intent.getDataString()); String fragment = Uri.parse(url).getEncodedFragment(); if (fragment != null) web.evaluateJavascript("window.location.hash="+JSONObject.quote(fragment)+";",null); } catch (Exception ignored) {}
         }
     }
     private void nativeBack() {

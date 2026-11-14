@@ -92,3 +92,10 @@ test('search discovers hashtags and overlays without interpreting search syntax'
   const result=await call('/search?q=robotics');assert.equal(result.body.posts.length,1);assert.equal(result.body.reels.length,1);
   const literal=await call('/search?q=.*');assert.equal(literal.body.posts.length,0);assert.equal(literal.body.reels.length,0);
 });
+
+test('username availability is case-insensitive and duplicate saves retain both identities',async()=>{
+ const taken=await call('/members/check-username?username=CREATOR');assert.equal(taken.body.available,false);
+ const own=await call('/members/check-username?username=READER');assert.equal(own.body.available,true);
+ const conflict=await call('/members/me',user,'PATCH',{username:'CREATOR'});assert.equal(conflict.status,409);assert.match(conflict.body.message,/already taken/);
+ assert.equal((await User.findById(user.id)).username,'reader');assert.equal((await User.findById(target.id)).username,'creator');
+});

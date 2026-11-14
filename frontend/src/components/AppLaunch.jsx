@@ -1,5 +1,5 @@
 import {APP_LOGO} from '../lib/branding.js';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useState} from 'react';
 import {useAppPreferences} from '../context/AppPreferences';
 import HybridLogo from './HybridLogo';
 import CampusBackdrop from './CampusBackdrop';
@@ -7,33 +7,22 @@ import CampusBackdrop from './CampusBackdrop';
 export default function AppLaunch({children,onDone}){
  const {preferences}=useAppPreferences();
  const [pending,setPending]=useState(true),[phase,setPhase]=useState('arriving');
- const active=useRef(true),enabled=preferences.openingAnimation!=='off'&&preferences.openingAnimation!==false;
+ const enabled=preferences.openingAnimation!=='off'&&preferences.openingAnimation!==false;
  const reduced=preferences.motion==='reduced' || globalThis.matchMedia?.('(prefers-reduced-motion:reduce)')?.matches===true;
  const visible=pending && enabled;
 
  useEffect(()=>{
   if(!pending)return;
-  if(!enabled){active.current=false;setPending(false);onDone?.();return;}
+  if(!enabled){setPending(false);onDone?.();return;}
   const timers=[];
   if(!reduced){
    timers.push(setTimeout(()=>setPhase('settled'),1000));
    timers.push(setTimeout(()=>setPhase('leaving'),2900));
   }
-  timers.push(setTimeout(()=>{active.current=false;setPending(false);onDone?.();},reduced?180:3200));
+  timers.push(setTimeout(()=>{setPending(false);onDone?.();},reduced?180:3200));
   return()=>timers.forEach(clearTimeout);
  },[pending,enabled,reduced]);
 
- useEffect(()=>{
-  const target=globalThis.window;
-  if(!target?.addEventListener)return;
-  const resume=event=>{
-   const detail=event.detail;
-   if(!enabled || active.current || !detail || detail.externalAction || typeof detail.backgroundMs!=='number' || !Number.isFinite(detail.backgroundMs) || detail.backgroundMs<30000)return;
-   active.current=true;setPhase('arriving');setPending(true);
-  };
-  target.addEventListener('veltech:native-resume',resume);
-  return()=>target.removeEventListener('veltech:native-resume',resume);
- },[enabled]);
 
  return(
   <>

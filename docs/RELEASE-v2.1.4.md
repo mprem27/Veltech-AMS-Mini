@@ -16,7 +16,7 @@ Post cards combine a professional bordered layout with compact icon actions and 
 
 Reels retain the vertical full-screen viewer, bounded active/adjacent video players, muted autoplay and off-screen pause/release. The action stack, caption and selected-heart colour are refined. A follow/request action uses the existing account relationship API. Failed playback offers a retry action. Existing privacy, reporting, comments, saves and optimistic rollback remain.
 
-Community messaging now opens an explicit Under development screen, as requested. Staff campus communications and stored messages remain available through their existing staff routes. This release implements familiar social interactions; licensed music, rendered video exports, every commercial Instagram/LinkedIn service and a completed student chat are outside its scope.
+Community messaging now opens an explicit Under development screen, as requested. Staff campus communications and stored messages remain available through their existing staff routes. This release implements familiar social interactions; licensed music, rendered video exports, every commercial social and networking service and a completed student chat are outside its scope.
 
 ## Install and upgrade
 
