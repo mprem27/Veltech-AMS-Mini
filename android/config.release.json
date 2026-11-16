@@ -3,8 +3,8 @@
     "packageId":  "in.velstudents.veltechams",
     "appName":  "Veltech AMS mini",
     "launcherName":  "Veltech mini",
-    "versionName":  "1.1.0",
-    "versionCode":  20320,
+    "versionName":  "1.1.1",
+    "versionCode":  20321,
     "signingKeyFile":  "velstudents-release.keystore",
     "signingKeyAlias":  "velstudents"
 }
