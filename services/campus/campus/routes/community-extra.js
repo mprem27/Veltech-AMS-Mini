@@ -55,7 +55,7 @@ export function registerCommunityExtras(router,config) {
     if(body.isPrivate!==undefined){if(typeof body.isPrivate!=='boolean')fail(400,'Privacy must be true or false');fields.isPrivate=body.isPrivate;}
     if(body.socialLinks!==undefined)fields.socialLinks=socialLinksInput(body.socialLinks);
     if(body.image!==undefined && body.image!==req.user.image){fields.image=body.image?mediaUrl((await requireOwnedMedia(req.user,body.image,{kind:'image'}))._id):'';}
-    await User.updateOne({_id:req.user._id},{$set:fields},{runValidators:true});const user=await User.findById(req.user._id);res.json({success:true,user:ownView(user)});
+    try{await User.updateOne({_id:req.user._id},{$set:fields},{runValidators:true});}catch(error){if(duplicateKey(error))fail(409,'That username is already taken. Choose another username.');throw error;}const user=await User.findById(req.user._id);res.json({success:true,user:ownView(user)});
   });
   router.patch('/members/:username',config.auth,async()=>{fail(403,'Only your own social profile can be edited through /members/me');});
   router.get('/members/check-username',config.auth,async(req,res)=>{

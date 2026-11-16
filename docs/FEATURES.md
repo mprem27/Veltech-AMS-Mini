@@ -18,7 +18,7 @@
 | Activity | Settings own/saved/liked/archive across posts/reels and own story archive, authorized archive/restore | Hidden content/media excluded from other students and recommendations |
 | Composer | Shared validated filters, fonts, styles and proportional text placement, published rendering matches preview | Visual effects are display metadata, not a claim of video transcoding |
 | Comments | Immediate comment DTO, owner edit under five minutes, permitted delete, idempotent likes | Server timestamps/ownership apply to campus posts, legacy posts and reels |
-| Suggestions | Weighted follows/interests/recency/engagement, refresh diversity and suggestions between content | Heuristic recommender; no trained Instagram/LinkedIn model claimed |
+| Suggestions | Weighted follows/interests/recency/engagement, refresh diversity and suggestions between content | Heuristic recommender; no trained social and networking model claimed |
 | Forms | Faculty/admin only authoring, scope, required typed questions, time windows, one response/account, sign-in preserving direct links | Organizer privileges alone cannot create forms |
 | Proof and response export | Fresh camera challenge for all attachments, private owner-bound image capture, scoped faculty review and Excel workbook | Camera/GPS cannot guarantee physical presence; 10,000 export rows maximum |
 | Event attendance | Fresh location/radius/accuracy/time checks, active ticket, faculty review and scoped faculty QR scanning | Challenge replay and duplicate check-in denied; no anti-cheating guarantee |

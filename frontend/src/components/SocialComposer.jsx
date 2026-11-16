@@ -73,7 +73,7 @@ export default function SocialComposer({onClose,onPublished,initialType='post',e
  useEffect(()=>{uploadedFiles.current=new WeakMap();return()=>operation.current?.abort();},[mode,data.profile.id]);
  const [mediaRatio,setMediaRatio]=useState(null),[stage,setStage]=useState('media');
  const [type,setType]=useState(initialType),[file,setFile]=useState(null),[preview,setPreview]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const [draft,setDraft]=useState({...overlayDefaults,campusAnnouncement:canPublishCommunity(data.profile),mediaAspect:'landscape',caption:'',category:'campus',visibility:'account',tags:'',mentions:'',link:'',location:''});
+ const [draft,setDraft]=useState({...overlayDefaults,campusAnnouncement:canPublishCommunity(data.profile),mediaAspect:'portrait',mediaFit:'cover',caption:'',category:'campus',visibility:'account',tags:'',mentions:'',link:'',location:''});
  useEffect(()=>{if(!file){setPreview('');return;}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url);},[file]);
  const attachments=useMemo(()=>file?[file,...extraFiles]:[],[file,extraFiles]);
  const setAttachments=next=>{setFile(next[0]||null);setExtraFiles(next.slice(1));setMediaRatio(null);};

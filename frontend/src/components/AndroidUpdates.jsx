@@ -6,7 +6,7 @@ import {Button,Badge,Feedback} from './UI';
 import {androidLaunch} from '../lib/update-policy';
 import useInstallation from '../hooks/useInstallation.js';
 import {downloadNativeApk,shareNative} from '../lib/native-app.js';
-export default function AndroidUpdates(){
+export default function AndroidUpdates({onAccepted}={}){
  const [release,setRelease]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[requested,setRequested]=useState(false),[sharing,setSharing]=useState(false),[shareFeedback,setShareFeedback]=useState('');
  const active=useRef(true),read=useRef(null),revision=useRef(0),installation=useInstallation(androidLaunch),[installing,setInstalling]=useState(false),[installFeedback,setInstallFeedback]=useState('');
  async function check(){
@@ -20,7 +20,7 @@ export default function AndroidUpdates(){
  async function installAndroid(){
   if(installing || installation.pending || !installation.versionCode || release.versionCode<=installation.versionCode)return;
   setInstalling(true);setInstallFeedback('');setError('');
-  try{const result=await downloadNativeApk(release);if(active.current)setInstallFeedback(result?.installerOpened?'Android installer opened. Confirm Update to finish.':'Review Android’s installation prompt to continue.');}
+  try{const result=await downloadNativeApk(release);if(active.current){onAccepted?.();setInstallFeedback(result?.installerOpened?'Android installer opened. Confirm Update to finish.':'Review Android’s installation prompt to continue.');}}
   catch(e){if(active.current && e.name!=='AbortError')setError(e.message);}
   finally{if(active.current)setInstalling(false);}
  }

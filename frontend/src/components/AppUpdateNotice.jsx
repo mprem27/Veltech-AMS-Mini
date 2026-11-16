@@ -23,7 +23,7 @@ export default function AppUpdateNotice(){
  async function apply(){
   if(busy)return;setBusy(true);setError('');
   try{
-   await refreshAppAssets({worker:update.worker});
+   await refreshAppAssets({worker:update.worker});setUpdate(null);setBusy(false);
   }catch{setBusy(false);setError('Could not apply the update. Try again when connected.');}
  }
  if(!update)return null;

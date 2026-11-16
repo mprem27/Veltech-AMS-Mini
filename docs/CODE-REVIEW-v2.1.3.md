@@ -17,4 +17,4 @@ All account-deletion tests used fictional databases. The browser only opened the
 
 Production configuration, deployment files, signing keys, package ID, logo and runtime dependency versions were retained. No native stack migration or new media runtime was introduced. Existing source-session and CAPTCHA controls remain.
 
-The UI implements familiar feed, story, reel and networking patterns. Every commercial Instagram/LinkedIn service is not reproduced. No real AMS account, phone FCM provider, physical device FPS/memory trace or production-scale FerretDB deployment was available for verification.
+The UI implements familiar feed, story, reel and networking patterns. Every commercial social and networking service is not reproduced. No real AMS account, phone FCM provider, physical device FPS/memory trace or production-scale FerretDB deployment was available for verification.

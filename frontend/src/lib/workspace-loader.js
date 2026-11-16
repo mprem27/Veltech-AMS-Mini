@@ -33,7 +33,7 @@ export function createResourceReader(read){
 // retries and retained-source errors must not invalidate the full snapshot.
 export function academicContentKey(status={}){
  if(typeof status?.contentVersion==='string')return status.contentVersion;
- return JSON.stringify((status?.modules || []).filter(row=>row.lastSuccessAt).map(row=>[row.id,row.lastSuccessAt,row.recordCount]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
+ return JSON.stringify([status?.lastSuccessAt||null,status?.secondaryResults?.state==='available'?status.secondaryResults.attemptedAt:null,(status?.modules || []).filter(row=>row.lastSuccessAt).map(row=>[row.id,row.lastSuccessAt,row.recordCount]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
 }
 export function mergeWorkspace(previous,patch){
  let next=previous;
@@ -63,16 +63,19 @@ export function startCampusRefresh({refreshSeconds,isCurrent,read,onValue,docume
   later(Math.max(1000,next-now()));
  };
  const resume=()=>{if(documentTarget.visibilityState!=='hidden' && globalThis.navigator?.onLine!==false && now()>=next)void poll();};
- later(interval);documentTarget.addEventListener('visibilitychange',resume);windowTarget.addEventListener('focus',resume);windowTarget.addEventListener('online',resume);
- return()=>{stopped=true;unschedule(timer);documentTarget.removeEventListener('visibilitychange',resume);windowTarget.removeEventListener('focus',resume);windowTarget.removeEventListener('online',resume);};
+ later(interval);documentTarget.addEventListener('visibilitychange',resume);windowTarget.addEventListener('focus',resume);windowTarget.addEventListener('online',resume);windowTarget.addEventListener('veltech:native-resume',resume);
+ return()=>{stopped=true;unschedule(timer);documentTarget.removeEventListener('visibilitychange',resume);windowTarget.removeEventListener('focus',resume);windowTarget.removeEventListener('online',resume);windowTarget.removeEventListener('veltech:native-resume',resume);};
 }
 
 // This controller owns both manual and automatic source admission. The server
 // remains authoritative for owner binding, cooldown, client expiry and job slots.
+export function nextAcademicRefreshAt(status,interval,now){
+ const stamp=Date.parse(status?.lastSuccessAt);return now+Math.max(0,Math.min(interval,Number.isFinite(stamp)?stamp+interval-now:interval));
+}
 export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapshotStatus(),readStatus,readWorkspace,requestRefresh,requestSecondary,refreshSeconds,isCurrent,onStatus,onWorkspace,onRefreshState=()=>{},documentTarget=document,windowTarget=window,schedule=setTimeout,unschedule=clearTimeout,now=Date.now}){
  const interval=refreshSeconds>0?Math.max(120000,refreshSeconds*1000):Infinity;
  let stopped=false,working=false,timer,failures=0,next=0,appliedKey=academicContentKey(getSnapshotStatus());
- let latest=initialStatus,sourcePending=null,secondaryNext=0,sourceNext=now()+interval,sourceRetry=0,sourceFailures=0,sourceError=null,blocked=false,expires=Infinity;
+ let latest=initialStatus,sourcePending=null,secondaryNext=0,sourceNext=nextAcademicRefreshAt(initialStatus,interval,now()),sourceRetry=0,sourceFailures=0,sourceError=null,blocked=false,expires=Infinity;
  let admissionRevision=0,pollAgain=false,progressExpected=initialStatus?.state==='syncing';
  const current=()=>!stopped && isCurrent();
  const visible=()=>documentTarget.visibilityState!=='hidden' && globalThis.navigator?.onLine!==false;
@@ -139,7 +142,7 @@ export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapsho
    if(key!==appliedKey && key!==snapshotKey){
     const overview=await readWorkspace();if(!current())return;
     if(revision!==admissionRevision){pollAgain=!blocked;return;}
-    if(onWorkspace(overview,latest)!==false)appliedKey=key;
+    if(onWorkspace(overview,latest)!==false){const observed=overview?.value?.syncStatus||overview?.syncStatus;appliedKey=observed?academicContentKey(observed):key;}
    }else appliedKey=key;
    failures=0;next=0;
    if(!syncing && !blocked && (latest?.sourceSession?.refreshAvailable || (latest?.secondaryFallbackAvailable===true || latest?.automaticReconnectAvailable===true)) && (now()<expires || (latest?.secondaryFallbackAvailable===true || latest?.automaticReconnectAvailable===true)) && now()>=sourceNext && now()>=sourceRetry && interval!==Infinity){
@@ -157,8 +160,8 @@ export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapsho
   later(failures?Math.max(1000,next-now()):syncing?1000:30000);
  };
  const resume=()=>{if(current() && !blocked && (refreshSeconds!==0 || latest?.state==='syncing') && visible() && now()>=next){unschedule(timer);void poll();}};
- if(refreshSeconds!==0 || initialStatus?.state==='syncing')later(initialStatus?.state==='syncing'?750:30000);
- documentTarget.addEventListener('visibilitychange',resume);windowTarget.addEventListener('focus',resume);windowTarget.addEventListener('online',resume);
- const stop=()=>{stopped=true;unschedule(timer);documentTarget.removeEventListener('visibilitychange',resume);windowTarget.removeEventListener('focus',resume);windowTarget.removeEventListener('online',resume);};
+ if(refreshSeconds!==0 || initialStatus?.state==='syncing')later(initialStatus?.state==='syncing'||sourceNext<=now()?750:30000);
+ documentTarget.addEventListener('visibilitychange',resume);windowTarget.addEventListener('focus',resume);windowTarget.addEventListener('online',resume);windowTarget.addEventListener('veltech:native-resume',resume);
+ const stop=()=>{stopped=true;unschedule(timer);documentTarget.removeEventListener('visibilitychange',resume);windowTarget.removeEventListener('focus',resume);windowTarget.removeEventListener('online',resume);windowTarget.removeEventListener('veltech:native-resume',resume);};
  stop.refreshSource=refreshSource;return stop;
 }
