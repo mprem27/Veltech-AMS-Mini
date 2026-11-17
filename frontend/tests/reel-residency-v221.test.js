@@ -6,6 +6,36 @@ import {create} from 'react-test-renderer';
 import {transformWithOxc} from 'vite';
 import {moduleUrl} from './helpers/jsx.js';
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+test('embedded Reels preserves campus navigation access and keeps at most three players',async()=>{
+ const saved={document:globalThis.document,window:globalThis.window,IntersectionObserver:globalThis.IntersectionObserver,requestAnimationFrame:globalThis.requestAnimationFrame,cancelAnimationFrame:globalThis.cancelAnimationFrame};
+ const root={inert:false,querySelectorAll:()=>[]},handlers={};let view;
+ globalThis.document={hidden:false,body:{style:{overflow:'scroll'}},getElementById:()=>root,addEventListener(type,handler){handlers[type]=handler;},removeEventListener(){}};globalThis.window=new EventTarget();globalThis.IntersectionObserver=class{observe(){}disconnect(){}};globalThis.requestAnimationFrame=callback=>{callback();return 1;};globalThis.cancelAnimationFrame=()=>{};
+ try{
+  const module=await renderer(new URL('../src/components/ReelViewer.jsx',import.meta.url));
+  const reels=Array.from({length:50},(_,i)=>({id:'embedded-'+i,video:'/fixture.mp4',author:{id:'author',name:'Fixture'}}));
+  await act(async()=>{view=create(React.createElement(module.default,{embedded:true,reels,initialId:'embedded-20',onClose(){}}),{createNodeMock:()=>({children:[],style:{},clientHeight:600,pause(){},removeAttribute(){},load(){},querySelectorAll:()=>[]})});});
+  assert.equal(root.inert,false);assert.equal(document.body.style.overflow,'scroll');
+  let trapped=false;handlers.keydown({key:'Tab',target:{tagName:'BUTTON'},preventDefault(){trapped=true;}});assert.equal(trapped,false,'campus navigation must retain its normal keyboard focus order');
+  assert.equal(view.root.findByProps({role:'region'}).props['aria-modal'],undefined);
+  assert.equal(view.root.findAllByType('video').length,3);
+ }finally{await act(async()=>view?.unmount());Object.assign(globalThis,saved);}
+});
+test('an inline reel places profile and options above media and caption below actions',async()=>{
+ let view,opened=0,commented=0;const reel={id:'inline-fixture',video:'/fixture.mp4',caption:'A campus project',author:{id:'author',name:'Fictional Student',username:'fictional'},likeCount:7,commentCount:2};
+ try{
+  const module=await renderer(new URL('../src/components/ReelViewer.jsx',import.meta.url));
+  await act(async()=>{view=create(React.createElement(module.ReelCard,{reel,compact:true,onOpen:()=>opened++,onComments:()=>commented++}));});
+  const card=view.root.findByType('article'),header=card.findByProps({className:'feed-reel-author'}),media=card.findByProps({className:'v15-reel-preview-media'});
+  assert.equal(header.findByType('a').props.to,'/members/fictional');
+  assert.equal(header.findAll(node=>node.props.kind==='reel' && node.props.item===reel).length,1);
+  assert.equal(media.findAllByType('a').length,0);
+  assert.match(card.findByProps({className:'feed-reel-copy'}).findByType('p').children.filter(child=>typeof child==='string').join(''),/A campus project/);
+  assert.match(JSON.stringify(card.findByProps({className:'feed-reel-likes'}).props.children),/7/);
+  assert.equal(card.findAll(node=>node.props.className==='v15-preview-caption').length,0);
+  await act(async()=>card.findByProps({'aria-label':'Open reel comments'}).props.onClick());assert.equal(commented,1);assert.equal(opened,0);
+  await act(async()=>media.props.onClick());assert.equal(opened,1);
+ }finally{await act(async()=>view?.unmount());}
+});
 test('enabling data saver or disabling autoplay releases an already visible feed preview',async()=>{
  const saved={document:globalThis.document,window:globalThis.window,IntersectionObserver:globalThis.IntersectionObserver},observers=[];let tree,released=0;
  globalThis.document={hidden:false,getElementById:()=>null,addEventListener(){},removeEventListener(){}};

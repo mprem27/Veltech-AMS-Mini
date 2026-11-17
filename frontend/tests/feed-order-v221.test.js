@@ -26,7 +26,7 @@ const replacements={
 const file=new URL('../src/pages/Feed.jsx',import.meta.url);
 let source=(await fs.readFile(file,'utf8')).replace(/^import ['"].*\.css['"];?$/gm,'');
 source=source.replace(/from\s+(['"])([^'"]+)\1/g,(_,q,p)=>`from ${JSON.stringify(replacements[p] || (p.startsWith('.')?new URL(p+(/\.(?:m?js|jsx)$/.test(p)?'':'.js'),file).href:import.meta.resolve(p)))}`);
-const {code}=await transformWithOxc(source,file.pathname,{jsx:{runtime:'automatic'}}),{default:Feed}=await import(moduleUrl(code.replace(/from "react\/jsx-runtime"/g,`from ${JSON.stringify(import.meta.resolve('react/jsx-runtime'))}`)));
+const {code}=await transformWithOxc(source,file.pathname,{jsx:{runtime:'automatic'}}),{default:Feed,PostCard}=await import(moduleUrl(code.replace(/from "react\/jsx-runtime"/g,`from ${JSON.stringify(import.meta.resolve('react/jsx-runtime'))}`)));
 
 test('rendered connected feed appends older photos after existing reels without interleaving them above the viewport',async()=>{
  const author={id:'student',name:'Fictional Student'},row=(kind,id)=>({kind,item:{id,author,text:id,createdAt:'2026-01-01',visibility:'account'}});
@@ -36,4 +36,18 @@ test('rendered connected feed appends older photos after existing reels without 
  try{await act(async()=>{view=create(React.createElement(Feed));});assert.deepEqual(ids(),['r1','r2']);
   globalThis.__feedPage={...globalThis.__feedPage,items:[...globalThis.__feedPage.items,row('post','p1'),row('post','p2')]};await act(async()=>view.update(React.createElement(Feed)));assert.deepEqual(ids(),['r1','r2','p1','p2']);
  }finally{await act(async()=>view?.unmount());delete globalThis.__feedPage;delete globalThis.__feedCampus;}
+});
+test('a media post keeps its author above the photo and places its caption after actions',async()=>{
+ globalThis.__feedCampus={mode:'demo',data:{profile:{id:'owner'},people:[],posts:[],reels:[]},notify(){},updateDemo(){}};
+ const post={id:'photo-fixture',author:{id:'author',name:'Fictional Student',username:'fixture'},images:['/first.png','/second.png'],text:'A campus photo',mediaAspect:'square',likeCount:4,createdAt:'2026-11-17'};let view;
+ try{
+  await act(async()=>{view=create(React.createElement(PostCard,{post}));});
+  const card=view.root.findByType('article'),classes=card.children.filter(child=>typeof child==='object').map(child=>child.props.className || '');
+  const find=name=>classes.findIndex(value=>value.includes(name));
+  assert.ok(find('post-author')<find('social-post-media'));
+  assert.ok(find('post-actions')<find('post-media-caption'));
+  assert.equal(card.findByProps({className:'social-post-media media-viewport'}).props['data-aspect'],'square');
+  assert.match(card.findByProps({className:'post-text post-media-caption'}).children.filter(child=>typeof child==='string').join(''),/A campus photo/);
+  assert.match(card.findByProps({className:'post-stats'}).findByType('span').children.join(''),/4 likes/);
+ }finally{await act(async()=>view?.unmount());delete globalThis.__feedCampus;}
 });
