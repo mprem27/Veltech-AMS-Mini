@@ -31,7 +31,7 @@ export function registerAdminDirectory(router,config){
   if(role==='admin' && !canAdmins || ['student','faculty'].includes(role) && !canAccounts)fail(403,'This account type is outside your directory access.');
   const visible=canAccounts && canAdmins?{}:{role:canAdmins?'admin':{$ne:'admin'}};
   const query={$and:[visible,...(role==='all'?[]:[{role}]),...(!isAdminOwner(req.user)?[{$or:[{role:{$ne:'admin'}},{_id:req.user._id},{adminCreatedBy:req.user._id}]}]:[])]};
-  if(q){const escaped=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');query.$and.push({$or:['name','username','email','studentId','department','portalPrincipal'].map(key=>({[key]:{$regex:escaped,$options:'i'}}))});}
+  if(q){const escaped=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');query.$and.push({$or:['name','username','email','studentId','department','portalPrincipal'].map(key=>({[key]:{$regex:key==='portalPrincipal'&&/^(vtu[0-9]{3,12})@veltech\.edu\.in$/i.test(q)?q.split('@')[0]:escaped,$options:'i'}}))});}
   const page=Math.max(1,Math.min(10000,Number(req.query.page) || 1)),limit=50;
   const [users,total]=await Promise.all([User.find(query).sort({name:1,_id:1}).skip((page-1)*limit).limit(limit),User.countDocuments(query)]);
   res.json({users:users.map(publicUser),total,page,pages:Math.ceil(total/limit)});
@@ -61,7 +61,7 @@ export function registerAdminDirectory(router,config){
  });
  router.get('/admin/access-history',config.auth,admin,async(req,res)=>{
   requireAdminAction(req.user,'audit','view');
-  const rows=await AdminLoginEvent.find().sort({at:-1}).limit(100).populate('user','name username email').lean();
-  res.json({entries:rows.map(row=>({id:String(row._id),action:row.action,at:row.at,account:row.user?{id:String(row.user._id),name:row.user.name,username:row.user.username,email:row.user.email}:null}))});
+  const rows=await AdminLoginEvent.find().sort({at:-1}).limit(100).populate('user','name username email role portalPrincipal portalPrincipalVerifiedAt').lean();
+  res.json({entries:rows.map(row=>({id:String(row._id),action:row.action,at:row.at,account:row.user?{id:String(row.user._id),name:row.user.name,username:publicUser(row.user).username,email:publicUser(row.user).email}:null}))});
  });
 }

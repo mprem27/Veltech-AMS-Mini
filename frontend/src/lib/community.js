@@ -29,6 +29,6 @@ export function withSuggestions(feed,members=[]) {
  return mixed;
 }
 export async function shareContent(item,kind,notify) {
- const id=idOf(item),path=kind==='reel'?`/reels?reel=${encodeURIComponent(id)}`:`/community/posts/${encodeURIComponent(id)}`,url=`${location.origin}${location.pathname}#${path}`;
- try {const value={title:kind==='reel'?'Campus reel':'Campus post',text:item.text || item.caption || '',url};if(isNativeShell())await shareNative(value);else if(navigator.share)await navigator.share(value);else {await navigator.clipboard.writeText(url);notify('Link copied');}}catch(error){if(error.name!=='AbortError')notify('Sharing is unavailable on this device.','error');}
+ const id=idOf(item),path=kind==='story'?`/stories/${encodeURIComponent(id)}`:kind==='reel'?`/reels?reel=${encodeURIComponent(id)}`:`/community/posts/${encodeURIComponent(id)}`,url=`${location.origin}${location.pathname}#${path}`;
+ try {const value={title:kind==='story'?'Campus story':kind==='reel'?'Campus reel':'Campus post',text:item.text || item.caption || '',url};if(isNativeShell())await shareNative(value);else if(navigator.share)await navigator.share(value);else {await navigator.clipboard.writeText(url);notify('Link copied');}}catch(error){if(error.name!=='AbortError')notify('Sharing is unavailable on this device.','error');}
 }

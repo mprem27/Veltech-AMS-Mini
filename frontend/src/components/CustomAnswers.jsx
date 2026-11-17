@@ -1,0 +1,5 @@
+import {Field} from './UI';
+import ChoiceControl from './ChoiceControl';
+export default function CustomAnswers({fields=[],value={},onChange}){
+ return <section className="custom-answers">{fields.length?<h4>Event questions</h4>:null}{fields.map(f=><Field key={f.id} label={f.label+(f.required?' *':'')}>{f.type==='toggle'?<input role="switch" className="native-toggle-input" aria-label={f.label} type="checkbox" required={f.required} checked={value[f.id]===true} onChange={e=>onChange({...value,[f.id]:e.target.checked})}/>:f.type==='choice'?<ChoiceControl aria-label={f.label} value={value[f.id]||''} onChange={e=>onChange({...value,[f.id]:e.target.value})}>{f.options.map(o=><option key={o} value={o}>{o}</option>)}</ChoiceControl>:f.type==='longtext'?<textarea required={f.required} maxLength={1000} value={value[f.id]||''} onChange={e=>onChange({...value,[f.id]:e.target.value})}/>:<input required={f.required} maxLength={200} value={value[f.id]||''} onChange={e=>onChange({...value,[f.id]:e.target.value})}/>}</Field>)}</section>;
+}

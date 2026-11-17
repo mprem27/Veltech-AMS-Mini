@@ -21,6 +21,8 @@ final class NativeBridge implements WebViewCompat.WebMessageListener, Closeable 
     interface Completion { void complete(JSONObject result, String error); }
     interface Host {
         JSONObject hello() throws Exception;
+        JSONObject prepareCapture(JSONObject payload) throws Exception;
+        JSONObject recoverCapture(JSONObject payload) throws Exception;
         JSONObject pushToken() throws Exception;
         void saveFile(String transferId, String name, String mime, File file, Completion done);
         void cancelSave(String transferId);
@@ -68,6 +70,8 @@ final class NativeBridge implements WebViewCompat.WebMessageListener, Closeable 
             if (payload == null) payload = new JSONObject();
             final JSONObject data = payload;
             switch (type) {
+                case "prepareCapture": if (!"/stories/create".equals(Uri.parse(view.getUrl()).getFragment())) throw new IllegalArgumentException("Open the story editor to use the camera."); done.complete(host.prepareCapture(data),null); break;
+                case "recoverCapture": if (!"/stories/create".equals(Uri.parse(view.getUrl()).getFragment())) throw new IllegalArgumentException("Open the story editor to recover a capture."); background(owner,done,() -> done.complete(host.recoverCapture(data),null)); break;
                 case "pushToken": background(owner,done,() -> host.pushToken()); break;
                 case "hello": done.complete(host.hello(),null); break;
                 case "beginFile": background(owner,done,() -> {

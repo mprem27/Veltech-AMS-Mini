@@ -1,0 +1,9 @@
+{
+  "scope": "Built initial JavaScript entry only, uncompressed and gzip level 9; not total lazy assets, Android FPS, memory or network latency",
+  "baselineVersion": "2.1.5",
+  "updatedVersion": "2.1.7",
+  "baselineBytes": 450328,
+  "updatedBytes": 455379,
+  "baselineGzipBytes": 144657,
+  "updatedGzipBytes": 146210
+}

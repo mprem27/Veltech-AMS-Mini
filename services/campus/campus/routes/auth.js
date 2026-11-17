@@ -6,7 +6,6 @@ import {Session,AcademicLink} from '../models.js';
 import {publicUser,campusRole} from '../policy.js';
 import {decryptToken,fail} from '../security.js';
 import {issueSession,clearSessionCookie} from '../services/sessions.js';
-import {canUsePortalPassword} from '../services/portal-password.js';
 export function registerAuth(router,config) {
   const login=area=>async(req,res)=>{
     const {identity,password}=req.body || {};
@@ -14,7 +13,7 @@ export function registerAuth(router,config) {
     if(Buffer.byteLength(password,'utf8')>72) fail(400,'Campus passwords must be at most 72 UTF-8 bytes. Reset a longer existing password through the original app before using campus sign-in.');
     const clean=identity.trim().toLowerCase();
     const user=await User.findOne({$or:[{email:clean},{username:clean},{recoveryEmail:clean,recoveryEmailVerifiedAt:{$type:'date'}}]});
-    if(!user || user.isActive===false || (user.portalOnly && !canUsePortalPassword(user)) || !await bcrypt.compare(password,user.password)) fail(401,'Incorrect email or password');
+    if(!user || user.isActive===false || user.portalOnly || !await bcrypt.compare(password,user.password)) fail(401,'Incorrect email or password');
     if(area==='admin' && campusRole(user)!=='admin' || area==='faculty' && user.role!=='faculty')fail(401,'Incorrect email or password for this sign-in area');
     const {csrfToken}=await issueSession(user,res,config);
     res.json({user:publicUser(user),csrfToken});

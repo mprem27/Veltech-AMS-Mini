@@ -1,34 +1,34 @@
-# Verification — v2.1.5
+# Verification — v1.1.1
 
-Checked locally on 13 November 2026 with fictional accounts and isolated test databases. No production publication, real AMS sign-in or physical-phone acceptance was performed.
+Checked on 16 November 2026 using fictional accounts and isolated local MongoDB test databases. No production database, signing key or deployment was modified.
 
 | Suite | Passed | Failed | Skipped |
 | --- | ---: | ---: | ---: |
-| Frontend | 513 | 0 | 0 |
-| Campus API | 470 | 0 | 0 |
-| Academic | 262 | 0 | 1 |
-| Android helpers | 27 | 0 | 0 |
+| React/frontend | 530 | 0 | 0 |
+| Campus API | 479 | 0 | 0 |
+| Academic FastAPI | 262 | 0 | 1 |
+| Android helpers/JVM policies | 27 | 0 | 0 |
 
-1,272 unique cases and ten academic subtests passed. One optional reference fixture was not mounted; nine dependency/deprecation warnings remain. A sandboxed academic run stalled during local database access and was stopped; the completed localhost-enabled run passed. Android helper symlink fixtures passed with appropriate Windows test permissions. Full frontend suite includes the final resume/sync/media/acknowledgement/update regressions; Home tests also passed after the lazy-loading adjustment.
+**1,298 cases and ten academic subtests passed.** One academic case was skipped; the academic run reported ten warnings. Early sandbox-restricted database and symlink runs were stopped/repeated with local test permissions. Old tests expecting the removed local student-login shortcut were updated to the required fresh AMS policy; post-login secondary/push fixtures now create an authenticated test session. The recorded final runs passed with no failing cases. React renderer deprecation and Android tool/native-symbol warnings remain tooling limitations.
 
-## Browser checks
+## Build and integrity
 
-Used the real local Campus API, academic fixtures and disposable fictional accounts. Tested 390×844 and 360×780 phone viewports and inspected desktop at 1280×900. Login stayed disabled before acknowledging the student-developed/unofficial status, then signed in through the existing flow. Home switches/order saved on the device; stories and reels could be enabled. Name/username search found the requested fictional member. An occupied username showed the unavailable message and Save was rejected without changing the identity.
+- Production Vite/PWA build completed. Every one of the **182 web files** matches its APK asset byte-for-byte.
+- Native Gradle debug compilation completed and apksigner verified the APK's v2 signature.
+- APK package `in.velstudents.veltechams`, version `1.1.1`, code `20321`, minimum Android API 24, target 36.
+- APK: `14,022,763` bytes; SHA-256 `c95c990ef6b35b9d7d05448ce3a240e7cec6e15864ec19cef62095f60378a794`.
+- Original supplied logo and app logo have identical SHA-256: `6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154`.
+- Production Android configuration, Compose, Docker and deployment workflows match the baseline. No original signing material is included.
+- npm runtime advisory checks reported zero known vulnerabilities for both packages at check time. Dependency versions were not changed to obtain this result.
 
-Community landing no longer shows Campus/Following/Projects/Saved filters or its notification action. Those collections appear on the owner's profile. A saved reel was visible in Saved. The profile has photo/reel grids. The final first-reel frame measured 360×780 at x=0/y=0; caption bottom was 756. The active video played while its neighbour was paused. Fill/fit, red like and save actions worked. Menu/close overlap found during review was corrected.
+## Measured behavior
 
-Created a text story through the actual API, dragged its overlay to approximately 33.3% horizontal / 30.9% vertical, and verified the published position and text. Playback displayed three story progress segments. A 900ms hold did not advance to the next story. The final Gallery label fits beside Camera and Text on small phones. The credits screen displayed the fixture's published total 144 at the top. Eight source semesters remained chronological and visible in Marks. No private source values were inferred from the fixtures. Error-log inspection returned no errors in the checked final browser journeys.
+The same React fixture rendered six visible reel grid thumbnails with data saver off against baseline `3423ade` and this release. The previous grid allocated **6 video elements**; this release allocates **0**, using thumbnails until opening the viewer. The existing 100-reel viewer test retains 100 scroll slots but mounts at most **3 players**. An enabled feed preview mounts when visible and releases its video after leaving the viewport.
 
-Screenshots are in evidence/v2.1.5. No real account was removed, mail sent or production media published.
+The encrypted draft regression uses a 1 MiB camera image across three caption/layout saves: media bytes are read **once**, while the newest text is recovered correctly. Camera tests verify late permission cleanup, Photo/Video microphone selection, background track release and explicit resumption. These are allocation/lifecycle tests, not physical decoder, memory-profiler or FPS measurements. See [performance evidence](evidence/v1.1.1/performance.json) and [machine-readable verification](evidence/v1.1.1/verification.json).
 
-## Build and artifact checks
+## Acceptance still required
 
-Vite/PWA and Gradle preview builds passed. APK Signature Scheme v2 verified. Package in.velstudents.veltechams, versionName 2.1.5, versionCode 20315, minSdk 24, targetSdk 36. The preview bundles the reviewed web UI and uses the configured HTTPS backend. It is test-signed; updating a production installation requires its original signing key.
+Browser interaction testing was stopped by Computer Use because it could not reliably verify the current browser URL. No substitute browser automation or unverified screenshots are presented as evidence. A physical phone/emulator was not available for acceptance. Test the updated layouts, camera return, recent-app restoration, Android back/keyboard, permissions and notification sounds on real supported phones.
 
-Export validation checks source/web ZIP CRC, source root/version, packaged APK equality, every APK-bundled web file against frontend/dist, original logo hash, retained dependency entries and excluded private files. Original logo SHA-256: 6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154. Production environment, Docker/deployment files, release configuration and signing keys were retained. The same-name prior ZIP is backed up before replacement; the delivery manifest records commit, sizes and hashes.
-
-The initial static JavaScript graph is approximately 480,059 bytes / 156,377 gzip, versus 477,265 / 155,149 in v2.1.4. That is about 1.2 KB additional compressed initial JS; dynamic imports, CSS, fonts and media are excluded. Optional Home tools/media load separately. The 100-reel renderer remains bounded to three player elements; a new twenty-preview regression mounts/reclaims only the visible preview. No physical FPS, battery, decoder-memory or load measurement is claimed.
-
-## Operator acceptance
-
-Deploy the matching backend, preserve private keys and database volumes, and sign production updates with the original key. Production configuration checks intentionally report missing private values in a distributable source archive; nothing was deployed or published. Source session expiry, required verification, incomplete upstream modules and rate limits remain explicit. Real AMS completeness for each student, production FerretDB behaviour and Firebase closed-app delivery require operator/device acceptance. Read README-HOW-TO-RUN.md, RELEASE-v2.1.5.md and CODE-REVIEW-v2.1.5.md.
+Live AMS/CAPTCHA, per-student completeness, secondary source login, Firebase/VAPID delivery and production infrastructure were not exercised with real credentials/providers. Deploy the matching backend/web source, restore private settings, build with the original release key and complete a student pilot before publication. This is a tested preview, not a guarantee of zero defects or immunity to attack.

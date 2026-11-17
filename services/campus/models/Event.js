@@ -34,6 +34,7 @@ const eventSchema = new mongoose.Schema(
       type: String, 
       required: true,
     },
+    customFields:{type:[new mongoose.Schema({id:String,label:String,type:{type:String,enum:['text','textarea','choice','checkbox']},required:Boolean,options:[String]},{_id:false})],default:[]},
     eventFormat: {type:String,enum:['on-campus','online','hybrid'],default:'on-campus'},
     endTime: {type:String,default:''},
     meetingUrl: {type:String,default:'',maxlength:2000},

@@ -1,3 +1,4 @@
+import EventQuestions from '../components/EventQuestions';
 import {useEffect,useRef,useState} from 'react';
 import {Link,useNavigate,useParams} from 'react-router-dom';
 import {ArrowLeft,ArrowRight,Building2,CalendarDays,Check,ChevronDown,Clock3,Globe,ImagePlus,MapPin,Plus,Send,ShieldCheck,Ticket,Trash2,Upload,Users} from 'lucide-react';
@@ -82,6 +83,7 @@ export default function EventEditor(){
     <Field label="Eligibility (optional)" maxLength={1000} value={draft.eligibility} onChange={e=>set('eligibility',e.target.value)} placeholder="e.g. Open to students in years 2–4. Bring your project idea."/>
    </section>:null}
    {step===3?<section className="panel event-editor-section">
+    <EventQuestions fields={draft.customFields || []} onChange={value=>set('customFields',value)}/>
     <SectionHeading number="4" title="Registration & rules" description="Make entry, check-in and participant support clear."/>
     <div className="event-entry-row"><Field label="Registration type *"><select value={draft.paid?'paid':'free'} onChange={e=>set('paid',e.target.value==='paid')}><option value="free">Free registration</option><option value="paid">Paid registration</option></select></Field>{draft.paid?<Field label="Registration fee (₹) *" type="number" min="0.01" max={100000} step="0.01" required value={draft.price} onChange={e=>set('price',e.target.value)}/>:null}<Field label="Capacity *" required type="number" min={1} max={100000} step={1} value={draft.capacity} onChange={e=>set('capacity',e.target.value)}/></div>
     {draft.paid?<p className="event-field-hint">Payment uses the campus payment service. An existing ticket keeps its recorded price.</p>:null}

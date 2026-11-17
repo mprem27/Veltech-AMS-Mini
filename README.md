@@ -1,58 +1,31 @@
-# Veltech Mini AMS
+# Veltech Mini AMS v1.1.1
 
-Current release: **2.1.5**. Read [release changes](docs/RELEASE-v2.1.5.md), [run guide](README-HOW-TO-RUN.md), [verification](docs/VERIFICATION.md) and [code review](docs/CODE-REVIEW-v2.1.5.md). Community now has a compact feed/search/profile layout, full-screen reels, profile collections, draggable story text and unique username feedback. Home is customizable. Login acknowledgement, cold-start animation, update dismissal and stale snapshot refresh are corrected.
+Student-built academic and campus community application for web and Android. The original logo, Android package ID, academic functions and internal data bindings are preserved.
 
-Combined student, faculty and administrator workspace · **2.1.5**.
-
-Veltech Mini AMS is a student-built web app and Android WebView app for attendance, timetables, marks, campus notices, events and student community features. The Android package keeps the existing application ID. A release update requires your original signing key; the included preview is test-signed. Website/PWA updates and signed APK updates are separate.
+Read [what changed](docs/RELEASE-v1.1.1.md), [how to run](README-HOW-TO-RUN.md), [verification](docs/VERIFICATION.md), [code review](docs/CODE-REVIEW-v1.1.1.md) and [security/publication guide](docs/SECURITY-v1.1.1.md).
 
 ## Run on Windows
 
-Install Docker Desktop and Node.js 22.12 or later. In PowerShell, from the project root:
+Install Docker Desktop with Linux containers, Node.js 22.12 or later, and PowerShell. Extract the full ZIP and open PowerShell in its `veltech-ams-mini` folder:
 
 ```powershell
 .\Setup.ps1
 ```
 
-When setup finishes, open **http://localhost:4100**. To start or stop later:
+Open **http://localhost:4100** after setup. Use `.\Start.ps1` and `.\Stop.ps1` for subsequent starts/stops. Setup defaults to PostgreSQL through FerretDB; Atlas remains supported. The generated `.private/` directory contains persistent configuration and keys and must remain private.
 
-```powershell
-.\Start.ps1
-.\Stop.ps1
-```
+For an existing installation, back up and retain its configuration, keys, uploads and database volumes. Read the upgrade section in the run guide before replacing source. Do not initialize a new database over existing data.
 
-Setup generates local secrets and configuration in `.private/`. Keep that directory private and retain its keys for later restarts. It is intentionally excluded from source archives.
+## Included application
 
-For a development frontend server, keep the backend running and use:
+- Source for React/Vite, Campus Node API, Academic FastAPI and the existing Android shell.
+- Compiled web files under `frontend/dist` in the full delivery ZIP.
+- `android/out/veltech-ams-mini-v1.1.1-preview.apk` and its SHA-256 receipt.
+- Phone-first community navigation, horizontal suggestions, bottom-sheet actions, in-app story camera and encrypted recovery.
+- Readable phone credit/results cards, settings switches, account identity fixes, custom event questions and admin-editable feedback topics.
 
-```powershell
-npm --prefix frontend ci
-npm --prefix frontend run dev
-```
+The APK is a **test-signed preview** using package `in.velstudents.veltechams`, version **1.1.1 / 20321**. A compatible update to the existing installed app requires the original private signing key. The matching backend must be deployed for connected features; this delivery does not publish to production.
 
-Open **http://localhost:5173**. See [the full run guide](README-HOW-TO-RUN.md) for backend, APK and sync details.
+AMS remains the authority for student data and CAPTCHA. A fresh student login verifies AMS; saved credentials can support authorized in-session reconnection. No CAPTCHA bypass, uninterrupted university session, physical-phone acceptance or impossible-to-hack guarantee is claimed.
 
-## Version 2.2.1
-
-- Twelve-item cursor pages and stable append order reduce initial community work. Only the current and adjacent reel players remain mounted.
-- Up to ten-photo albums, filter strength, aspect layouts, text alignment and width, retry-safe uploads and native switches improve publishing and Android use.
-- Authorized official posts reach campus users; scoped overview, filtered moderation, reported-content inspection and reporter outcomes improve administration.
-- Primary published grades retain complementary secondary assessment marks. Partial reports preserve older missing fields with visible provenance.
-- Original logo, academic tools, package ID, data boundaries and dependencies are retained. The included APK is a local test-signed preview; production configuration and signing remain unchanged.
-
-See [v2.2.1 changes](docs/RELEASE-v2.2.1.md) and [implementation plan](docs/BUILD-PLAN-v2.2.1.md).
-
-## Retained v2.2.0 functionality
-
-- Successful AMS reads renew the local session lease. Concurrent modules and independent report budgets improve responsiveness and preserve partial records.
-- The official secondary results portal fills published-result gaps when AMS expires. Administrators with the assigned permission and AMS operators can update its URL.
-- Semesters sort chronologically and wrap on phones. Exact administrator regulation rules can supply grade scales and map source seasons to numeric semesters.
-- Optional Firebase phone push includes a private server outbox, account checks and visible delivery setup status. Firebase configuration is required; periodic checks remain available.
-- Exam and calendar history can be removed and restored by authorized staff. Official student portal links are included.
-- Existing Home improvements, single login, saved-password reconnect, posts/reels, reviewed exam imports, HTML email, original logo and staged animation are retained.
-
-See [v2.2.0 changes and setup](docs/RELEASE-v2.2.0.md), [run and APK guide](README-HOW-TO-RUN.md), [Android signing](docs/ANDROID.md), and [current verification](docs/VERIFICATION.md).
-
-The app is not affiliated with the official university portal. It reads only the data available to the student's own verified AMS account and does not bypass university login or CAPTCHA requirements.
-
-Developed by Vel Tech Students.
+Developed by Vel Tech Students. This is not the official university application.

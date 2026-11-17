@@ -9,6 +9,16 @@ import {reelView} from './media-social.js';
 import {fail,validateId} from '../security.js';
 
 export function registerRecommendations(router,config) {
+  router.get('/recommendations/members',config.auth,async(req,res)=>{
+    if(Object.keys(req.query).some(key=>!['limit','refreshKey'].includes(key)))fail(400,'Choose supported member filters.');
+    const limit=req.query.limit===undefined?8:Number(req.query.limit);if(!Number.isInteger(limit)||limit<1||limit>12)fail(400,'Choose up to 12 member suggestions.');
+    const refreshKey=refreshKeyQuery(req.query),following=await acceptedAuthors(req.user);
+    const people=await User.find({_id:{$nin:[req.user._id,...following]},isPrivate:false,isActive:{$ne:false}}).select(AUTHOR_FIELDS).sort({createdAt:-1}).limit(60).lean();
+    const shared=person=>!!req.user.socialDepartment&&person.socialDepartment===req.user.socialDepartment;
+    people.sort((a,b)=>Number(shared(b))-Number(shared(a))||refreshWeight(refreshKey,b._id)-refreshWeight(refreshKey,a._id));
+    res.json({model:RECOMMENDATION_MODEL,members:people.slice(0,limit).map(person=>({...authorView(person),reasons:[shared(person)?'Shared social profile department':'Discover a campus member']}))});
+  });
+
   router.get('/recommendations',config.auth,async(req,res)=>{
     const refreshKey=refreshKeyQuery(req.query);
     const kind=req.query.kind;if(kind && !['post','reel'].includes(kind))fail(400,'Choose post or reel recommendations');

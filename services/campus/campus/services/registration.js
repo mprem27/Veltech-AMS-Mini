@@ -1,3 +1,5 @@
+import {eventCustomAnswers,eventCustomFields} from '../../../../shared/event-fields.mjs';
+import {verifiedStudentMailbox} from './student-display.js';
 import {duplicateKey} from '../security.js';
 import {eventExpired} from './event-publication.js';
 import {eventCapability} from './event-operations.js';
@@ -28,11 +30,12 @@ export async function registerForEvent(user,eventId,provider,details={}) {
   let ticket=await Registration.findOne({user:userId,event:eventId});
   if (ticket && ticket.status !== 'cancelled') return readyTicket(ticket);
   if(event.rules?.length && details.acceptEventRules!==true)fail(400,'Accept the published event rules before registering.');
+  let customAnswers;try{customAnswers=eventCustomAnswers(event.customFields?.map(field=>field.toObject?.() || field),details.customAnswers);}catch(error){fail(400,error.message);}
   // Paid cancellation requires a staff refund workflow rather than silent reuse.
   if (ticket?.paymentId) fail(409,'Contact the organizer about this paid registration');
   if (ticket) await Registration.deleteOne({_id:ticket._id,status:'cancelled'});
   try {
-    ticket=await Registration.create({user:userId,event:eventId,studentId:user.studentId || details.studentId || user.username,department:user.department || details.department || 'Not specified',email:user.email,phone:user.phone || details.phone || 'Not provided',degree:details.degree || '',yearOfStudy:details.yearOfStudy || null,collegeName:details.collegeName || '',status:'payment_pending',amountPaise:event.pricePaise || 0,currency:'INR'});
+    ticket=await Registration.create({customAnswers,customFields:event.customFields,user:userId,event:eventId,studentId:user.studentId || details.studentId || user.username,department:user.department || details.department || 'Not specified',email:verifiedStudentMailbox(user),phone:user.phone || details.phone || 'Not provided',degree:details.degree || '',yearOfStudy:details.yearOfStudy || null,collegeName:details.collegeName || '',status:'payment_pending',amountPaise:event.pricePaise || 0,currency:'INR'});
   } catch(error) {
     if(duplicateKey(error)) return readyTicket(await Registration.findOne({user:userId,event:eventId}));
     throw error;
@@ -43,6 +46,8 @@ export async function registerForEvent(user,eventId,provider,details={}) {
     const available=await Event.findOneAndUpdate({_id:eventId,status:'upcoming',archivedAt:null,date:event.date,time:event.time,$and:[{$or:[{deadline:null},{deadline:{$gte:now}}]},{$or:[{expiresAt:null},{expiresAt:{$gt:now}}]}],$expr:{$lt:[{$ifNull:['$registrationCount',0]},{$ifNull:['$capacity',500]}]}},{$inc:{registrationCount:1},$set:{ticketHistory:true}},{returnDocument:'after'});
     if(!available) fail(409,'This event is full or registration has closed');
     reserved=true;ticket.reserved=true;
+    if(JSON.stringify(eventCustomFields(event.customFields?.map(field=>field.toObject?.()||field)))!==JSON.stringify(eventCustomFields(available.customFields?.map(field=>field.toObject?.()||field))))fail(409,'The registration form changed. Reopen this event and check the questions.');
+    try{ticket.customAnswers=eventCustomAnswers(available.customFields?.map(field=>field.toObject?.() || field),details.customAnswers);ticket.customFields=available.customFields;}catch(error){fail(409,'The registration form changed. Reopen this event and check the questions.');}
     ticket.amountPaise=available.pricePaise || 0;
     if(eventStartsAt(available)<=now)fail(409,'Registration is closed');
     if(available.pricePaise>0) {

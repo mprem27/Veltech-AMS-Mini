@@ -1,0 +1,10 @@
+{
+  "baseCommit": "37fd267c6b87559f4eea72b7ab5091a7a719f620",
+  "protectedFilesChanged": [],
+  "retainedDependencyEntries": [
+    "frontend/package-lock.json",
+    "services/campus/package-lock.json",
+    "android/package-lock.json"
+  ],
+  "logoSha256": "6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154"
+}

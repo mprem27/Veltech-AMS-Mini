@@ -74,10 +74,14 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
     private NativeBridge.Completion updateDone;
     private Runnable updateTimeout;
     private long updateSerial, chooserDocument;
+    private boolean restoredDocument, launchReported;
+    private String captureRecoveryToken;
+    private String captureOwner;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        cleanCacheDirectory("captures"); cleanCacheDirectory("updates");
+        restoredDocument = state != null; restoreCapture();
+        if (captureFile == null) cleanCacheDirectory("captures"); cleanCacheDirectory("updates");
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             showFailure("Update Android System WebView, then reopen Veltech AMS mini."); return;
         }
@@ -104,8 +108,41 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
             WebViewCompat.addWebMessageListener(web,"VeltechNativeBridge",java.util.Collections.singleton(policy.origin),bridge);
             web.setDownloadListener((url,userAgent,disposition,mime,length) -> Toast.makeText(this,"Use the Save or Download action in the app.",Toast.LENGTH_LONG).show());
             if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::nativeBack);
-            web.loadUrl(initialUrl(getIntent()));
+            String route = state == null ? null : state.getString("campusRoute");
+            web.loadUrl(route != null && policy.isAppDocument(route) ? route : initialUrl(getIntent()));
         } catch (Exception error) { showFailure("The bundled app could not open. Reinstall the verified current APK without clearing app data."); }
+    }
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        String url = web == null ? null : web.getUrl();
+        if (url != null && url.length() < 2048 && policy.isAppDocument(url)) state.putString("campusRoute",url);
+    }
+    private void restoreCapture() {
+        android.content.SharedPreferences prefs = getSharedPreferences("pending-camera",MODE_PRIVATE);
+        try {
+            String name = prefs.getString("name","");
+            if (!name.matches("capture-[A-Za-z0-9-]+\\.(jpg|mp4)") || (prefs.getLong("at",0)<=0||System.currentTimeMillis()<prefs.getLong("at",0)||System.currentTimeMillis()-prefs.getLong("at",0)>600000)) { prefs.edit().clear().apply();return; }
+            File folder = new File(getCacheDir(),"captures").getCanonicalFile();File file = new File(folder,name).getCanonicalFile();
+            if (!file.getParentFile().equals(folder) || !file.isFile())return;
+            captureFile=file;captureUri=FileProvider.getUriForFile(this,getPackageName()+".files",file);chooserRequest=prefs.getInt("request",0);captureRecoveryToken=prefs.getString("token","");captureOwner=prefs.getString("owner","");
+            if(!captureRecoveryToken.matches("[a-f0-9-]{36}")||!captureOwner.matches("[a-f0-9]{64}"))throw new IllegalArgumentException("Capture expired.");
+        } catch(Exception ignored) { captureFile=null;captureUri=null;captureOwner=null;captureRecoveryToken=null;prefs.edit().clear().apply(); }
+    }
+    @Override public JSONObject prepareCapture(JSONObject payload) throws Exception {
+        String owner=payload.optString("owner");if(!owner.matches("[a-f0-9]{64}"))throw new IllegalArgumentException("Open your story editor again.");captureOwner=owner;return result("ready",true);
+    }
+    @Override public JSONObject recoverCapture(JSONObject payload) throws Exception {
+        if(captureFile==null||captureRecoveryToken==null||captureOwner==null||!captureOwner.equals(payload.optString("owner"))||!captureFile.isFile())return result("available",false);
+        if(payload.optBoolean("discard",false)) {
+            if(!captureRecoveryToken.equals(payload.optString("token")))throw new IllegalArgumentException("Camera recovery changed.");
+            captureFile.delete();captureFile=null;captureUri=null;getSharedPreferences("pending-camera",MODE_PRIVATE).edit().clear().apply();return result("cleared",true);
+        }
+        long total=captureFile.length(),offset=payload.optLong("offset",0);
+        if(total<1)return result("available",false);
+        if(total>25L*1024*1024||offset<0||offset>=total||offset>0&&!captureRecoveryToken.equals(payload.optString("token")))throw new IllegalArgumentException("Choose this camera file from Gallery.");
+        byte[] bytes=new byte[(int)Math.min(65536,total-offset)];
+        try(java.io.RandomAccessFile file=new java.io.RandomAccessFile(captureFile,"r")){file.seek(offset);file.readFully(bytes);}
+        return result("available",true,"token",captureRecoveryToken,"offset",offset,"bytes",total,"mime",captureFile.getName().endsWith(".mp4")?"video/mp4":"image/jpeg","base64",android.util.Base64.encodeToString(bytes,android.util.Base64.NO_WRAP));
     }
     private String initialUrl(Intent intent) {
         try { if (intent.getDataString() != null) return policy.notificationUrl(intent.getDataString()); } catch (Exception ignored) {}
@@ -172,8 +209,9 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
     }
     @Override public JSONObject pushToken() throws Exception {return PushSupport.token(this);}
     @Override public JSONObject hello() throws Exception {
-        JSONObject capabilities = new JSONObject().put("download",true).put("saveFile",true).put("share",true).put("notifications",true).put("permissions",true).put("backgroundNotifications",true).put("notificationSettings",true).put("pushToken",true);
-        return new JSONObject().put("runtime","android-native").put("packageId",getPackageName()).put("versionName",BuildConfig.VERSION_NAME)
+        JSONObject capabilities = new JSONObject().put("download",true).put("saveFile",true).put("share",true).put("notifications",true).put("permissions",true).put("backgroundNotifications",true).put("notificationSettings",true).put("pushToken",true).put("captureRecovery",true);
+        boolean coldStart=!restoredDocument&&!launchReported;launchReported=true;
+        return new JSONObject().put("coldStart",coldStart).put("runtime","android-native").put("packageId",getPackageName()).put("versionName",BuildConfig.VERSION_NAME)
                 .put("version",BuildConfig.VERSION_NAME).put("versionCode",BuildConfig.VERSION_CODE).put("capabilities",capabilities).put("notificationPermission",notificationState());
     }
 
@@ -374,11 +412,14 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
                 intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type)
                         .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,chooserParams != null && chooserParams.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE);
             }
-            chooserRequest = actionIds.next(); startActivityForResult(intent,chooserRequest);
+            chooserRequest = actionIds.next();
+            if(captureFile!=null){captureRecoveryToken=java.util.UUID.randomUUID().toString();getSharedPreferences("pending-camera",MODE_PRIVATE).edit().putString("name",captureFile.getName()).putString("owner",captureOwner==null?"":captureOwner).putString("token",captureRecoveryToken).putLong("at",System.currentTimeMillis()).putInt("request",chooserRequest).apply();}
+            startActivityForResult(intent,chooserRequest);
         } catch (Exception error) { finishChooser(null); }
     }
     private void finishChooser(Uri[] values) {
         if (!documents.isCurrent(chooserDocument)) values = null;
+        getSharedPreferences("pending-camera",MODE_PRIVATE).edit().clear().apply();
         ValueCallback<Uri[]> done = chooserCallback; chooserCallback = null; chooserParams = null; captureUri = null; chooserRequest = 0;
         if (values == null && captureFile != null) captureFile.delete(); captureFile = null;
         if (done != null) done.onReceiveValue(values);
@@ -387,6 +428,9 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
         super.onActivityResult(request,resultCode,data);
         if (request == saveRequest && saveTransfer != null) {
             if (resultCode == RESULT_OK && data != null) copySavedFile(data.getData()); else completeSave(saveTransfer,result("saved",false,"cancelled",true),null);
+        } else if (request == chooserRequest && chooserCallback == null && captureFile != null) {
+            if(resultCode!=RESULT_OK){captureFile.delete();captureFile=null;captureUri=null;getSharedPreferences("pending-camera",MODE_PRIVATE).edit().clear().apply();}
+            else if(web!=null&&policy.isAppDocument(web.getUrl()))web.evaluateJavascript("window.dispatchEvent(new Event(\"campus:capture-ready\"));",null);
         } else if (request == chooserRequest && chooserCallback != null) {
             List<Uri> selected = new ArrayList<>();
             if (resultCode == RESULT_OK) {
@@ -407,7 +451,7 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
         destroyed = true;
         documents.close();
         if (saveTransfer != null) completeSave(saveTransfer,result("saved",false,"cancelled",true),null);
-        if (chooserCallback != null) finishChooser(null);
+        if (chooserCallback != null) { if(captureFile!=null){ValueCallback<Uri[]> pending=chooserCallback;chooserCallback=null;pending.onReceiveValue(null);}else finishChooser(null); }
         if (runtimePending != null) { Consumer<Boolean> pending = runtimePending; runtimePending = null; pending.accept(false); }
         failUpdate("The app closed before update approval.");
         if (bridge != null) bridge.close();

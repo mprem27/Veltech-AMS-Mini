@@ -103,10 +103,10 @@ test('explicit upstream verification remains browser-bound even after a workspac
  assert.equal((await call('/portal/sign-in','POST',body)).status,409);
  upstream=[];const verified=await call('/portal/sign-in','POST',body,first);assert.equal(verified.status,200);assert.equal(verified.body.source,'ams-manual-login');assert.equal(upstream[0].body.challengeId,body.challengeId);
 });
-test('returning local login works through a university outage and never falls back for an unverified password',async()=>{
+test('fresh student login requires AMS and does not issue another workspace session during an outage',async()=>{
  await login('vtu00000');upstream=[];sourceError=Object.assign(new Error('University unavailable'),{status:503});
- const again=await login('vtu00000');assert.equal(again.status,200);assert.equal(again.body.source,'workspace-password');
- assert.equal(again.body.syncUnavailable,true);assert.equal((await call('/portal/sign-in','POST',{identity:'vtu00000',password:'é'.repeat(40)})).status,503);assert.equal(upstream.length,2);
+ const before=await Session.countDocuments(),again=await login('vtu00000');assert.equal(again.status,503);assert.equal(again.body.user,undefined);assert.equal(await Session.countDocuments(),before);
+ assert.equal((await call('/portal/sign-in','POST',{identity:'vtu00000',password:'é'.repeat(40)})).status,503);assert.equal(upstream.length,2);
 });
 test('source expiry preserves the app session and its owner-bound saved link',async()=>{
  const signed=await login('vtu00000'),before=await AcademicLink.findOne({user:signed.body.user.id});
@@ -137,8 +137,10 @@ test('logout revokes the app session and the next login verifies university acce
  const signed=await login('vtu00000');assert.equal((await call('/logout','POST',{},signed)).status,200);assert.equal((await call('/session','GET',undefined,signed)).status,401);
  upstream=[];verification=true;const again=await login('vtu00000');assert.equal(again.body.verificationRequired,true);assert.equal(upstream.length,1);assert.equal(await Session.countDocuments(),0);
 });
-test('alternate password endpoints do not bypass a portal account binding or verifier guard',async()=>{
- await login('vtu00000');const user=await User.findOne({portalPrincipal:'vtu00000'});
+test('alternate password endpoints cannot bypass upstream sign-in even with an existing portal verifier',async()=>{
+ await login('vtu00000');const user=await User.findOne({portalPrincipal:'vtu00000'}),count=await Session.countDocuments();
+ for(const path of ['/login','/login/faculty','/login/admin'])assert.equal((await call(path,'POST',{identity:user.username,password:'Fictional-password-42'})).status,401);
+ assert.equal(await Session.countDocuments(),count);
  await User.updateOne({_id:user.id},{$unset:{portalPasswordSetAt:1}});assert.equal((await call('/login','POST',{identity:user.email,password:'Fictional-password-42'})).status,401);
  await User.updateOne({_id:user.id},{$set:{portalPasswordSetAt:new Date(),portalAcademicId:'invalid-binding'}});assert.equal((await call('/login','POST',{identity:user.email,password:'Fictional-password-42'})).status,401);
  await User.updateOne({_id:user.id},{$set:{portalAcademicId:'dddddddddddddddddddddddd',isActive:false}});upstream=[];assert.equal((await login('vtu00000')).status,401);assert.equal(upstream.length,0);
@@ -171,3 +173,5 @@ test('remembered AMS ciphertext cannot be copied to a different student binding'
 test('reconnection and forgetting a credential require the current owner CSRF token',async()=>{
  const signed=await login('vtu00000');for(const [path,method] of [['/portal/reconnect','POST'],['/portal/connection','DELETE']]){const result=await fetch(base+path,{method,headers:{Origin:origin,'Content-Type':'application/json',Cookie:signed.cookie},body:'{}'});assert.equal(result.status,403);}
 });
+
+test('the readable student username still verifies its exact university principal on a fresh sign-in',async()=>{const first=await login('vtu00000');upstream=[];const result=await login(first.body.user.username);assert.equal(result.status,200);assert.equal(result.body.user.id,first.body.user.id);assert.equal(upstream[0].body.username,'vtu00000');});

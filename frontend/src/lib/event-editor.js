@@ -1,3 +1,4 @@
+import {eventCustomFields} from '../../../shared/event-fields.mjs';
 import {eventStart} from './calendar.js';
 
 const indiaDate=value=>!value?'':/^\d{4}-\d{2}-\d{2}$/.test(value)?value:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
@@ -9,13 +10,14 @@ export function eventScopeChoices(profile,existing){
  return ({club_organizer:['club'],department_coordinator:['department'],college_event_manager:['college']}[profile?.campusRole] || []);
 }
 export function createEventDraft(profile={},now=new Date()){
- return {title:'',description:'',date:indiaDate(new Date(+now+7*86400000)),time:'10:00',endTime:'11:00',eventFormat:'on-campus',meetingUrl:'',location:'',category:'Workshop',scope:eventScopeChoices(profile)[0] || '',department:profile.campusDepartment || profile.department || '',club:profile.club || '',capacity:100,price:0,paid:false,deadline:'',image:'/assets/veltech-campus.jpg',video:'',rulesText:'Carry your college ID.\nFollow the organizer’s check-in instructions.',eligibility:'',contactEmail:'',contactName:'',contactPhone:'',registrationInstructions:'',agenda:[],accessibilityNotes:'',attendanceInstructions:'',expiry:'default',expiresAt:'',posterFit:'cover',posterPosition:50,posterTheme:'navy'};
+ return {title:'',description:'',date:indiaDate(new Date(+now+7*86400000)),time:'10:00',endTime:'11:00',eventFormat:'on-campus',meetingUrl:'',location:'',category:'Workshop',scope:eventScopeChoices(profile)[0] || '',department:profile.campusDepartment || profile.department || '',club:profile.club || '',capacity:100,price:0,paid:false,deadline:'',image:'/assets/veltech-campus.jpg',video:'',rulesText:'Carry your college ID.\nFollow the organizer’s check-in instructions.',eligibility:'',contactEmail:'',contactName:'',contactPhone:'',registrationInstructions:'',customFields:[],agenda:[],accessibilityNotes:'',attendanceInstructions:'',expiry:'default',expiresAt:'',posterFit:'cover',posterPosition:50,posterTheme:'navy'};
 }
 export function eventEditorDraft(event,profile){
  return {...createEventDraft(profile),...event,date:indiaDate(event.date),eventFormat:event.eventFormat || 'on-campus',endTime:event.endTime || '',agenda:(event.agenda || []).map(({time,title,speaker})=>({time,title,speaker:speaker || ''})),price:(event.pricePaise || 0)/100,paid:!!event.pricePaise,rulesText:(event.rules || []).join('\n'),deadline:indiaDateTime(event.deadline),expiry:event.expiresAt?'custom':'never',expiresAt:indiaDate(event.expiresAt),originalDeadline:event.deadline || null,originalExpiresAt:event.expiresAt || null};
 }
 export function eventEditorPayload(draft,{editing=false,publishPost=false}={}){
- const keys=['title','description','time','endTime','eventFormat','meetingUrl','location','category','image','video','registrationInstructions','eligibility','contactEmail','contactName','contactPhone','agenda','accessibilityNotes','attendanceInstructions','posterFit','posterTheme'];
+ const keys=['title','description','time','endTime','eventFormat','meetingUrl','location','category','image','video','registrationInstructions','eligibility','contactEmail','contactName','contactPhone','agenda','accessibilityNotes','attendanceInstructions','posterFit','posterTheme','customFields'];
+ eventCustomFields(draft.customFields || []);
  const body=Object.fromEntries(keys.map(key=>[key,draft[key]]));
  Object.assign(body,{capacity:Number(draft.capacity),pricePaise:draft.paid?Math.round(Number(draft.price)*100):0,date:`${draft.date}T${draft.time}:00+05:30`,deadline:draft.deadline?(draft.deadline===indiaDateTime(draft.originalDeadline)?draft.originalDeadline:`${draft.deadline}:00+05:30`):null,rules:String(draft.rulesText || '').split('\n').map(value=>value.trim()).filter(Boolean),posterPosition:Number(draft.posterPosition)});
  if(draft.expiry!=='default')body.expiresAt=draft.expiry==='never'?null:draft.expiresAt===indiaDate(draft.originalExpiresAt)?draft.originalExpiresAt:`${draft.expiresAt}T23:59:59+05:30`;
@@ -24,6 +26,7 @@ export function eventEditorPayload(draft,{editing=false,publishPost=false}={}){
 }
 export function validateEventDraft(draft,{isNew=true,now=new Date()}={}){
  const errors=[],add=(step,field,message)=>errors.push({step,field,message}),clock=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
+ try{eventCustomFields(draft.customFields || []);}catch(error){add(3,'customFields',error.message);}
  if(!draft.title?.trim())add(0,'title','Enter an event title.');
  if(!draft.category?.trim())add(0,'category','Choose an event category.');
  let start;try{start=eventStart(draft);if(start<=now)add(1,'date','Choose a future date and start time.');}catch{add(1,'date','Choose a valid date and start time.');}

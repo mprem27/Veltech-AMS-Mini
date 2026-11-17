@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-16",
+  "uniquePassed": 1296,
+  "subtestsPassed": 10,
+  "suites": {
+    "frontend": {
+      "tests": 527,
+      "pass": 527,
+      "fail": 0,
+      "skipped": 0
+    },
+    "campus": {
+      "tests": 480,
+      "pass": 480,
+      "fail": 0,
+      "skipped": 0
+    },
+    "androidHelpers": {
+      "tests": 27,
+      "pass": 27,
+      "fail": 0,
+      "skipped": 0
+    },
+    "academic": {
+      "tests": 263,
+      "pass": 262,
+      "fail": 0,
+      "skipped": 1,
+      "subtestsPassed": 10,
+      "warnings": 9
+    }
+  }
+}

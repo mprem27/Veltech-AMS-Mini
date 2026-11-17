@@ -1,3 +1,4 @@
+import ChoiceSelect from './ChoiceSelect';
 import {useState} from 'react';
 import {RefreshCw} from 'lucide-react';
 import {useCampus} from '../context/CampusContext';
@@ -34,9 +35,9 @@ export default function LiveSyncSettings(){
    <p className="muted">A valid AMS session syncs without CAPTCHA. If it expires, your remembered encrypted password is tried automatically. When the university asks for verification, use Reconnect AMS; repeated automatic login attempts stop until you complete it.</p>
    <SourceSyncStatus detailed/>
    <Field label="Automatic AMS refresh">
-    <select value={preferences.refreshSeconds} onChange={e=>update({refreshSeconds:Number(e.target.value)})} disabled={mode!=='connected'}>
+    <ChoiceSelect value={preferences.refreshSeconds} onChange={e=>update({refreshSeconds:Number(e.target.value)})} disabled={mode!=='connected'}>
      {INTERVALS.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
-    </select>
+    </ChoiceSelect>
    </Field>
    {preferences.refreshSeconds===0?<p className="muted">Automatic requests are off. Use the button below when you want to fetch new records.</p>:null}
    <Button variant="secondary" busy={busy} disabled={mode!=='connected' || busy} onClick={manualSync}>

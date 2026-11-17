@@ -1,0 +1,12 @@
+# v2.1.7 implementation plan
+
+Base 37fd267 (v2.1.5), branch codex/v2.1.7-mobile-security. Preserve logo, package ID, private configuration, data bindings and original release signing compatibility. Deliver local source ZIP, web bundle and test-signed APK; do not deploy.
+
+1. Native MainActivity/BundledWebClient + AppLaunch: restore navigation on Android recreation, distinguish native restored documents from cold launch, keep web reloads from replaying the logo, add inline story photo/video capture with track cleanup and recoverable editor draft.
+2. Community feed/suggestions/ContentMenu/Stories: compact social navigation, horizontal suggested-person cards, feed reel author/actions, bottom action/report sheets, icon story tools; preserve bounded playback, privacy, relationships and pagination. Retain the existing explainable recommender rather than inventing trained-model quality without data.
+3. CreditDetails/ResultsDashboard/MarksDashboard + responsive UI: phone cards with explicit labels and values instead of horizontally clipped academic tables; compact source tools and filters. No invented credits/grades.
+4. Student identity: short-name_VTU default handle for new verified students; safe legacy generated-handle repair preserving custom handles; consistent official email presentation in admin/student views without changing academic bridge identity/email bindings.
+5. Event editor/details/registration + validated schemas: staff-authored bounded custom registration fields, required/choice/boolean validation before seat reservation, immutable field meaning after bookings, stored answer labels, existing role/action/booking/payment checks retained.
+6. Feedback + settings: administrator-configurable common topics, student choice chips and structured category feedback; switches for binary settings and radio choices for multi-value settings. Keep permission and closed-app notification setup explicit, using existing native permission/push mechanisms.
+7. Security: browser CSP/permissions/security headers, schema/input/ownership review and regression tests. Document private configuration, HTTPS, provider setup, patching/backups and production acceptance; no claim of an unhackable application.
+8. Full regression suites, native build/signature check, phone/desktop UI inspection where tools permit, review and source/APK/web archive equality/private-state checks. Version 2.1.7 / Android code 20317.

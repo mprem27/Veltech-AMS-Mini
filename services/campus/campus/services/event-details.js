@@ -1,3 +1,4 @@
+import {eventCustomFields} from '../../../../shared/event-fields.mjs';
 import {fail} from '../security.js';
 import {canManageEvent} from '../policy.js';
 
@@ -7,7 +8,7 @@ export function eventForViewer(event,user,ticketStatus){
  return out;
 }
 
-export const editableEventFields=['title','description','date','time','endTime','eventFormat','meetingUrl','location','category','capacity','pricePaise','deadline','image','video','rules','registrationInstructions','eligibility','contactEmail','contactName','contactPhone','agenda','accessibilityNotes','attendanceInstructions','expiresAt','posterFit','posterPosition','posterTheme'];
+export const editableEventFields=['title','description','date','time','endTime','eventFormat','meetingUrl','location','category','capacity','pricePaise','deadline','image','video','rules','registrationInstructions','eligibility','contactEmail','contactName','contactPhone','agenda','accessibilityNotes','attendanceInstructions','expiresAt','posterFit','posterPosition','posterTheme','customFields'];
 export function validateEventKeys(body,{create=false}={}){
  const allowed=create?[...editableEventFields,'scope','department','club','publishPost']:editableEventFields;
  if(!body || typeof body!=='object' || Array.isArray(body) || Object.keys(body).some(key=>!allowed.includes(key)))fail(400,create?'Only supported event details can be published.':'Only event details can be edited; the event scope remains fixed');
@@ -15,6 +16,7 @@ export function validateEventKeys(body,{create=false}={}){
 const clock=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
 export function eventDetailsInput(body,{existing={}}={}){
  const out={};
+ if(body.customFields!==undefined){try{out.customFields=eventCustomFields(body.customFields);}catch(error){fail(400,error.message);}}
  if(body.eventFormat!==undefined){if(!['on-campus','online','hybrid'].includes(body.eventFormat))fail(400,'Choose an on-campus, online or hybrid event.');out.eventFormat=body.eventFormat;}
  if(body.endTime!==undefined){if(typeof body.endTime!=='string' || body.endTime && !clock.test(body.endTime))fail(400,'Choose a valid end time.');out.endTime=body.endTime;}
  const time=body.time ?? existing.time,endTime=out.endTime ?? existing.endTime;

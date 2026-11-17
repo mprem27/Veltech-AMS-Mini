@@ -1,3 +1,4 @@
+import {clearStoryDrafts} from '../lib/story-draft.js';
 import {createFollowController,createRelationshipReads} from '../lib/social-follow';
 import {calendarDateRange,resolveAcademicDay} from '../lib/academic-calendar';
 import {applyRoomOverrides} from '../lib/timetable';
@@ -78,7 +79,7 @@ export function CampusProvider({children}) {
  const clearAccount=useCallback((state='anonymous')=>{
   const previous=modeRef.current==='connected'?liveRef.current.profile.id:'';
   academicRefresh.current?.();academicRefresh.current=null;
-  void clearWorkspaceCache().catch(()=>{});if(previous)void clearDeviceDownloads(String(previous)).catch(()=>{});
+  void clearStoryDrafts();void clearWorkspaceCache().catch(()=>{});if(previous)void clearDeviceDownloads(String(previous)).catch(()=>{});
   socialGeneration.current++;followControllers.current.clear();relationshipReads.current.clear();campusIdentity.current=null;snapshotStatus.current=null;verifiedRef.current=false;setOffline(false);setDownloadOwner('unavailable');
   accountKey.current=`demo:${demoRef.current.profile.id || ''}`;academicRevision.current++;gate.current.invalidate();authAbort.current?.abort();refreshAbort.current?.abort();calendarReader.current.invalidate();setCsrf('');setApiOwner('');setLive(blank());setLoading(false);setWelcomeStage('');modeRef.current='demo';setMode('demo');setError('');setSessionError('');setSessionState(state);workspaceFailures.current.clear();
  },[setOffline]);

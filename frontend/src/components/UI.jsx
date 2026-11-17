@@ -25,7 +25,7 @@ export function Dialog({title,children,onClose,wide=false}) {
 }
 export function Field({label,children,...props}) {
  const generatedId=useId(),id=props.id || children?.props?.id || generatedId;
- return <div className="field"><label htmlFor={id}>{label}</label>{children?cloneElement(children,{id}):<input {...props} id={id}/>}</div>;
+ return <div className="field"><label id={`${id}-label`} htmlFor={id}>{label}</label>{children?cloneElement(children,{id,'aria-labelledby':children.props?.['aria-labelledby'] || `${id}-label`}):<input {...props} id={id}/>}</div>;
 }
 export function Feedback({error,success}) {return error?<div className="feedback error"><AlertCircle size={16}/>{error}</div>:success?<div className="feedback success"><CheckCircle2 size={16}/>{success}</div>:null;}
 export function PageHeader({title,description,children,className=''}) {return <div className={`page-heading ${className}`}><div><h1>{title}</h1>{description?<p>{description}</p>:null}</div><div className="heading-actions">{children}</div></div>;}

@@ -1,0 +1,7 @@
+{
+  "scenario": "React rendering of six visible grid thumbnails with data saver off; not a physical decoder/FPS measurement",
+  "baseline": "3423ade / local v1.1.0",
+  "beforeMountedVideos": 6,
+  "afterMountedVideos": 0,
+  "fullViewerMaximumResidentVideos": 3
+}

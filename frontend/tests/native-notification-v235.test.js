@@ -10,7 +10,8 @@ import {saveAlertPreferences} from '../src/lib/notifications.js';
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 globalThis.__nativeNotificationUi=await loadJsx(new URL('../src/components/UI.jsx',import.meta.url));
 const file=new URL('../src/components/NotificationPreferences.jsx',import.meta.url);
-const replacements={'./PhoneDeliveryStatus':moduleUrl('export default function Status(){return null;}'),
+const choice=await loadJsx(new URL('../src/components/ChoiceSelect.jsx',import.meta.url));globalThis.__choiceV111=choice;
+const replacements={'./ChoiceSelect':moduleUrl('export default globalThis.__choiceV111.default;'),'./PhoneDeliveryStatus':moduleUrl('export default function Status(){return null;}'),
  '../context/CampusContext':moduleUrl('export const useCampus=()=>globalThis.__nativeNotificationState.campus;'),
  '../context/AppPreferences':moduleUrl('export const useAppPreferences=()=>({preferences:globalThis.__nativeNotificationState.preferences,update:patch=>{const state=globalThis.__nativeNotificationState;state.preferences={...state.preferences,...patch};}});'),
  '../lib/api':moduleUrl('export const request=(...args)=>{globalThis.__nativeNotificationState.requests.push(args);return Promise.resolve({});};'),
@@ -109,8 +110,8 @@ test('browser alerts retain service-worker delivery with one foreground sound',a
 test('native academic settings save account choices and lead to foreground system alerts without Web Push',async()=>{
  const env=fixture();let view,refreshes=0;env.state.campus.refresh=async()=>{refreshes++;};
  try{
-  view=await mount(AcademicSettings);assert.deepEqual(env.state.requests,[],'The APK must not inspect browser push status');assert.equal(view.root.findAllByType('button').length,1);assert.equal(view.root.findByType('a').props.href,'#/settings/notifications');assert.match(text(view),/background|while the app is open/);
-  await act(async()=>view.root.findAllByType('select')[0].props.onChange({target:{value:'no'}}));await click(view,'Save preferences');assert.deepEqual(env.state.requests, [['/academics/preferences',{method:'PATCH',body:{smsEnabled:true,notificationsEnabled:false}}]]);assert.equal(refreshes,1);assert.equal(env.state.webPermissions,0);assert.equal(env.state.registrations,0);
+  view=await mount(AcademicSettings);assert.deepEqual(env.state.requests,[],'The APK must not inspect browser push status');assert.equal(view.root.findAllByProps({role:'switch'}).length,2);assert.equal(view.root.findAllByType('select').length,0);assert.equal(view.root.findByType('a').props.href,'#/settings/notifications');assert.match(text(view),/background|while the app is open/);
+  await act(async()=>view.root.findAllByProps({role:'switch'})[0].props.onClick());await click(view,'Save preferences');assert.deepEqual(env.state.requests, [['/academics/preferences',{method:'PATCH',body:{smsEnabled:true,notificationsEnabled:false}}]]);assert.equal(refreshes,1);assert.equal(env.state.webPermissions,0);assert.equal(env.state.registrations,0);
  }finally{if(view)await act(async()=>view.unmount());env.restore();}
 });
 
@@ -133,7 +134,7 @@ test('native camera and location permission checks retain user-triggered Web API
  const env=fixture();let view,stops=0;const captures=[],positions=[];navigator.mediaDevices={getUserMedia:async options=>{captures.push(options);return {getTracks:()=>[{stop(){stops++;}}]};}};navigator.geolocation={getCurrentPosition(success,_failure,options){positions.push(options);success({coords:{latitude:13,longitude:80,accuracy:10},timestamp:Date.now()});}};
  try{
   view=await mount(PermissionSettings);assert.deepEqual(captures,[]);assert.deepEqual(positions,[]);await act(async()=>{await view.root.findAllByProps({className:'device-setting-row'})[1].findByType('button').props.onClick();await settle();});assert.deepEqual(captures,[{video:{facingMode:{ideal:'environment'}},audio:false}]);assert.equal(stops,1);
-  await act(async()=>{await view.root.findAllByProps({className:'device-setting-row'})[2].findByType('button').props.onClick();await settle();});assert.deepEqual(positions,[{enableHighAccuracy:true,timeout:15000,maximumAge:0}]);assert.match(text(view),/does not save your location/);assert.ok(env.state.native.every(message=>message.type==='hello'));
+  await act(async()=>{await view.root.findAllByProps({className:'device-setting-row'})[3].findByType('button').props.onClick();await settle();});assert.deepEqual(positions,[{enableHighAccuracy:true,timeout:15000,maximumAge:0}]);assert.match(text(view),/does not save your location/);assert.ok(env.state.native.every(message=>message.type==='hello'));
  }finally{if(view)await act(async()=>view.unmount());env.restore();}
 });
 

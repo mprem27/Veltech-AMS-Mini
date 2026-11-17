@@ -1,0 +1,62 @@
+{
+  "version": "2.1.7",
+  "configurationChecksPassed": false,
+  "checks": [
+    {
+      "id": "https-origin",
+      "status": "required",
+      "action": "Set exact public HTTPS origins in the private campus configuration."
+    },
+    {
+      "id": "secure-cookie",
+      "status": "required",
+      "action": "Enable secure cookies behind HTTPS."
+    },
+    {
+      "id": "database",
+      "status": "required",
+      "action": "Restore the existing private database configuration and backups."
+    },
+    {
+      "id": "encryption",
+      "status": "required",
+      "action": "Retain the existing persistent campus and academic encryption keys."
+    },
+    {
+      "id": "service-auth",
+      "status": "required",
+      "action": "Configure matching private service keys and enable the academic bridge."
+    },
+    {
+      "id": "academic-source",
+      "status": "required",
+      "action": "Use the portal adapter for real student records."
+    },
+    {
+      "id": "jwt-secret",
+      "status": "required",
+      "action": "Configure a strong persistent academic signing secret."
+    },
+    {
+      "id": "web-build",
+      "status": "ok",
+      "action": "Build the current web release before deployment."
+    },
+    {
+      "id": "android-version",
+      "status": "ok",
+      "action": "Use the matching Android release version and increasing version code."
+    },
+    {
+      "id": "phone-push",
+      "status": "optional",
+      "action": "Configure Firebase using docs/RELEASE-v2.2.0.md, then test closed-app delivery on real phones. External credential-file mounts need separate operator verification."
+    },
+    {
+      "id": "mail",
+      "status": "optional",
+      "action": "Configure a verified mail sender and test staff password recovery."
+    }
+  ],
+  "acceptance": "These local checks do not verify university credentials, provider delivery, TLS routing, database reachability, load or physical phones. Complete the student pilot checklist before publication."
+}

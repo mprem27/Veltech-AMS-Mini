@@ -1,3 +1,4 @@
+import {isNativeShell,getNativeRuntime} from '../lib/native-app.js';
 import {APP_LOGO} from '../lib/branding.js';
 import {useEffect,useState} from 'react';
 import {useAppPreferences} from '../context/AppPreferences';
@@ -6,13 +7,15 @@ import CampusBackdrop from './CampusBackdrop';
 
 export default function AppLaunch({children,onDone}){
  const {preferences}=useAppPreferences();
- const [pending,setPending]=useState(true),[phase,setPhase]=useState('arriving');
+ const native=isNativeShell();
+ const [checked,setChecked]=useState(!native),[pending,setPending]=useState(()=>{if(native)return true;try{const key='campus:opening:tab:v111',seen=sessionStorage.getItem(key);sessionStorage.setItem(key,'seen');return !seen;}catch{return true;}}),[phase,setPhase]=useState('arriving');
  const enabled=preferences.openingAnimation!=='off'&&preferences.openingAnimation!==false;
  const reduced=preferences.motion==='reduced' || globalThis.matchMedia?.('(prefers-reduced-motion:reduce)')?.matches===true;
  const visible=pending && enabled;
 
+ useEffect(()=>{if(!native)return;let current=true;getNativeRuntime().then(info=>{if(current){if(info?.coldStart===false)setPending(false);setChecked(true);}}).catch(()=>{if(current){setPending(false);setChecked(true);}});return()=>{current=false;};},[]);
  useEffect(()=>{
-  if(!pending)return;
+  if(!pending||!checked)return;
   if(!enabled){setPending(false);onDone?.();return;}
   const timers=[];
   if(!reduced){
@@ -21,7 +24,7 @@ export default function AppLaunch({children,onDone}){
   }
   timers.push(setTimeout(()=>{setPending(false);onDone?.();},reduced?180:3200));
   return()=>timers.forEach(clearTimeout);
- },[pending,enabled,reduced]);
+ },[pending,enabled,reduced,checked]);
 
 
  return(

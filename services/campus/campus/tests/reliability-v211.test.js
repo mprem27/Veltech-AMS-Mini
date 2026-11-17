@@ -6,7 +6,7 @@ import {createCampusApp} from '../server.js';
 import User from '../../models/User.js';
 import Notification from '../../models/Notification.js';
 import {AcademicLink,Session} from '../models.js';
-import {encryptToken} from '../security.js';
+import {encryptToken,newToken,hashToken} from '../security.js';
 import {UniversitySource} from '../services/university-sources.js';
 import {NativePushDevice,NativePushDelivery,queueNativePush,processNativePush,pushPublicConfig,refreshNativeInboxes,NativeSourcePoll} from '../services/native-push.js';
 import {ExamPlan} from '../models/exam-plans.js';
@@ -15,7 +15,8 @@ before(async()=>{await mongoose.connect('mongodb://127.0.0.1:27017/campus_test_r
 after(async()=>{await new Promise(r=>server.close(r));await mongoose.connection.dropDatabase();await mongoose.disconnect();});
 beforeEach(async()=>{for(const collection of Object.values(mongoose.connection.collections))await collection.deleteMany({});calls=[];const hash=await bcrypt.hash(password,4);const create=(name,extra={})=>User.create({username:name,email:name+'@example.test',name,password:hash,...extra});admin=await create('owner',{role:'admin'});operator=await create('operator',{campusRole:'ams_operator'});other=await create('other');student=await create('student',{portalOnly:true,portalPrincipal:'vtu00000',portalPrincipalVerifiedAt:new Date(),portalAcademicId:academicId,portalPasswordSetAt:new Date()});await AcademicLink.create({user:student._id,academicId,email:student.email,sealedToken:encryptToken('fictional-token',key)});});
 async function call(path,method='GET',body,auth){const response=await fetch(base+path,{method,headers:{Origin:origin,...(body?{'Content-Type':'application/json'}:{}),...(auth?{Cookie:auth.cookie,'X-CSRF-Token':auth.body.csrfToken}:{})},body:body?JSON.stringify(body):undefined});return {status:response.status,body:await response.json(),cookie:response.headers.getSetCookie().map(v=>v.split(';')[0]).join('; ')};}
-const login=user=>call('/login','POST',{identity:user.email,password});
+// These cases start after successful university verification. Unified-access tests exercise the public AMS login flow.
+const login=async user=>{if(!user.portalOnly)return call('/login','POST',{identity:user.email,password});const token=newToken(),csrfToken=newToken();await Session.create({user:user._id,tokenHash:hashToken(token),csrfToken,expiresAt:new Date(Date.now()+86400000)});return {status:200,body:{user:{id:user.id},csrfToken},cookie:'campus_session='+token};};
 
 test('secondary source settings require an assigned manager and reject external credential destinations',async()=>{
  const body={url:'https://results.veltech.edu.in/NewStudent/Login.htm',enabled:true};assert.equal((await call('/university/results-source','PUT',body,await login(student))).status,403);assert.equal((await call('/university/results-source','PUT',{...body,url:'https://example.org/Login.htm'},await login(admin))).status,400);assert.equal((await call('/university/results-source','PUT',body,await login(operator))).status,200);assert.equal((await call('/university/results-source','GET',undefined,await login(student))).body.url,body.url);

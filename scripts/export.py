@@ -9,10 +9,38 @@ def allowed(path):
  relative=path.relative_to(ROOT)
  return not path.is_symlink() and not any(part in EXCLUDED or part.startswith('.generated-') for part in relative.parts) and path.name not in {'.progress.md','.env'} and not path.name.startswith('.env.') and path.suffix.lower() not in {'.log','.pyc','.zip','.jks','.keystore','.p12','.apk','.aab','.dump','.db','.sqlite','.sqlite3','.bak'} and path.name not in {'config.local.json','local.properties','keystore.properties'}
 
+def export_full(destination,include_preview_apk=False):
+ version=json.loads((ROOT/'package.json').read_text(encoding='utf-8'))['version']
+ dist=ROOT/'frontend/dist'
+ if not (dist/'index.html').is_file() or json.loads((dist/'app-build.json').read_text(encoding='utf-8')).get('version')!=version:raise RuntimeError('Build the current frontend before exporting.')
+ preview=ROOT/f'android/out/veltech-ams-mini-v{version}-preview.apk'
+ if include_preview_apk and not preview.is_file():raise RuntimeError('Build and verify the current preview APK first.')
+ files=[path for path in ROOT.rglob('*') if path.is_file() and (allowed(path) or path in {ROOT/'.env.example',ROOT/'.env.production.example',ROOT/'.env.tunnel.example'})]
+ files.extend(path for path in dist.rglob('*') if path.is_file() and not path.is_symlink())
+ if include_preview_apk:
+  with zipfile.ZipFile(preview) as apk:
+   if json.loads(apk.read('assets/web/app-build.json')).get('version')!=version:raise RuntimeError('APK web assets are stale.')
+   for path in dist.rglob('*'):
+    if path.is_file() and apk.read('assets/web/'+path.relative_to(dist).as_posix())!=path.read_bytes():raise RuntimeError('Rebuild the preview APK: web asset mismatch.')
+  files.append(preview)
+  if preview.with_suffix('.apk.sha256').is_file():files.append(preview.with_suffix('.apk.sha256'))
+ destination.mkdir(parents=True,exist_ok=True);output=destination/f'veltech-ams-mini-v{version}.zip'
+ manifest={'version':version,'project':'veltech-ams-mini','previewApk':include_preview_apk,'files':[]}
+ with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
+  for path in sorted(set(files)):
+   relative=path.relative_to(ROOT).as_posix();data=path.read_bytes()
+   if re.search(rb'vtu'+rb'263[0-9]{2}|'+rb'Lo'+rb'@[0-9]{8}',data,re.I):raise RuntimeError('Private account pattern in export')
+   archive.writestr('veltech-ams-mini/'+relative,data)
+   manifest['files'].append({'path':relative,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()})
+  archive.writestr('veltech-ams-mini/DELIVERY-MANIFEST.json',json.dumps(manifest,indent=2)+'\n')
+ with zipfile.ZipFile(output) as archive:
+  if archive.testzip() is not None:raise RuntimeError('ZIP integrity check failed.')
+ print(json.dumps({'version':version,'path':str(output),'bytes':output.stat().st_size,'sha256':hashlib.sha256(output.read_bytes()).hexdigest(),'entries':len(manifest['files'])+1},indent=2))
+
 def export(destination, include_preview_apk=False):
  destination.mkdir(parents=True,exist_ok=True)
  source=destination/'veltech-ams-mini-source.zip'
- preview=ROOT/'android/out/veltech-ams-mini-v2.1.5-preview.apk'
+ preview=ROOT/'android/out/veltech-ams-mini-v1.1.1-preview.apk'
  preview_member='veltech-ams-mini/android/out/'+preview.name
  if include_preview_apk and not preview.is_file():raise RuntimeError('Build and verify the preview APK first: scripts/android-preview.ps1')
  with zipfile.ZipFile(source,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
@@ -38,11 +66,11 @@ def export(destination, include_preview_apk=False):
     if name not in {preview_member,preview_member+'.sha256'} and any(part in EXCLUDED-{'dist'} for part in Path(name).parts):raise RuntimeError('Excluded member in export')
     data=archive.read(name)
     if re.search(rb'vtu' + rb'263[0-9]{2}|' + rb'Lo' + rb'@[0-9]{8}',data,re.I):raise RuntimeError('Private account pattern in export')
- manifest={'version':'2.1.5','project':'veltech-ams-mini','files':[]}
+ manifest={'version':'1.1.1','project':'veltech-ams-mini','files':[]}
  for path in (source,mobile,guide):
   manifest['files'].append({'name':path.name,'bytes':path.stat().st_size,'sha256':hashlib.sha256(path.read_bytes()).hexdigest()})
  target=destination/'manifest.json';target.write_text(json.dumps(manifest,indent=2)+'\n')
  print(json.dumps(manifest,indent=2))
 
 if __name__=='__main__':
- parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,default=ROOT.parent/'artifacts');parser.add_argument('--include-preview-apk',action='store_true');options=parser.parse_args();export(options.output,options.include_preview_apk)
+ parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,default=ROOT.parent/'artifacts');parser.add_argument('--include-preview-apk',action='store_true');parser.add_argument('--single',action='store_true');options=parser.parse_args();(export_full if options.single else export)(options.output,options.include_preview_apk)

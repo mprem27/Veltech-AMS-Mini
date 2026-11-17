@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import React,{act} from 'react';
+import {create} from 'react-test-renderer';
+import {loadJsx,moduleUrl,browserFixture,settle} from './helpers/jsx.js';
+globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+const {default:AppLaunch}=await loadJsx(new URL('../src/components/AppLaunch.jsx',import.meta.url),{'../context/AppPreferences':moduleUrl("export const useAppPreferences=()=>({preferences:{openingAnimation:true,motion:'system'}});"),'./CampusBackdrop':moduleUrl('export default ()=>null;'),'./HybridLogo':moduleUrl('export default ()=>null;')});
+for(const coldStart of [false,true])test(`native coldStart=${coldStart} controls opening after Android document restoration`,async t=>{const env=browserFixture();let view;window.VeltechNativeBridge={postMessage(raw){const message=JSON.parse(raw);queueMicrotask(()=>this.onmessage({data:JSON.stringify({id:message.id,ok:true,result:{runtime:'android-native',packageId:'in.velstudents.veltechams',versionName:'1.1.1',versionCode:20321,coldStart,capabilities:{}}})}));}};t.mock.timers.enable({apis:['setTimeout']});try{await act(async()=>{view=create(React.createElement(AppLaunch,null,'Campus'));await settle();});assert.equal(view.root.findByProps({className:'app-launch-content'}).props.inert,coldStart);assert.equal(view.root.findAllByProps({'aria-label':'Opening Veltech mini'}).length,coldStart?1:0);await act(async()=>t.mock.timers.tick(3200));assert.equal(view.root.findByProps({className:'app-launch-content'}).props.inert,false);}finally{await act(async()=>view?.unmount());env.restore();}});

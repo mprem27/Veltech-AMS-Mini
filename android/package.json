@@ -1,6 +1,6 @@
 {
   "name": "veltech-ams-mini-android",
-  "version": "2.1.6",
+  "version": "1.1.1",
   "private": true,
   "description": "Standalone Android Activity with bundled shared React screens and an origin-restricted device bridge",
   "engines": {

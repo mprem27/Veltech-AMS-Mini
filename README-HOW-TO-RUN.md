@@ -1,4 +1,4 @@
-# Veltech Mini AMS 2.1.5 — Run guide
+# Veltech Mini AMS 1.1.1 — Run guide
 
 ## Full application on Windows
 
@@ -48,7 +48,7 @@ Open **http://localhost:5173**. The Vite server proxies `/api/campus` to the loc
 
 ## AMS sign-in and data refresh
 
-Use the single sign-in screen and your own university username and password. The app reuses an existing verified workspace password when supported. Otherwise, it signs in to AMS and asks for the university challenge only if AMS returns one. CAPTCHA and other university verification remain in control of the university portal.
+Use the single sign-in screen and your own university username and password. Every fresh student sign-in verifies AMS. A university outage does not grant a new session through a cached workspace-password shortcut. The single login screen asks for the university challenge when AMS requires it. CAPTCHA and other university verification remain in control of the university portal.
 
 The Home **Sync** button starts a refresh directly on Home. If AMS access expired, reconnect in the dialog on the same page; it does not send you to Settings.
 
@@ -78,7 +78,7 @@ Enable system or browser alerts in **Settings → Notifications** and allow the 
 
 ## Included Android preview APK
 
-This package includes `android/out/veltech-ams-mini-v2.1.5-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update the distributed v2.3.5 APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
+This package includes `android/out/veltech-ams-mini-v1.1.1-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update an existing differently signed APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
 
 Rebuild a preview with JDK 21 and the Android SDK:
 
@@ -97,7 +97,7 @@ The project uses a native Android Activity with the shared React screens bundled
 
 Building a signed update requires the existing `velstudents-release.keystore` and alias, JDK 21, Android SDK platform 36 and Build-Tools 36.1.0. The source ZIP intentionally does not include the keystore or passwords. Keep the same signing key and package ID `in.velstudents.veltechams` for an in-place update.
 
-After restoring the existing key privately, from the project root:
+The tracked `android/config.release.json` is intentionally unchanged. First copy the new preview config to `.private/android-v1.1.1-release.json`, retain your original signing-key location/alias, and confirm version 1.1.1 / code 20321 exceeds the published code. Supply signing passwords securely using the existing Android build instructions. After restoring the original key privately, from the project root:
 
 ```powershell
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
@@ -105,8 +105,8 @@ npm --prefix frontend ci
 npm --prefix frontend run build
 npm --prefix android ci
 npm --prefix android test
-node .\scripts\android-prepare.mjs --config .\android\config.release.json --local-web frontend\dist
-node .\scripts\android-build.mjs --config .\android\config.release.json
+node .\scripts\android-prepare.mjs --config .\.private\android-v1.1.1-release.json --local-web frontend\dist
+node .\scripts\android-build.mjs --config .\.private\android-v1.1.1-release.json
 ```
 
 The verified APK is written to `android/out/veltech-ams-mini-release.apk`. Follow [the Android guide](docs/ANDROID.md) for key restoration, signature checks, phone installation and release delivery. A signed APK build is not possible without the existing signing key.
@@ -181,14 +181,14 @@ npm --prefix android ci
 node .\scripts\release-check.mjs --preview
 ```
 
-The preview script defaults to android/config.v2.1.5-preview.json, builds the web assets and writes android/out/veltech-ams-mini-v2.1.5-preview.apk. It does not publish anything. Missing private configuration reported by release-check is expected in this source archive. A local preview cannot update an app signed with a different production key. Use a separate test phone/profile; preserve existing user data and private keys.
+The preview script defaults to android/config.v1.1.1-preview.json, builds the web assets and writes android/out/veltech-ams-mini-v1.1.1-preview.apk. It does not publish anything. Missing private configuration reported by release-check is expected in this source archive. A local preview cannot update an app signed with a different production key. Use a separate test phone/profile; preserve existing user data and private keys.
 
 The APK connects to the configured HTTPS Campus service. The new server endpoints must be deployed with the matching source before phone users can use them. Production android/config.release.json, deployment files, signing keys and environment templates were deliberately retained. Do not run the older production-build example above expecting new release metadata: an approved production version/configuration update and the original signing key are required first.
 
 See docs/RELEASE-v2.2.1.md, docs/PERFORMANCE-v2.2.1.md and docs/VERIFICATION.md for changes, measurements and remaining acceptance checks. Valid university sessions are reused; required CAPTCHA is not bypassed. Secondary results cannot supply fields that the university does not publish.
 
 
-## v2.1.5 community upgrade and retained account tools
+## v1.1.1 community upgrade and retained account tools
 
 Community > Create opens the media studio. Choose photos/video, rotate and select Fit entire media or Fill frame. New posts use a 4:5 portrait preview; reels and stories use 9:16. Choose Fit entire media to retain the whole image or video inside that frame. Select Next: caption & audience on phones. Existing media retains its stored appearance. Reels display vertically with fitted content.
 
@@ -196,9 +196,9 @@ Owner administrators open People & access > View details > Permanent account del
 
 For Android, Settings > Notifications > Allow & connect phone alerts requests system permission and registers this phone with configured Firebase delivery. Phone notification settings opens OS channel controls. Production provider credentials and testing on real phones are required for closed-app acceptance.
 
-The release label is 2.1.5 and preview code 20315, increasing over v2.1.4. The retained production configuration remains unchanged and needs an approved production version update plus the original signing key. The preview build script uses android/config.v2.1.5-preview.json. See docs/RELEASE-v2.1.5.md and docs/VERIFICATION.md.
+The release label is 1.1.1 and preview code 20315, increasing over v2.1.4. The retained production configuration remains unchanged and needs an approved production version update plus the original signing key. The preview build script uses android/config.v1.1.1-preview.json. See docs/RELEASE-v1.1.1.md and docs/VERIFICATION.md.
 
-## v2.1.5 phone and community guide
+## v1.1.1 phone and community guide
 
 On sign-in, check the acknowledgement that the app is developed by Vel Tech students and is not the official university website. University verification still appears when required.
 
@@ -213,3 +213,33 @@ Home > Customize Home saves section visibility and order on this device. Enable 
 Credit earned shows a published total first. A labelled available-course fallback is used only when explicit earned-credit fields are complete and unambiguous. Marks preserve source semesters/season labels; numeric mapping still requires a matching administrator regulation rule. Do not treat unavailable or retained records as freshly verified results.
 
 Returning from recent apps resumes the screen and checks for committed updates; it does not replay the opening animation. Fully reopening after process death can show the splash again. Accepted Android installation closes/defer the update notice; if a download fails, retry remains visible. A preview is test-signed: use a test device/profile and retain production data and the original signing key. Matching backend deployment is necessary before distribution.
+
+## Upgrade an existing installation
+
+Back up the existing database, uploaded media and `.private/` directory. Extract the new source into a separate folder, then restore the existing private configuration and original keys there. Keep the same database connection, Docker project/volume mapping and media storage. Compare the files before rebuilding; do not delete database volumes or run a storage migration merely to apply this update. Deploy the matching campus/academic/web services using the existing deployment process. No production deployment, key replacement or database migration was performed for this ZIP.
+
+## New phone features
+
+Community uses its own phone bottom bar: Feed, Search, Create, Reels and Profile. The back-to-campus action returns to Home. People suggestions scroll horizontally. Post/reel options and Report open at the bottom. Like and Save retain optimistic rollback if the server fails. Reels on a profile/grid remain thumbnails; feed previews load only while visible.
+
+Story Camera supports Photo and Video inside compatible WebViews/browsers. Video asks for microphone permission. Use Resume camera after backgrounding. The system camera is an explicit fallback; the app retains a short-lived owner-bound capture for activity recovery. Draft text/media are encrypted in private IndexedDB where supported. Browser storage clearing, OS eviction and force-stop behavior still need device testing. No passwords are stored in story drafts.
+
+Credit/results records use cards on phones and tables on desktop. Missing values remain missing, with their source labels. Settings use switches or visible choices; not every multi-value setting is represented as a binary toggle.
+
+Event managers can add registration questions at Registration & rules. Authorized event operations staff can inspect private submitted answers. Published question changes do not silently reinterpret an in-flight booking. Administrators with support permissions can customize feedback topics from the feedback inbox.
+
+## Where the database data lives
+
+The app uses MongoDB-compatible drivers. Setup defaults to PostgreSQL with a FerretDB MongoDB-compatible service; an Atlas setup uses MongoDB Atlas instead. The selected database is configured by `MONGODB_URI` in `.private/campus.env` and `MONGO_URI` in `.private/academic.env`. Inspect these files privately; do not paste connection credentials into messages or source control. Use the matching MongoDB-compatible client/Atlas interface for application collections. PostgreSQL/FerretDB internal storage is not the same as an ordinary relational student table layout.
+
+Typical Campus collections include users, events, event registrations, app feedback and feedback topics; Academic stores the portal snapshots separately. Use a read-only inspection account when possible. This update has no student database dump, private uploads or university passwords in its ZIP.
+
+## Package your own copy
+
+After tests and a preview build:
+
+```powershell
+python .\scripts\export.py --include-preview-apk --single --output C:\path\to\delivery
+```
+
+The command creates one versioned full ZIP and includes the compiled web files. It excludes private state and signing material. The delivered release ZIP is already built; the source does not include `node_modules` or an Android SDK.

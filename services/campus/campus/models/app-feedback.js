@@ -3,7 +3,7 @@ const {Schema}=mongoose;
 export const AppFeedback=mongoose.models.AppFeedback || mongoose.model('AppFeedback',new Schema({
  owner:{type:Schema.Types.ObjectId,ref:'User',required:true,index:true},
  clientRequestId:{type:String,required:true,maxlength:80},
- category:{type:String,enum:['bug','idea','experience'],required:true},
+ category:{type:String,required:true,maxlength:40},categoryLabel:{type:String,default:'',maxlength:80},
  subject:{type:String,required:true,maxlength:120},message:{type:String,required:true,maxlength:3000},
  rating:{type:Number,min:1,max:5},status:{type:String,enum:['new','reviewing','planned','resolved','closed'],default:'new',index:true},
  reply:{type:String,default:'',maxlength:2000},replyAt:Date,respondedBy:{type:Schema.Types.ObjectId,ref:'User'},

@@ -27,12 +27,13 @@ function environment({reduced=false,seen=false,...preferences}={}){
  return {resume(detail){window.dispatchEvent(new CustomEvent('veltech:native-resume',{detail}));},restore(){Object.assign(globalThis,saved);delete globalThis.__launchPreferences;}};
 }
 
-test('every fresh mount shows the whole logo despite a seen flag in the same tab storage',async t=>{
+test('first browser opening shows the original logo; subsequent document reloads skip the splash',async t=>{
  const env=environment({seen:true});t.mock.timers.enable({apis:['setTimeout']});let view;
  try{
   for(let opening=0;opening<3;opening++){
    await act(async()=>{view=create(React.createElement(AppLaunch,null,'Campus'));});
-   assert.equal(overlay(view).length,1,'a fresh opening must replay');
+   if(opening>0){assert.equal(overlay(view).length,0,'same-tab reload stays ready');assert.equal(content(view).props.inert,false);await act(async()=>view.unmount());view=null;continue;}
+   assert.equal(overlay(view).length,1,'first opening shows the logo');
    assert.equal(content(view).props.inert,true);
    const images=view.root.findAllByType('img');
    assert.equal(images.length,6);assert.deepEqual(images.map(image=>image.props.src),['/assets/logo/cap.png','/assets/logo/left.png','/assets/logo/right.png','/assets/logo/centre.png','/assets/logo/emblem.png',APP_LOGO]);

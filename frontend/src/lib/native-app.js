@@ -1,6 +1,6 @@
 import {ANDROID_PACKAGE_ID,validateAndroidRelease} from './app-release.js';
 const clients=new WeakMap(),runtimes=new WeakMap();
-const actions=new Set(['hello','beginFile','appendFile','finishFile','cancelFile','share','downloadApk','notificationPermission','notify','backgroundNotifications','notificationSettings','pushToken']);
+const actions=new Set(['hello','recoverCapture','prepareCapture','beginFile','appendFile','finishFile','cancelFile','share','downloadApk','notificationPermission','notify','backgroundNotifications','notificationSettings','pushToken']);
 const MAX_FILE=15*1024*1024,CHUNK=64*1024;
 function bridge(){const value=globalThis.window?.VeltechNativeBridge;return value && typeof value.postMessage==='function'?value:null;}
 export const isNativeShell=()=>!!bridge();
@@ -9,9 +9,9 @@ function clientFor(value){
  if(clients.has(value))return clients.get(value);
  const pending=new Map();
  value.onmessage=event=>{
-  if(typeof event?.data!=='string' || event.data.length>16000)return;
+  if(typeof event?.data!=='string' || event.data.length>100000)return;
   let message;try{message=JSON.parse(event.data);}catch{return;}
-  const action=pending.get(message?.id);if(!action)return;
+  const action=pending.get(message?.id);if(!action||action.type!=='recoverCapture'&&event.data.length>16000)return;
   if(message.ok===true)action.finish(null,message.result);
   else if(message.ok===false)action.finish(new Error(String(message.error || 'Android could not complete this action.').slice(0,1000)));
  };
@@ -31,7 +31,7 @@ export function nativeRequest(type,payload={}, {timeout=30000,signal}={}){
   let timer;
   const cancel=()=>finish(aborted());
   const finish=(error,result)=>{if(!state.pending.has(id))return;state.pending.delete(id);clearTimeout(timer);signal?.removeEventListener('abort',cancel);error?reject(error):resolve(result);};
-  state.pending.set(id,{finish});
+  state.pending.set(id,{finish,type});
   timer=setTimeout(()=>finish(new Error('The Android action did not finish. Please try again.')),Math.min(180000,Math.max(1000,timeout)));
   signal?.addEventListener('abort',cancel,{once:true});
   try{value.postMessage(message);}catch(error){finish(error);}

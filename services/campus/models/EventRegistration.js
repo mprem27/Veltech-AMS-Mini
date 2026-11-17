@@ -23,6 +23,8 @@ const eventRegistrationSchema = new mongoose.Schema(
     // =====================================================
     //  STUDENT DETAILS
     // =====================================================
+    customAnswers:{type:mongoose.Schema.Types.Mixed,default:{}},
+    customFields:{type:[mongoose.Schema.Types.Mixed],default:[]},
     studentId: {
       type: String,
       required: true,
