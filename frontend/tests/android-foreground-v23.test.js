@@ -8,14 +8,14 @@ globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 test('foreground rechecks after cooldown, coalesces events and honours release Later',async()=>{
  const fixture=browserFixture(),oldNow=Date.now;let now=1000000,tree,calls=0,resolve;
  Date.now=()=>now;
- const release={available:true,versionCode:20300,versionName:'2.3.0'};
+ const release={available:true,packageId:'in.velstudents.veltechams',versionCode:20300,versionName:'2.3.0'};
  globalThis.__androidForegroundRequest=()=>{calls++;return calls===2?new Promise(ok=>{resolve=ok;}):Promise.resolve(release);};
  const policy=new URL('../src/lib/update-policy.js',import.meta.url).href;
  try{
   const {default:Notice}=await loadJsx(new URL('../src/components/AndroidUpdateNotice.jsx',import.meta.url),{
    '../context/CampusContext':moduleUrl('export const useCampus=()=>({mode:"connected",data:{profile:{id:"alpha"}}});'),
    '../lib/api':moduleUrl('export const request=()=>globalThis.__androidForegroundRequest();'),
-   '../lib/app-release':moduleUrl('export const validateAndroidRelease=value=>value;'),
+   '../lib/app-release':moduleUrl(`export * from ${JSON.stringify(new URL('../src/lib/app-release.js',import.meta.url).href)};export const validateAndroidRelease=value=>value;`),
    '../lib/update-policy':moduleUrl(`export * from ${JSON.stringify(policy)};export const androidLaunch={installed:true,versionCode:20200};`),
    './AndroidUpdates':moduleUrl('export default function AndroidUpdates(){return null;}'),
    './UI':moduleUrl('export const Dialog=()=>null;')

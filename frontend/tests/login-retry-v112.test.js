@@ -11,6 +11,15 @@ const {default:Login}=await loadJsx(new URL('../src/pages/PortalLogin.jsx',impor
  '../components/UI':moduleUrl('export const {Button,Field,Feedback}=globalThis.__loginUi;'),
  'react-router-dom':moduleUrl(`import React from ${JSON.stringify(import.meta.resolve('react'))};export const Link=props=>React.createElement('a',props,props.children);`)
 });
+test('login omits university step explanations and installation links inside Android',async()=>{
+ let view;const previous=globalThis.window;globalThis.window={VeltechNativeBridge:{postMessage(){}}};
+ try{
+  await act(async()=>{view=create(React.createElement(Login));});
+  const text=JSON.stringify(view.toJSON());assert.doesNotMatch(text,/Every new student|University verification|College connection unavailable|Get the Android app|portal-login-steps/);
+  assert.equal(view.root.findAllByType('form').length,1);
+  assert.ok(view.root.findAllByType('input').some(node=>node.props.type==='checkbox' && node.props.required));
+ }finally{await act(async()=>view?.unmount());globalThis.window=previous;}
+});
 test('wrong CAPTCHA reloads a fresh challenge while retaining the entered password for retry',async()=>{
  const calls=[];let submits=0,completed=0,view;
  globalThis.__loginRequest=async(path,options)=>{calls.push({path,options});if(path==='/portal/challenge')return {challengeId:'new-challenge',requiresCaptcha:true,display:'SAMPLE'};if(++submits===1)return {verificationRequired:true,challenge:{challengeId:'first-challenge',requiresCaptcha:true,display:'SAMPLE'}};if(submits===2)throw Object.assign(new Error('Verification failed'),{status:400});return {user:{id:'sample'},csrfToken:'test'};};

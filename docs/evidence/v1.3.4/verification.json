@@ -1,0 +1,66 @@
+{
+  "version": "1.3.4",
+  "recordedDate": "2026-11-17",
+  "timezone": "Asia/Calcutta",
+  "suites": {
+    "frontend": {
+      "tests": 550,
+      "pass": 550,
+      "fail": 0,
+      "skipped": 0
+    },
+    "android": {
+      "tests": 27,
+      "pass": 27,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "passed": 577,
+  "runtimeAdvisories": {
+    "frontend": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "campus": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "android": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    }
+  },
+  "implementationBaseline": "ae564a6",
+  "unchangedImplementationPaths": [
+    "services/campus/campus",
+    "services/academic/app",
+    "android/native-template",
+    ".github",
+    ".env.example",
+    ".env.production.example",
+    "android/config.release.json",
+    "frontend/public/assets/hybrid-logo-v236.png"
+  ],
+  "backendAndAcademicSuitesRerun": false,
+  "backendVerification": "Implementations unchanged from tested v1.1.3 baseline; see docs/VERIFICATION-v1.1.3.md for its prior suite evidence.",
+  "originalLogoSha256": "6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154",
+  "limitations": [
+    "Browser visual review timed out before starting",
+    "No live college credentials or physical-phone acceptance test",
+    "No production configuration, signing key or deployment changed",
+    "APK is a test-signed preview"
+  ]
+}

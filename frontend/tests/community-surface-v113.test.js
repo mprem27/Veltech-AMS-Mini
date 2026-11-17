@@ -35,12 +35,12 @@ async function navigationInsets(root,width){
  }
  return values;
 }
-test('Android community bottom navigation cannot stretch over search, feed and profile content',async()=>{
+test('Community view navigation stays above content and never becomes a phone bottom overlay',async()=>{
  const root=path.resolve(import.meta.dirname,'..');
  for(const width of [320,360,412,650,700]){
   const css=await navigationInsets(root,width);
-  assert.equal(css.position,'fixed');assert.equal(css.bottom,'0');assert.equal(css.top,'auto');
-  assert.match(css.height,/60px/);assert.equal(css['box-sizing'],'border-box');
+  assert.equal(css.position,'static');assert.equal(css.inset,'auto');
+  assert.equal(css.height,'auto');assert.equal(css['box-sizing'],'border-box');
  }
  if(process.env.COMMUNITY_CSS_BASELINE){
   const before=await navigationInsets(path.resolve(process.env.COMMUNITY_CSS_BASELINE),412);
