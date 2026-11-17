@@ -180,6 +180,13 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
         }
         externalBrowserActive = false;
     }
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        // Release optional feed previews; preserve the document, account and navigation.
+        if (web != null && level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            web.evaluateJavascript("window.dispatchEvent(new Event('veltech:memory-pressure'));",null);
+        }
+    }
     private boolean isExternalAction() { return runtimePending != null || saveTransfer != null || chooserCallback != null || shareActive || updateActive || externalBrowserActive; }
     private void externalLink(String url) {
         if (!NativePolicy.safeExternalHttps(url)) return;

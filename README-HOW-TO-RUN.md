@@ -1,6 +1,6 @@
-> Current release: **v1.1.2 / Android preview 20322**. Read [the v1.1.2 upgrade guide](docs/UPGRADE-v1.1.2.md) first. The notes below include historical releases; use the current preview configuration and APK filename, not an older version's example.
+> Current release: **v1.1.3 / Android preview 20323**. Read [the v1.1.3 upgrade guide](docs/UPGRADE-v1.1.3.md) first. The notes below include historical releases; use the current preview configuration and APK filename, not an older version's example.
 
-# Veltech Mini AMS 1.1.2 — Run guide
+# Veltech Mini AMS 1.1.3 — Run guide
 
 ## Full application on Windows
 
@@ -80,7 +80,7 @@ Enable system or browser alerts in **Settings → Notifications** and allow the 
 
 ## Included Android preview APK
 
-This package includes `android/out/veltech-ams-mini-v1.1.2-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update an existing differently signed APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
+This package includes `android/out/veltech-ams-mini-v1.1.3-preview.apk`. It is a compiled, signature-verified **test-signed preview**, built for the configured app origin `https://app.veltech-mini-ams.me`. Install it on a test device without an existing differently signed copy. It cannot update an existing differently signed APK without the original release signing key; do not uninstall a live copy just to install this preview. Connected features need the updated backend deployed at the configured origin. Signing verification does not establish physical-phone runtime acceptance.
 
 Rebuild a preview with JDK 21 and the Android SDK:
 
@@ -183,7 +183,7 @@ npm --prefix android ci
 node .\scripts\release-check.mjs --preview
 ```
 
-The preview script defaults to android/config.v1.1.2-preview.json, builds the web assets and writes android/out/veltech-ams-mini-v1.1.2-preview.apk. It does not publish anything. Missing private configuration reported by release-check is expected in this source archive. A local preview cannot update an app signed with a different production key. Use a separate test phone/profile; preserve existing user data and private keys.
+The preview script defaults to android/config.v1.1.3-preview.json, builds the web assets and writes android/out/veltech-ams-mini-v1.1.3-preview.apk. It does not publish anything. Missing private configuration reported by release-check is expected in this source archive. A local preview cannot update an app signed with a different production key. Use a separate test phone/profile; preserve existing user data and private keys.
 
 The APK connects to the configured HTTPS Campus service. The new server endpoints must be deployed with the matching source before phone users can use them. Production android/config.release.json, deployment files, signing keys and environment templates were deliberately retained. Do not run the older production-build example above expecting new release metadata: an approved production version/configuration update and the original signing key are required first.
 
@@ -198,7 +198,7 @@ Owner administrators open People & access > View details > Permanent account del
 
 For Android, Settings > Notifications > Allow & connect phone alerts requests system permission and registers this phone with configured Firebase delivery. Phone notification settings opens OS channel controls. Production provider credentials and testing on real phones are required for closed-app acceptance.
 
-The release label is 1.1.1 and preview code 20315, increasing over v2.1.4. The retained production configuration remains unchanged and needs an approved production version update plus the original signing key. The preview build script uses android/config.v1.1.2-preview.json. See docs/RELEASE-v1.1.1.md and docs/VERIFICATION.md.
+The release label is 1.1.1 and preview code 20315, increasing over v2.1.4. The retained production configuration remains unchanged and needs an approved production version update plus the original signing key. The preview build script uses android/config.v1.1.3-preview.json. See docs/RELEASE-v1.1.1.md and docs/VERIFICATION.md.
 
 ## v1.1.1 phone and community guide
 

@@ -9,13 +9,13 @@ export function academicLinks(config){
  if(resolvers.has(config))return resolvers.get(config);
  const preparing=new Map();
  const verifiedPortal=(user,link)=>!!(user.portalPrincipalVerifiedAt && /^vtu[0-9]{3,12}$/i.test(user.portalPrincipal || '') && user.portalAcademicId && user.portalAcademicId===link?.academicId && link?.email===user.email);
-  async function managedLink(user,academicId,expectedId,automatic=false,expectedManaged=true) {
+  async function managedLink(user,academicId,expectedId,automatic=false,expectedManaged=true,sourceNode) {
     if(!config.linkKey) fail(503,'The persistent academic encryption key is missing');
-    const result=await config.academic.bootstrap({campusId:String(user._id),email:user.email,name:user.name,department:user.department || ''},academicId);
+    const result=await config.academic.bootstrap({campusId:String(user._id),email:user.email,name:user.name,department:user.department || ''},academicId,{nodeId:sourceNode});
     if(result.user?.email?.toLowerCase()!==user.email || !result.token || !result.user.id) fail(403,'Academic workspace identity does not match your campus account');
     if((expectedId && result.user.id!==expectedId) || (user.portalAcademicId && result.user.id!==user.portalAcademicId))fail(403,'Academic workspace ownership changed. Verify your academic connection in Settings.');
     if(!await User.exists({_id:user._id,isActive:{$ne:false}}))fail(409,'The campus account is no longer active.');
-    const fields={academicId:result.user.id,email:user.email,sealedToken:encryptToken(result.token,config.linkKey),managed:true};
+    const fields={academicId:result.user.id,email:user.email,sealedToken:encryptToken(result.token,config.linkKey),managed:true,...(result.sourceNode?{sourceNode:result.sourceNode}:{})};
     let link;
     try {
       if(automatic && !expectedId)link=await AcademicLink.create({user:user._id,...fields,linkedAt:new Date()});
@@ -51,7 +51,7 @@ export function academicLinks(config){
           const latest=await AcademicLink.findOne({user:user._id}).select('+sealedToken');
           if(latest && !latest.managed && !verifiedPortal(user,latest))fail(409,'The academic connection changed. Verify it before renewal.');
           if(latest){const token=storedToken(user,latest);if(token && !force)return {link:latest,token};}
-          return managedLink(user,latest && !latest.managed?latest.academicId:undefined,latest?.academicId,true,latest?.managed ?? true);
+          return managedLink(user,latest && !latest.managed?latest.academicId:undefined,latest?.academicId,true,latest?.managed ?? true,latest?.sourceNode);
         })();
         preparing.set(owner,task);
         task.finally(()=>{if(preparing.get(owner)===task)preparing.delete(owner);}).catch(()=>{});
@@ -66,11 +66,11 @@ export function academicLinks(config){
 
  async function read(user,path,method='GET',body){
   let current=await linkFor(user);
-  try{return await config.academic.request(current.token,path,method,body);}
+  try{return await config.academic.request(current.token,path,method,body,{nodeId:current.link.sourceNode});}
   catch(error){
    if(error.status!==401 || !config.bridgeEnabled || (!current.link.managed && !verifiedPortal(user,current.link)))throw error;
    current=await linkFor(user,true);
-   return config.academic.request(current.token,path,method,body);
+   return config.academic.request(current.token,path,method,body,{nodeId:current.link.sourceNode});
   }
  }
  const resolver={linkFor,managedLink,read};resolvers.set(config,resolver);return resolver;

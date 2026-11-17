@@ -31,14 +31,15 @@ export default function LiveSyncSettings(){
  return <div className="live-sync-settings">
   <section className="panel settings-section">
    <SectionTitle title="University data refresh"/>
-   <p className="muted">AMS records refresh through your verified university session. Sync progress is checked every second while a refresh is running. New requests are limited to one every two minutes so the app does not overload the university portal.</p>
-   <p className="muted">A valid AMS session syncs without CAPTCHA. If it expires, your remembered encrypted password is tried automatically. When the university asks for verification, use Reconnect AMS; repeated automatic login attempts stop until you complete it.</p>
+   <p className="muted">Your college records update automatically while this app is open and connected. The last successful update is always shown.</p>
+   <p className="muted">When the college portal is unavailable, keep using your saved records. Complete verification here when the college asks you to reconnect.</p>
    <SourceSyncStatus detailed/>
-   <Field label="Automatic AMS refresh">
+   <Field label="Automatic record updates"><ChoiceSelect value={preferences.refreshSeconds>0?'on':'off'} onChange={e=>update({refreshSeconds:e.target.value==='on'?120:0})} disabled={mode!=='connected'}><option value="on">On</option><option value="off">Off</option></ChoiceSelect></Field>
+   {preferences.refreshSeconds>0?<Field label="Refresh frequency">
     <ChoiceSelect value={preferences.refreshSeconds} onChange={e=>update({refreshSeconds:Number(e.target.value)})} disabled={mode!=='connected'}>
-     {INTERVALS.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+     {INTERVALS.filter(option=>option.value>0).map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
     </ChoiceSelect>
-   </Field>
+   </Field>:null}
    {preferences.refreshSeconds===0?<p className="muted">Automatic requests are off. Use the button below when you want to fetch new records.</p>:null}
    <Button variant="secondary" busy={busy} disabled={mode!=='connected' || busy} onClick={manualSync}>
     <RefreshCw size={15}/>Sync university records now

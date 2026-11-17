@@ -13,7 +13,7 @@ export default function AppLaunch({children,onDone}){
  const reduced=preferences.motion==='reduced' || globalThis.matchMedia?.('(prefers-reduced-motion:reduce)')?.matches===true;
  const visible=pending && enabled;
 
- useEffect(()=>{if(!native)return;let current=true;getNativeRuntime().then(info=>{if(current){if(info?.coldStart===false||(info?.coldStart==null&&info?.restoredActivity===true))setPending(false);setChecked(true);}}).catch(()=>{if(current){setPending(false);setChecked(true);}});return()=>{current=false;};},[]);
+ useEffect(()=>{if(!native)return;let current=true;getNativeRuntime().then(info=>{if(current){if(info?.coldStart===false)setPending(false);setChecked(true);}}).catch(()=>{if(current){setPending(false);setChecked(true);}});return()=>{current=false;};},[]);
  useEffect(()=>{
   if(!pending||!checked)return;
   if(!enabled){setPending(false);onDone?.();return;}

@@ -1,0 +1,16 @@
+{
+  "version": "1.1.3",
+  "packageId": "in.velstudents.veltechams",
+  "versionCode": 20323,
+  "previewApk": {
+    "path": "android/out/veltech-ams-mini-v1.1.3-preview.apk",
+    "bytes": 14029582,
+    "sha256": "2536f41fc822081a883a4a12b05a10accbc3b16b021ea245ef3115062775e95d",
+    "certificateSha256": "58c2ec1e6d895ae974f57dea3a8a64783953717f1f13abcc9c61067e37136945",
+    "signatureVerified": true,
+    "productionSigned": false
+  },
+  "bundledWebFilesMatched": 183,
+  "minimumSdk": "24",
+  "targetSdk": "36"
+}

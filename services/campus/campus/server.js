@@ -1,3 +1,6 @@
+import {PortalRecovery} from './services/portal-recovery.js';
+import {randomUUID} from 'node:crypto';
+import {safeServiceMessage,connectionMessage} from '../../../shared/service-errors.mjs';
 import {ExamPublicationLock} from './models/exam-publication-lock.js';
 import {CampusDocument} from './models/campus-documents.js';
 import {PublishingDirectory} from './models/publishing-directory.js';
@@ -80,9 +83,10 @@ import {AppFeedback} from './models/app-feedback.js';
 export function createCampusApp(options={}) {
   const production=options.production ?? process.env.NODE_ENV==='production';
   const cookieSecure=options.cookieSecure ?? (process.env.CAMPUS_COOKIE_SECURE===undefined?production:process.env.CAMPUS_COOKIE_SECURE==='true');
-  const config={production,cookieSecure,mail:createMailProvider(),bridgeEnabled:process.env.CAMPUS_BRIDGE_ENABLED==='true',origins:(process.env.CAMPUS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4100,http://127.0.0.1:4100').split(','),linkKey:process.env.CAMPUS_LINK_KEY,webhookSecret:process.env.RAZORPAY_WEBHOOK_SECRET,payment:razorpayProvider(process.env.RAZORPAY_KEY_ID,process.env.RAZORPAY_KEY_SECRET),academic:academicClient(process.env.ACADEMIC_API_URL || 'http://127.0.0.1:8000/api/v1',process.env.CAMPUS_SERVICE_KEY),...options};
+  const config={production,cookieSecure,outageLoginEnabled:process.env.CAMPUS_OUTAGE_LOGIN_ENABLED!=='false',mail:createMailProvider(),bridgeEnabled:process.env.CAMPUS_BRIDGE_ENABLED==='true',origins:(process.env.CAMPUS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4100,http://127.0.0.1:4100').split(','),linkKey:process.env.CAMPUS_LINK_KEY,webhookSecret:process.env.RAZORPAY_WEBHOOK_SECRET,payment:razorpayProvider(process.env.RAZORPAY_KEY_ID,process.env.RAZORPAY_KEY_SECRET),academic:academicClient(process.env.ACADEMIC_API_URLS || process.env.ACADEMIC_API_URL || 'http://127.0.0.1:8000/api/v1',process.env.CAMPUS_SERVICE_KEY),...options};
   if(production && !cookieSecure && config.origins.some(origin=>!['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname))) throw new Error('HTTP session cookies are allowed only for localhost development origins. Use secure cookies for hosted deployment.');
   const app=express();app.disable('x-powered-by');
+  app.use((req,res,next)=>{req.requestId=randomUUID();res.set('X-Request-ID',req.requestId);next();});
   app.use((_req,res,next)=>{res.set({'Content-Security-Policy':"default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.razorpay.com; frame-src https://*.razorpay.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",'Permissions-Policy':'camera=(self), microphone=(self), geolocation=(self)','Cross-Origin-Resource-Policy':'same-origin'});if(production&&cookieSecure)res.set('Strict-Transport-Security','max-age=15552000');next();});
   if(process.env.CAMPUS_TRUST_PROXY){const trusted=process.env.CAMPUS_TRUST_PROXY.split(',').map(v=>v.trim());if(trusted.some(v=>!v || ['true','*','0.0.0.0/0','::/0'].includes(v)))throw new Error('Configure only the trusted proxy IP/subnet');app.set('trust proxy',trusted);}
   app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Frame-Options':'DENY'});if(req.path.startsWith('/api/')) res.set('Cache-Control','no-store');next();});
@@ -136,8 +140,8 @@ export function createCampusApp(options={}) {
   app.use((error,_req,res,_next)=>{
     const status=error.status || (duplicateKey(error)?409:error.name==='ValidationError'?400:500);
     if(Number.isInteger(error.retryAfter) && error.retryAfter>0 && error.retryAfter<=3600)res.set('Retry-After',String(error.retryAfter));
-    if(status>=500) console.error('Campus API error:',error.name);
-    res.status(status).json({message:status===500?'The request could not be completed. Please retry.':duplicateKey(error)?'This record already exists':error.message});
+    if(status>=500) console.error('Campus API error:',JSON.stringify({requestId:_req.requestId,status,name:error.name,code:typeof error.code==='string'?error.code:undefined}));
+    res.status(status).json({message:status===500?'The request could not be completed. Please retry.':duplicateKey(error)?'This record already exists':safeServiceMessage(error.message,connectionMessage(status)),requestId:_req.requestId});
   });
   app.locals.campusConfig=config;
   return app;
@@ -147,7 +151,7 @@ if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.
   const mongoUri=process.env.MONGODB_URI;if(!mongoUri) throw new Error('Set MONGODB_URI in campus/.env');
   await mongoose.connect(mongoUri);
   // Enforce uniqueness before accepting registrations or account links.
-  await Promise.all([User.init(),Event.init(),Registration.init(),Session.init(),AcademicLink.init(),IdentityChallenge.init(),IdentityProof.init(),CampusMedia.init(),Follow.init(),AcademicCalendarEntry.init(),TimetableRoomOverride.init(),AppFeedback.init(),initializeNotificationModels()]);
+  await Promise.all([User.init(),Event.init(),Registration.init(),Session.init(),AcademicLink.init(),PortalRecovery.init(),IdentityChallenge.init(),IdentityProof.init(),CampusMedia.init(),Follow.init(),AcademicCalendarEntry.init(),TimetableRoomOverride.init(),AppFeedback.init(),initializeNotificationModels()]);
   // Initialize absent counters for pre-existing events without changing their source fields.
   for(const e of await Event.collection.find({registrationCount:{$exists:false}}).toArray()) {
     const count=await Registration.countDocuments({event:e._id,status:{$in:['registered','attended','payment_pending']}});

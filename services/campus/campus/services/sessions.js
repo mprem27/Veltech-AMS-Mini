@@ -8,11 +8,12 @@ const renewalWindow=29*86400000;
 const cookieName='campus_session';
 export const sessionCookieOptions=config=>({httpOnly:true,sameSite:'strict',secure:config.cookieSecure,path:'/api/campus'});
 export function clearSessionCookie(res,config){res.clearCookie(cookieName,sessionCookieOptions(config));}
-export async function issueSession(user,res,config){
+export async function issueSession(user,res,config,{maxAge=sessionLifetime,authMethod='standard'}={}){
  const token=newToken(),csrfToken=newToken(),now=new Date();
- const session=await Session.create({user:user._id,tokenHash:hashToken(token),csrfToken,lastSeenAt:now,expiresAt:new Date(+now+sessionLifetime)});
+ const lifetime=Math.min(sessionLifetime,Math.max(1,maxAge));
+ const session=await Session.create({user:user._id,tokenHash:hashToken(token),csrfToken,lastSeenAt:now,authMethod,...(lifetime<sessionLifetime?{maxExpiresAt:new Date(+now+lifetime)}:{}),expiresAt:new Date(+now+lifetime)});
  await recordAdminAccess(user,'login',session._id);
- res.cookie(cookieName,token,{...sessionCookieOptions(config),maxAge:sessionLifetime});
+ res.cookie(cookieName,token,{...sessionCookieOptions(config),maxAge:lifetime});
  return {csrfToken};
 }
 export function sessionMiddleware(config){
@@ -22,7 +23,7 @@ export function sessionMiddleware(config){
   if(token && /^[a-f0-9]{64}$/.test(token)){
    req.session=await Session.findOne({tokenHash:hashToken(token),expiresAt:{$gt:new Date()}});
    if(req.session)req.user=await User.findById(req.session.user);
-   if(!req.user || req.user.isActive===false){req.session=null;req.user=null;}
+   if(!req.user || req.user.isActive===false || req.session?.maxExpiresAt && req.session.maxExpiresAt<=new Date()){req.session=null;req.user=null;}
   }
   if(!['GET','HEAD','OPTIONS'].includes(req.method)){
    if(!config.origins.includes(req.headers.origin))fail(403,'Request origin is not allowed');
@@ -34,7 +35,7 @@ export function sessionMiddleware(config){
   const expected=req.headers['x-campus-account'];
   if(req.path!=='/session' && expected && req.user && expected!==String(req.user._id))return res.status(409).json({code:'ACCOUNT_CHANGED',message:'The signed-in account changed. Restoring the current workspace.'});
   const now=new Date();
-  if(req.session && req.path!=='/logout' && req.session.expiresAt-new Date()<renewalWindow){
+  if(req.session && !req.session.maxExpiresAt && req.path!=='/logout' && req.session.expiresAt-new Date()<renewalWindow){
    // Update an existing, still-valid session only: a concurrent revocation must never be upserted back into existence.
    const renewed=await Session.findOneAndUpdate({_id:req.session._id,tokenHash:hashToken(token),expiresAt:{$gt:now}},{$set:{expiresAt:new Date(+now+sessionLifetime),lastSeenAt:now}},{returnDocument:'after'});
    if(renewed){req.session=renewed;res.cookie(cookieName,token,{...sessionCookieOptions(config),maxAge:sessionLifetime});}

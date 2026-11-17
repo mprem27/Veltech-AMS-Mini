@@ -15,7 +15,7 @@ export async function studentExamAudience(user,config){
   const empty={verified:false,department:'',courseCodes:[],reason:'Connect your own AMS account to load registered courses.'};
   try{
    const link=await AcademicLink.findOne({user:user._id}).select('+sealedToken');if(!link)return empty;
-   const snapshot=!link.managed && !link.email?await config.academic.request(decryptToken(link.sealedToken,config.linkKey),'/campus/snapshot'):await academicLinks(config).read(user,'/campus/snapshot');
+   const snapshot=!link.managed && !link.email?await config.academic.request(decryptToken(link.sealedToken,config.linkKey),'/campus/snapshot','GET',undefined,{nodeId:link.sourceNode}):await academicLinks(config).read(user,'/campus/snapshot');
    const principal=snapshot?.identity?.verifiedAt && /^VTU\d{3,12}$/i.test(snapshot.identity.verifiedPrincipal || '')?snapshot.identity.verifiedPrincipal.toUpperCase():'';
    if(!principal || user.portalPrincipalVerifiedAt && principal!==String(user.portalPrincipal || '').toUpperCase())return empty;
    const official=snapshot.officialAcademic?.source==='ams'?snapshot.officialAcademic:null,profile=official?.profile || {},courses=Array.isArray(official?.courses)?official.courses:[];

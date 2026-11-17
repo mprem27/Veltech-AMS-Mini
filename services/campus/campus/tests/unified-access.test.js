@@ -103,9 +103,9 @@ test('explicit upstream verification remains browser-bound even after a workspac
  assert.equal((await call('/portal/sign-in','POST',body)).status,409);
  upstream=[];const verified=await call('/portal/sign-in','POST',body,first);assert.equal(verified.status,200);assert.equal(verified.body.source,'ams-manual-login');assert.equal(upstream[0].body.challengeId,body.challengeId);
 });
-test('fresh student login requires AMS and does not issue another workspace session during an outage',async()=>{
+test('an outage offers verification to a previously verified student without issuing an unchecked session',async()=>{
  await login('vtu00000');upstream=[];sourceError=Object.assign(new Error('University unavailable'),{status:503});
- const before=await Session.countDocuments(),again=await login('vtu00000');assert.equal(again.status,503);assert.equal(again.body.user,undefined);assert.equal(await Session.countDocuments(),before);
+ const before=await Session.countDocuments(),again=await login('vtu00000');assert.equal(again.status,200);assert.equal(again.body.challenge.recovery,true);assert.equal(again.body.user,undefined);assert.equal(await Session.countDocuments(),before);
  assert.equal((await call('/portal/sign-in','POST',{identity:'vtu00000',password:'é'.repeat(40)})).status,503);assert.equal(upstream.length,2);
 });
 test('source expiry preserves the app session and its owner-bound saved link',async()=>{

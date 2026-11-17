@@ -1,3 +1,4 @@
+import {safeServiceMessage,connectionMessage} from '../../../shared/service-errors.mjs';
 import axios from 'axios';
 import {clearWorkspaceCache,hasPendingServerLogout,finishLocalLogout} from './workspace-cache.js';
 import {clearDeviceDownloads} from './device-downloads.js';
@@ -48,12 +49,12 @@ async function performRequest(path,{body,method='GET',headers,...options}={}){
  }
  const expectedOwner=account,generation=accountGeneration;
  if(!['GET','HEAD'].includes(method.toUpperCase()) && (readOnly || globalThis.navigator?.onLine===false))throw new Error('Your saved workspace is read-only. Connect and verify your session before making changes.');
- const timeout=path==='/session'?5000:['/portal/sign-in','/portal/login','/portal/reconnect'].includes(path)?135000:path==='/academics/overview'?20000:path==='/academics/sync-status'?8000:method.toUpperCase()==='GET'?12000:60000;
+ const timeout=path==='/session'?5000:['/portal/sign-in','/portal/login','/portal/reconnect'].includes(path)?55000:path==='/academics/overview'?20000:path==='/academics/sync-status'?8000:method.toUpperCase()==='GET'?12000:60000;
  if(generation!==accountGeneration)throw new axios.CanceledError('The campus account changed.');
  try{
   const {data}=await axios.request({baseURL:'/api/campus',url:path,method,data:body,withCredentials:true,timeout,...options,headers:{...(csrf?{'X-CSRF-Token':csrf}:{}),...(expectedOwner?{'X-Campus-Account':expectedOwner}:{}),...headers}});
   if(generation!==accountGeneration)throw new axios.CanceledError('The campus account changed.');
-  if(typeof data==='string' && /^\s*</.test(data))throw new Error('The campus API is unavailable. Start the API server and retry.');
+  if(typeof data==='string' && /^\s*</.test(data))throw new Error('The service is temporarily unavailable. Please try again shortly.');
   return data;
  }catch(error){
   if(generation!==accountGeneration)throw new axios.CanceledError('The campus account changed.');
@@ -66,7 +67,8 @@ async function performRequest(path,{body,method='GET',headers,...options}={}){
    dispatch(changed?'campus:account-changed':'campus:session-revoked',expectedOwner);
   }
   const message=response?.data?.message || response?.data?.detail;
-  const failure=new Error(timedOut?'The server is taking longer than expected. Please try again.':typeof message==='string'?message:(response?'The request could not be completed.':error.code==='ERR_NETWORK'?'Could not reach the server. Check your connection and try again.':error.message || 'The API is unavailable.'));
+  const failure=new Error(timedOut?'The server is taking longer than expected. Please try again.':typeof message==='string'?safeServiceMessage(message,connectionMessage(response?.status)):(response?connectionMessage(response.status):error.code==='ERR_NETWORK'?'Could not reach the server. Check your connection and try again.':error.message || 'The API is unavailable.'));
+  failure.requestId=response?.data?.requestId || response?.headers?.['x-request-id'];
   failure.status=response?.status;failure.code=timedOut?'REQUEST_TIMEOUT':error.code;
   const retry=Number(response?.headers?.['retry-after']);
   if([429,503].includes(failure.status) && Number.isInteger(retry) && retry>0 && retry<=300)failure.retryAfter=retry;
