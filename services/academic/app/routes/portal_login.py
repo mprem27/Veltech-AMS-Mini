@@ -1,4 +1,5 @@
 """Internal manual AMS sign-in. Passwords and challenge answers are never persisted."""
+import asyncio
 import hashlib
 import secrets
 from fastapi import APIRouter, Depends, HTTPException
@@ -32,7 +33,7 @@ class LoginInput(ChallengeInput):
 
 @router.post('/challenge')
 async def challenge(body:ChallengeInput):
-    try:return await prepare_challenge('browser:'+body.owner)
+    try:return await asyncio.wait_for(prepare_challenge('browser:'+body.owner),15)
     except SourceLoginBusy:raise
     except Exception:raise HTTPException(502,'Could not load the official AMS challenge. Retry when the portal is available.')
 
@@ -55,6 +56,10 @@ def resolve_portal_student(db,principal,profile):
 
 @router.post('/session')
 async def session(body:LoginInput,db=Depends(get_db)):
+    try:return await asyncio.wait_for(_session(body,db),35)
+    except TimeoutError:raise HTTPException(503,'The college portal is taking too long to respond. Saved records remain available.')
+
+async def _session(body:LoginInput,db):
     challenge_id=body.challengeId
     if not challenge_id:
         try:challenge=await prepare_challenge('browser:'+body.owner)
@@ -99,5 +104,9 @@ async def session(body:LoginInput,db=Depends(get_db)):
         if sid:fail_sync(db,sid,'AMS sign-in sync could not complete. Previous records retained.')
         raise HTTPException(502,'AMS sign-in could not be completed. Existing records were retained.')
     finally:
-        if portal and not retained:await adapter.logout(portal)
-        elif not portal and prepared:await prepared['client'].aclose()
+        if portal and not retained:
+            try:await asyncio.wait_for(adapter.logout(portal),2)
+            except Exception:pass
+        elif not portal and prepared:
+            try:await asyncio.wait_for(prepared['client'].aclose(),2)
+            except Exception:pass

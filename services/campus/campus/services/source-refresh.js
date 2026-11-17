@@ -28,11 +28,11 @@ export async function renewRememberedSource(user,config,{sessionId}={}){
   if(result.verificationRequired){await mark('verification_required');return null;}
   if(result.portalPrincipal!==user.portalPrincipal || result.user?.id!==user.portalAcademicId || typeof result.token!=='string' || !result.token)throw Object.assign(new Error('Source identity mismatch'),{status:403});
   if(!await authorized())throw Object.assign(new Error('Session changed'),{status:403});
-  const committed=await AcademicLink.updateOne(fence,{$set:{sealedToken:encryptToken(result.token,config.linkKey),managed:false,linkedAt:new Date(),'sourceRenewal.state':'renewed'}});
+  const committed=await AcademicLink.updateOne(fence,{$set:{sealedToken:encryptToken(result.token,config.linkKey),managed:false,...(result.sourceNode?{sourceNode:result.sourceNode}:{}),linkedAt:new Date(),'sourceRenewal.state':'renewed'}});
   if(!committed.modifiedCount)throw Object.assign(new Error('Connection changed'),{status:409});
   return {queued:result.syncPending===true || result.syncStatus?.state==='syncing',renewed:true,partial:!!result.partial,refreshAvailable:!!result.refreshAvailable,syncStatus:result.syncStatus,message:'University connection renewed. Records update as each section finishes.'};
  }catch(error){
-  if(result?.token)try{await config.academic.request(result.token,'/campus/ams/logout','POST',{});}catch{}
+  if(result?.token)try{await config.academic.request(result.token,'/campus/ams/logout','POST',{},{nodeId:result.sourceNode});}catch{}
   if(!await authorized() || !await AcademicLink.exists(fence))return null;
   await mark([400,401,403].includes(error.status)?'password_required':'waiting');
   return [400,401,403].includes(error.status)?null:{queued:false,retryAfter:300,message:'University reconnection is waiting. Saved records remain available.'};
@@ -47,7 +47,7 @@ export async function refreshUniversityRecords(user,config,options={}){
    recovery=await renewRememberedSource(user,config,options);if(recovery?.renewed)return recovery;
   }
   if([401,409,502,503].includes(error.status) && verifiedPortalStudent(user)){
-   try{const fallback=await queueSecondary(user,config);if(fallback.queued===true || fallback.retryAfter)return {...fallback,secondary:true,partial:true,refreshAvailable:false,reconnectRequired:true,notes:['Checking published results through the secondary portal. Reconnect AMS for attendance, timetable and internal reports.']};}catch{}
+   try{const fallback=await queueSecondary(user,config);if(fallback.queued===true || fallback.retryAfter)return {...fallback,secondary:true,partial:true,refreshAvailable:false,reconnectRequired:true,notes:['Checking available published results. Reconnect your college account to update attendance, timetable and internal marks.']};}catch{}
   }
   if(recovery)return recovery;
   if(error.status===401)fail(409,'Sign in to the university source again to refresh your records. Your app account stays signed in.');

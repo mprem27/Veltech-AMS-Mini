@@ -35,7 +35,7 @@ export function registerAcademics(router,config) {
   router.delete('/academics/link',config.auth,async(req,res)=>{const link=await AcademicLink.findOne({user:req.user._id});if(link?.managed)fail(409,'Your academic workspace belongs to your campus account. Sign out to end access.');await AcademicLink.deleteOne({user:req.user._id});res.json({connected:false});});
   router.patch('/academics/notifications/read',config.auth,async(req,res)=>{
     const {token}=await linkFor(req.user);
-    res.json(await config.academic.request(token,'/notifications/read-all','PATCH',{}));
+    res.json(await read(req.user,'/notifications/read-all','PATCH',{}));
   });
   router.get('/academics/overview',config.auth,async(req,res)=>{
     // New deployments use one private cached read instead of seven repeated
@@ -46,7 +46,7 @@ export function registerAcademics(router,config) {
     if(bundle?.workspaceVersion===1 && bundle.profile){res.set('Cache-Control','private, no-store');return res.json(bundle);}
     const {token}=await linkFor(req.user);
     const paths={profile:'/profile',summary:'/attendance/summary',records:'/attendance',timetable:'/timetable',subjects:'/subjects',snapshot:'/campus/snapshot',notifications:'/notifications'};
-    const results=await Promise.allSettled(Object.values(paths).map(path=>config.academic.request(token,path)));
+    const results=await Promise.allSettled(Object.values(paths).map(path=>read(req.user,path)));
     const data={},errors={};Object.keys(paths).forEach((key,i)=>{if(results[i].status==='fulfilled') data[key]=results[i].value;else errors[key]=results[i].reason.message;});
     if(!data.profile) fail(502,errors.profile || 'Academic profile unavailable');
     const snapshot=data.snapshot && !Array.isArray(data.snapshot)?data.snapshot:{};
@@ -61,11 +61,11 @@ export function registerAcademics(router,config) {
     const {token}=await linkFor(req.user);
     res.set('Cache-Control','private, no-store');
     const canRenew=verifiedPortalStudent(req.user) && await AcademicLink.exists({user:req.user._id,academicId:req.user.portalAcademicId,email:req.user.email,sealedPortalPassword:{$type:'string'},'sourceRenewal.state':{$nin:['verification_required','password_required']}});
-    res.json({...await config.academic.request(token,'/campus/sync-status'),...(canRenew?{automaticReconnectAvailable:true}:{}),secondaryFallbackAvailable:verifiedPortalStudent(req.user) && (await secondarySource()).enabled});
+    res.json({...await read(req.user,'/campus/sync-status'),...(canRenew?{automaticReconnectAvailable:true}:{}),secondaryFallbackAvailable:verifiedPortalStudent(req.user) && (await secondarySource()).enabled});
   });
   router.get('/academics/documents/:id',config.auth,async(req,res)=>{
     const {token}=await linkFor(req.user);
-    const file=await config.academic.request(token,`/campus/documents/${validateId(req.params.id)}`);
+    const file=await read(req.user,`/campus/documents/${validateId(req.params.id)}`);
     if(!file || !['application/pdf','image/png','image/jpeg'].includes(file.contentType) || typeof file.base64!=='string' || file.base64.length>2666672 || !/^[A-Za-z0-9+/]*={0,2}$/.test(file.base64))fail(502,'AMS file is unavailable. Sync the source and retry.');
     const content=Buffer.from(file.base64,'base64');
     if(!content.length || content.length>2000000)fail(502,'AMS file is unavailable.');
@@ -78,16 +78,16 @@ export function registerAcademics(router,config) {
     if(!['json','csv','html'].includes(format) || typeof content!=='string')fail(400,'Choose a JSON, CSV or HTML export.');
     if(Buffer.byteLength(content,'utf8')>5000000)fail(413,'Import limit is 5 MB.');
     const {token}=await linkFor(req.user);
-    res.json(await config.academic.request(token,'/campus/import','POST',{format,content}));
+    res.json(await read(req.user,'/campus/import','POST',{format,content}));
   });
-  router.get('/academics/course-registration',config.auth,async(req,res)=>{const {token}=await linkFor(req.user);res.json(await config.academic.request(token,'/campus/course-registration'));});
+  router.get('/academics/course-registration',config.auth,async(req,res)=>{const {token}=await linkFor(req.user);res.json(await read(req.user,'/campus/course-registration'));});
   router.patch('/academics/preferences',config.auth,async(req,res)=>{
     const {token}=await linkFor(req.user);const body={};for(const key of ['smsEnabled','notificationsEnabled','absentAlertsEnabled'])if(typeof req.body?.[key]==='boolean')body[key]=req.body[key];
-    res.json(await config.academic.request(token,'/profile','PUT',body));
+    res.json(await read(req.user,'/profile','PUT',body));
   });
-  router.patch('/academics/notifications/:id/read',config.auth,async(req,res)=>{const {token}=await linkFor(req.user);res.json(await config.academic.request(token,`/notifications/${validateId(req.params.id)}/read`,'PATCH',{}));});
-  router.delete('/academics/notifications/:id',config.auth,async(req,res)=>{const {token}=await linkFor(req.user);res.json(await config.academic.request(token,`/notifications/${validateId(req.params.id)}`,'DELETE'));});
-  for(const [method,path,target] of [['get','status','status'],['post','subscribe','subscribe'],['delete','unsubscribe','unsubscribe'],['post','test','test'],['patch','preferences','push/preferences']])router[method](`/academics/push/${path}`,config.auth,async(req,res)=>{const {token}=await linkFor(req.user);res.json(await config.academic.request(token,`/notifications/${target}`,req.method,req.body));});
+  router.patch('/academics/notifications/:id/read',config.auth,async(req,res)=>{const {token}=await linkFor(req.user);res.json(await read(req.user,`/notifications/${validateId(req.params.id)}/read`,'PATCH',{}));});
+  router.delete('/academics/notifications/:id',config.auth,async(req,res)=>{const {token}=await linkFor(req.user);res.json(await read(req.user,`/notifications/${validateId(req.params.id)}`,'DELETE'));});
+  for(const [method,path,target] of [['get','status','status'],['post','subscribe','subscribe'],['delete','unsubscribe','unsubscribe'],['post','test','test'],['patch','preferences','push/preferences']])router[method](`/academics/push/${path}`,config.auth,async(req,res)=>{const {token}=await linkFor(req.user);res.json(await read(req.user,`/notifications/${target}`,req.method,req.body));});
   router.all('/academic-admin/{*path}',config.auth,async(req,res)=>{
     if(campusRole(req.user)!=='admin' || req.user.isActive===false)fail(403,'College administrator access required.');
     const parts=req.params.path;const path='/'+(Array.isArray(parts)?parts.join('/'):parts || '');
@@ -111,7 +111,7 @@ export function registerAcademics(router,config) {
     const {token}=await linkFor(req.user);
     const {portalUsername,portalPassword}=req.body;
     if(typeof portalUsername!=='string' || typeof portalPassword!=='string' || !portalPassword || portalPassword.length>200) fail(400,'Enter your authorized portal login');
-    const result=await config.academic.request(token,'/profile/portal-credentials','PUT',{portalUsername,portalPassword});
+    const result=await read(req.user,'/profile/portal-credentials','PUT',{portalUsername,portalPassword});
     res.json(result);
   });
   router.post('/academics/sync',config.auth,async(req,res)=>{
@@ -119,13 +119,13 @@ export function registerAcademics(router,config) {
   });
   router.post('/academics/ams/challenge',config.auth,async(req,res)=>{
     const {token}=await linkFor(req.user);
-    res.json(await config.academic.request(token,'/campus/ams/challenge','POST',{}));
+    res.json(await read(req.user,'/campus/ams/challenge','POST',{}));
   });
   router.post('/academics/ams/sync',config.auth,async(req,res)=>{
     const {token}=await linkFor(req.user);
     const {challengeId,answer}=req.body || {};
     if(typeof challengeId!=='string' || challengeId.length>100 || typeof answer!=='string' || !answer.trim() || answer.length>30)fail(400,'Enter the official challenge answer');
-    const result=await config.academic.request(token,'/campus/ams/sync','POST',{challengeId,answer});
+    const result=await read(req.user,'/campus/ams/sync','POST',{challengeId,answer});
     if(result.success && typeof result.portalPrincipal==='string' && result.portalPrincipal.length<=100 && /^[a-f0-9]{24}$/i.test(result.academicId || '') && req.user.role==='student' && campusRole(req.user)!=='admin'){
       const link=await AcademicLink.findOne({user:req.user._id});
       if(!link || link.academicId!==result.academicId)fail(403,'The verified academic workspace does not match this account.');

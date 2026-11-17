@@ -6,6 +6,22 @@ import {create} from 'react-test-renderer';
 import {transformWithOxc} from 'vite';
 import {moduleUrl} from './helpers/jsx.js';
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+test('enabling data saver or disabling autoplay releases an already visible feed preview',async()=>{
+ const saved={document:globalThis.document,window:globalThis.window,IntersectionObserver:globalThis.IntersectionObserver},observers=[];let tree,released=0;
+ globalThis.document={hidden:false,getElementById:()=>null,addEventListener(){},removeEventListener(){}};
+ globalThis.window=new EventTarget();globalThis.IntersectionObserver=class{constructor(callback){this.callback=callback;observers.push(this);}observe(){}unobserve(){}disconnect(){}};
+ globalThis.__reelPreferences={autoplayReels:true,dataSaver:false};
+ try{
+  const module=await renderer(new URL('../src/components/ReelViewer.jsx',import.meta.url),true),reel={id:'media-policy-fixture',video:'/fixture.mp4',author:{name:'Fixture'}};
+  const render=()=>React.createElement(module.ReelCard,{reel,autoplay:true});
+  await act(async()=>{tree=create(render(),{createNodeMock:()=>({pause(){},removeAttribute(){released++;},load(){}})});});
+  await act(async()=>observers.at(-1).callback([{isIntersecting:true,intersectionRatio:1}]));assert.equal(tree.root.findAllByType('video').length,1);
+  globalThis.__reelPreferences={autoplayReels:true,dataSaver:true};await act(async()=>tree.update(render()));assert.equal(tree.root.findAllByType('video').length,0);assert.ok(released>0);
+  globalThis.__reelPreferences={autoplayReels:true,dataSaver:false};await act(async()=>tree.update(render()));
+  await act(async()=>observers.at(-1).callback([{isIntersecting:true,intersectionRatio:1}]));assert.equal(tree.root.findAllByType('video').length,1);
+  globalThis.__reelPreferences={autoplayReels:false,dataSaver:false};await act(async()=>tree.update(render()));assert.equal(tree.root.findAllByType('video').length,0);
+ }finally{await act(async()=>tree?.unmount());delete globalThis.__reelPreferences;Object.assign(globalThis,saved);}
+});
 async function renderer(file,preview=false){
  const react=JSON.stringify(import.meta.resolve('react')),empty=moduleUrl('export default function Empty(){return null;}');
  const replace={
@@ -14,7 +30,7 @@ async function renderer(file,preview=false){
  'react-dom':moduleUrl('export const createPortal=children=>children;'),
  'react-router-dom':moduleUrl(`import {createElement as h} from ${react};export const Link=({children,...p})=>h('a',p,children);`),
  '../context/CampusContext':moduleUrl("export const useCampus=()=>({mode:'demo',data:{profile:{id:'owner'}},notify:()=>{},updateDemo:()=>{}});"),
- '../context/AppPreferences':moduleUrl('export const useAppPreferences=()=>({preferences:{autoplayReels:false,dataSaver:'+String(!preview)+'}});'),
+ '../context/AppPreferences':moduleUrl('export const useAppPreferences=()=>({preferences:globalThis.__reelPreferences || {autoplayReels:'+String(preview)+',dataSaver:'+String(!preview)+'}});'),
  './SocialComposer':moduleUrl("export const entityId=x=>String(x?.id || x?._id || '');export const filterStyle=()=>'';export const safeLink=()=>'';export const OverlayText=()=>null;"),
  './UI':moduleUrl(`import {createElement as h} from ${react};export const Avatar=()=>null;export const Feedback=()=>null;export const Button=({children,...p})=>h('button',p,children);export const IconButton=({children,label,...p})=>h('button',{'aria-label':label,...p},children);`),
  './Comments':empty,'./ContentMenu':empty,

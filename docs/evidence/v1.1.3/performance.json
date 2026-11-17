@@ -1,0 +1,19 @@
+{
+  "scenario": "Six sequential logins to a local synthetic 502 service with a 100ms response delay and fixed circuit clock inside its cooldown; not live AMS latency, device FPS or a production load test",
+  "before": {
+    "upstreamCalls": 6,
+    "elapsedMs": 765.84
+  },
+  "after": {
+    "upstreamCalls": 1,
+    "elapsedMs": 117.48
+  },
+  "academicLoginDeadlineSeconds": {
+    "before": null,
+    "after": 35
+  },
+  "campusLoginTransportSeconds": {
+    "before": 165,
+    "after": 45
+  }
+}

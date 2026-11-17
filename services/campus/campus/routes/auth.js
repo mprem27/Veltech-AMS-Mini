@@ -24,7 +24,7 @@ export function registerAuth(router,config) {
   router.post('/logout',config.auth,async(req,res)=>{
     if(req.user.portalPrincipal){
       // Ending campus access must still succeed if AMS is unavailable.
-      try{const link=await AcademicLink.findOne({user:req.user._id}).select('+sealedToken');if(link)await config.academic.request(decryptToken(link.sealedToken,config.linkKey),'/campus/ams/logout','POST',{});}catch{}
+      try{const link=await AcademicLink.findOne({user:req.user._id}).select('+sealedToken');if(link)await config.academic.request(decryptToken(link.sealedToken,config.linkKey),'/campus/ams/logout','POST',{},{nodeId:link.sourceNode});}catch{}
     }
     await recordAdminAccess(req.user,'logout',req.session._id);await NativePushDevice.deleteMany({user:req.user._id,session:req.session._id});await Session.deleteOne({_id:req.session._id});clearSessionCookie(res,config);res.json({success:true});
   });

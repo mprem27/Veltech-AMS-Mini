@@ -9,6 +9,6 @@ export function resultsUrl(value){let url;try{url=new URL(value);}catch{fail(400
 export const canManageSources=user=>hasAdminAction(user,'academics.rules','update') || campusRole(user)==='ams_operator';
 export async function secondarySource(){const row=await UniversitySource.findOne({key:'secondary-results'}).lean();return {url:row?.url || DEFAULT_RESULTS_URL,enabled:row?.enabled!==false,updatedAt:row?.updatedAt};}
 export async function queueSecondary(user,config){
- const source=await secondarySource();if(!source.enabled)fail(409,'The secondary results source is disabled by your administrator.');
+ const source=await secondarySource();if(!source.enabled)fail(409,'Published result checks are disabled by your administrator.');
  return config.academic.internal('/campus/bridge/secondary-results',{academicId:user.portalAcademicId,principal:user.portalPrincipal,loginUrl:source.url});
 }

@@ -9,7 +9,7 @@ export async function verifiedStudentIdentity(user,config,{includeAcademicFields
  const link=await AcademicLink.findOne({user:user._id}).select('+sealedToken');
  if(!link)return {vtuNumber:principal,department:user.department || ''};
  try{
-  const snapshot=!link.managed && !link.email?await config.academic.request(decryptToken(link.sealedToken,config.linkKey),'/campus/snapshot'):await academicLinks(config).read(user,'/campus/snapshot');
+  const snapshot=!link.managed && !link.email?await config.academic.request(decryptToken(link.sealedToken,config.linkKey),'/campus/snapshot','GET',undefined,{nodeId:link.sourceNode}):await academicLinks(config).read(user,'/campus/snapshot');
   const verified=snapshot.identity?.verifiedAt?canonical(snapshot.identity.verifiedPrincipal):'';
   if(!verified)return {vtuNumber:principal,department:user.department || ''};
   return {vtuNumber:principal || verified,department:snapshot.profile?.branch || snapshot.profile?.department || user.department || '',semester:snapshot.profile?.semester || '',section:snapshot.profile?.section || ''};

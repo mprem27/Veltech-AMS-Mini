@@ -1,0 +1,27 @@
+/* Compact operational hierarchy; the original branding stays intact. */
+.admin-overview-v113 .admin-overview-jumps{display:flex;gap:10px;flex-wrap:wrap}
+.admin-overview-jumps a{display:inline-flex;align-items:center;gap:14px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:13px;font-weight:600}
+.admin-action-search{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:0 12px;margin:18px 0;color:var(--muted)}
+.admin-action-search input{background:transparent;border:0;width:100%;min-width:0;padding:13px 0;color:var(--text);font:inherit;font-size:14px}
+.admin-action-search:focus-within{outline:2px solid var(--primary);outline-offset:2px}.admin-action-search input:focus{outline:none}
+.admin-overview-v113 #admin-operations,.admin-overview-v113 #admin-exams{scroll-margin-top:90px}
+.admin-app .admin-overview-v113 .admin-overview-hero{background:var(--surface);border-radius:16px;border-left:4px solid var(--primary);padding:24px}
+.admin-app .admin-overview-v113 .admin-quick-links>a{background:var(--surface-soft);border-color:transparent;transition:border-color .15s}
+.admin-app .admin-overview-v113 .admin-quick-links>a:hover{border-color:var(--primary)}
+/* Offscreen post contents skip layout/paint without removing focusable records or their scroll space. */
+@supports(content-visibility:auto){.v15-feed-post{content-visibility:auto;contain-intrinsic-size:auto 660px}}
+@media(max-width:700px){.admin-overview-v113 .admin-overview-jumps{display:grid;grid-template-columns:1fr 1fr}.admin-overview-jumps a{justify-content:space-between;font-size:12px;padding:12px 10px}.admin-action-search input{font-size:16px}.admin-app .admin-overview-v113 .admin-overview-hero{padding:20px}.portal-login-form .captcha-display{letter-spacing:.25em;font-size:26px;user-select:none}.live-sync-settings .setting-choice-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.live-sync-settings .setting-choice-group button{min-width:0;white-space:normal;line-height:1.5;min-height:52px}}
+@media(prefers-reduced-motion:reduce){.admin-app .admin-overview-v113 .admin-quick-links>a{transition:none}}
+
+.connection-notice{display:flex;align-items:flex-start;gap:10px;padding:14px;border:1px solid #e4b961;border-radius:10px;background:#fff8e8;color:#6b490e;font-size:13px;line-height:1.6}.connection-notice svg{flex-shrink:0;margin-top:2px}
+
+/* A bottom bar must never inherit the old Android sticky top inset. */
+@media(max-width:700px){
+ .campus-social-header .community-switcher{top:auto!important;bottom:0!important;height:calc(60px + env(safe-area-inset-bottom,0px))!important;min-height:0!important;box-sizing:border-box;width:100%;max-width:100vw;align-items:center}
+ .campus-social-header .community-switcher a{min-height:44px!important;flex:1;min-width:0}
+ .v14-connections-page .v14-network-toolbar{padding:12px!important;margin:0!important}
+ .v14-connections-page .social-connection-grid{padding:0 12px}
+ .v14-connections-page>.feedback,.v14-connections-page>.empty-state,.v14-connections-page>p[role=status]{margin:14px 12px}
+ .main-content:has(.campus-social-header){padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
+}
+.page-recovery{padding:28px;max-width:680px;margin:24px auto}.page-recovery h1{font-size:22px}.page-recovery p{color:var(--muted);line-height:1.7}.page-recovery .toolbar{flex-wrap:wrap;gap:10px}
