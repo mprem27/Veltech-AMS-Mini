@@ -12,10 +12,10 @@ class LoginLatencyTests(unittest.IsolatedAsyncioTestCase):
   async def slow_profile(p):entered.set();await release.wait();return {'name':'Fictional student','vtuNumber':'VTU00000'}
   async def reports(*args,**kwargs):completed.set();return {'notes':[],'updated':{}}
   adapter=SimpleNamespace(login=AsyncMock(return_value=portal),get_student_profile=slow_profile,logout=AsyncMock())
-  prepared={'client':portal['client']}
+  prepared={'client':portal['client'],'requiresCaptcha':True}
   try:
-   with patch('app.routes.portal_login.prepare_challenge',new_callable=AsyncMock,return_value={'challengeId':'fixture-latency-challenge-123','requiresCaptcha':False}),patch('app.routes.portal_login.take_challenge',new_callable=AsyncMock,return_value=prepared),patch('app.routes.portal_login.AmsAdapter',return_value=adapter),patch('app.routes.portal_login.active_ams_sessions',store),patch('app.services.ams.sync_jobs.active_ams_sessions',store),patch('app.services.ams.sync_jobs.sync_authenticated_records',side_effect=reports):
-    try:result=await asyncio.wait_for(session(LoginInput(owner='a'*64,username='fixture',password='not-retained'),db=db),1.5)
+   with patch('app.routes.portal_login.prepare_challenge',new_callable=AsyncMock,return_value={'challengeId':'fixture-latency-challenge-123','requiresCaptcha':True}),patch('app.routes.portal_login.take_challenge',new_callable=AsyncMock,return_value=prepared),patch('app.routes.portal_login.AmsAdapter',return_value=adapter),patch('app.routes.portal_login.active_ams_sessions',store),patch('app.services.ams.sync_jobs.active_ams_sessions',store),patch('app.services.ams.sync_jobs.sync_authenticated_records',side_effect=reports):
+    try:result=await asyncio.wait_for(session(LoginInput(owner='a'*64,username='fixture',password='not-retained',challengeId='fixture-latency-challenge-123',answer='ABC123'),db=db),1.5)
     except asyncio.TimeoutError:self.fail('Verified login waited for slow academic/profile retrieval')
     self.assertIn('token',result);self.assertTrue(result['syncPending']);self.assertEqual(result['syncStatus']['state'],'syncing')
     await asyncio.wait_for(entered.wait(),1);self.assertTrue(completed.is_set(),'Academic reports must not wait for profile-photo enrichment');release.set();await asyncio.wait_for(completed.wait(),1)

@@ -81,6 +81,8 @@ export async function deliverFeedbackNotifications(owner){
  }
 }
 export async function syncRelevantNotifications(user,{now=new Date()}={}) {
+  const {deliverReviewNotifications}=await import('./community-review.js');
+  await deliverReviewNotifications(user._id);
   await deliverFeedbackNotifications(user._id);
   const since=new Date(now.getTime()-30*86400000);
   const [tickets,notices]=await Promise.all([

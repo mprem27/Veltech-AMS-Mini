@@ -164,7 +164,7 @@ const reelSchema = new mongoose.Schema(
     // =========================
     // ARCHIVE / STATUS
     // =========================
-    moderationLocked: {type:Boolean,default:false},
+    reviewSubmissionId:{type:mongoose.Schema.Types.ObjectId},moderationLocked: {type:Boolean,default:false},
     isArchived: {
       type: Boolean,
       default: false,

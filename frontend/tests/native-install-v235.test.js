@@ -51,3 +51,18 @@ test('native app never reads or activates a waiting website service worker',asyn
   assert.equal(reads,0,'Bundled APK screens must not be overwritten by a website worker');assert.equal(view.root.findAllByType('aside').length,0);
  }finally{if(view)await act(async()=>view.unmount());env.window.dispatchEvent(new Event('pagehide'));env.restore();}
 });
+
+test('native APK download shows measured progress and slow-network feedback until the installer opens',async()=>{
+ const env=browserFixture();let finish,view,pending;
+ installBridge(env.window,{onDownload:()=>new Promise(resolve=>{finish=resolve;})});
+ try{
+  view=await updates();const action=view.root.findAllByType('button').find(node=>text(node)==='Install Android update');
+  await act(async()=>{pending=action.props.onClick();await settle();});
+  await act(async()=>env.window.dispatchEvent(new CustomEvent('veltech:apk-progress',{detail:{bytes:9000,total:12345,elapsed:9000}})));
+  assert.equal(view.root.findByType('progress').props.value,9000);assert.match(text(view.root),/network is slow/);
+  await act(async()=>env.window.dispatchEvent(new CustomEvent('veltech:apk-progress',{detail:{bytes:999999,total:12345,elapsed:10000}})));
+  assert.equal(view.root.findByType('progress').props.value,9000,'invalid progress cannot overrun the file');
+  await act(async()=>{finish({installerOpened:true});await pending;});
+  assert.equal(view.root.findAllByType('progress').length,0);assert.match(text(view.root),/Android installer opened/);
+ }finally{if(view)await act(async()=>view.unmount());env.window.dispatchEvent(new Event('pagehide'));env.restore();delete globalThis.__nativeInstallRelease;}
+});

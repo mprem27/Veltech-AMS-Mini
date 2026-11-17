@@ -18,7 +18,7 @@ before(async()=>{
  await mongoose.connect(`mongodb://127.0.0.1:27017/campus_test_media_${process.pid}`);await Promise.all([User.init(),CampusMedia.init(),Follow.init()]);
  directory=await fs.mkdtemp(path.join(os.tmpdir(),'campus-media-'));
  const app=express();app.use((req,res,next)=>{req.user=req.headers['x-test-user']?{_id:req.headers['x-test-user']}:null;next();});
- const router=express.Router();registerMedia(router,{mediaDirectory:directory,auth(req,res,next){if(!req.user)return res.status(401).json({message:'Sign in'});next();}});app.use('/api/campus',router);app.use((error,req,res,next)=>res.status(error.status || 500).json({message:error.message}));
+ const router=express.Router();registerMedia(router,{videoProbe:async()=>1,mediaDirectory:directory,auth(req,res,next){if(!req.user)return res.status(401).json({message:'Sign in'});next();}});app.use('/api/campus',router);app.use((error,req,res,next)=>res.status(error.status || 500).json({message:error.message}));
  server=app.listen(0);await new Promise(resolve=>server.once('listening',resolve));base=`http://127.0.0.1:${server.address().port}/api/campus`;
 });
 after(async()=>{await new Promise(resolve=>server.close(resolve));await mongoose.connection.dropDatabase();await mongoose.disconnect();await fs.rm(directory,{recursive:true,force:true});});

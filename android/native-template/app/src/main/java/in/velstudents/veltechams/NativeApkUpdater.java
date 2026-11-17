@@ -16,7 +16,11 @@ import javax.net.ssl.HttpsURLConnection;
 
 /** Runs on a worker. No redirect, alternate host, signer change or downgrade is accepted. */
 final class NativeApkUpdater {
+    interface Progress { void update(long bytes, long total, long elapsed); }
     static File download(Context context, NativePolicy policy, String url, String sha, long version) throws Exception {
+        return download(context,policy,url,sha,version,(bytes,total,elapsed) -> {});
+    }
+    static File download(Context context, NativePolicy policy, String url, String sha, long version, Progress progress) throws Exception {
         if (!policy.validApkUrl(url,sha)) throw new IllegalArgumentException("Use the verified first-party APK endpoint.");
         if (version <= BuildConfig.VERSION_CODE) throw new IllegalArgumentException("This update is not newer than the installed app.");
         File directory = new File(context.getCacheDir(),"updates");
@@ -35,13 +39,16 @@ final class NativeApkUpdater {
             String type = connection.getContentType();
             if (type == null || !(type.startsWith("application/vnd.android.package-archive") || type.startsWith("application/octet-stream"))) throw new IOException("The server did not return an APK.");
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            long total = 0, started = SystemClock.elapsedRealtime();
+            long total = 0, started = SystemClock.elapsedRealtime(), reported = started;
+            progress.update(0,expected,0);
             try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(file)) {
                 byte[] bytes = new byte[64 * 1024]; int count;
                 while ((count = input.read(bytes)) != -1) {
                     total += count;
-                    if (total > expected || total > NativePolicy.MAX_APK_BYTES || SystemClock.elapsedRealtime() - started > 120_000 || Thread.currentThread().isInterrupted()) throw new IOException("The APK download exceeded its size or time limit.");
+                    if (total > expected || total > NativePolicy.MAX_APK_BYTES || SystemClock.elapsedRealtime() - started > 240_000 || Thread.currentThread().isInterrupted()) throw new IOException("The APK download exceeded its size or time limit.");
                     output.write(bytes,0,count); digest.update(bytes,0,count);
+                    long clock = SystemClock.elapsedRealtime();
+                    if (clock - reported >= 500 || total == expected) { progress.update(total,expected,clock-started); reported=clock; }
                 }
             }
             if (total != expected || !NativePolicy.hex(digest.digest()).equals(sha)) throw new IOException("The APK checksum did not match. Check for updates again.");

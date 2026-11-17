@@ -14,7 +14,7 @@ const origin='http://localhost:5180',key=crypto.randomBytes(32).toString('hex');
 const academicCalls=[];
 const academic={login:async(email)=>({token:'private-token',user:{id:'academic-id',email}}),request:async(token,path,method='GET',body)=>{academicCalls.push({token,path,method,body});return path==='/profile'?{name:'Linked Student',email:'student@example.edu',photoUrl:'',branch:'CSE'}:[];}};
 const payment={keyId:'test-key',createOrder:async({amount,currency,receipt})=>({id:`order_${receipt}`,amount,currency})};
-before(async()=>{await mongoose.connect(`mongodb://127.0.0.1:27017/campus_test_api_${process.pid}`);await Promise.all([User.init(),Session.init(),AcademicLink.init(),Registration.init()]);server=createCampusApp({loginLimit:1000,origins:[origin],linkKey:key,academic,payment,webhookSecret:'test-webhook-secret'}).listen(0);await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;});
+before(async()=>{await mongoose.connect(`mongodb://127.0.0.1:27017/campus_test_api_${process.pid}`);await Promise.all([User.init(),Session.init(),AcademicLink.init(),Registration.init()]);server=createCampusApp({reviewPublication:async()=>({decision:'approved'}),videoProbe:async()=>1,loginLimit:1000,origins:[origin],linkKey:key,academic,payment,webhookSecret:'test-webhook-secret'}).listen(0);await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;});
 after(async()=>{await new Promise(r=>server.close(r));await mongoose.connection.dropDatabase();await mongoose.disconnect();});
 async function call(path,method='GET',body,headers={}) {
  const response=await fetch(base+'/api/campus'+path,{method,headers:{Origin:origin,...(body?{'Content-Type':'application/json'}:{}),...headers},body:body?JSON.stringify(body):undefined});
@@ -31,7 +31,7 @@ test('session login uses HttpOnly cookie and logout revokes it',async()=>{
  assert.equal((await call('/session','GET',undefined,{Cookie:cookie})).status,401);
 });
 test('Docker localhost login can use production mode with explicitly configured HTTP cookies',async()=>{
- const localServer=createCampusApp({production:true,cookieSecure:false,origins:[origin],linkKey:key,academic}).listen(0);
+ const localServer=createCampusApp({reviewPublication:async()=>({decision:'approved'}),videoProbe:async()=>1,production:true,cookieSecure:false,origins:[origin],linkKey:key,academic}).listen(0);
  await new Promise(r=>localServer.once('listening',r));
  try {
   const response=await fetch(`http://127.0.0.1:${localServer.address().port}/api/campus/login`,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({identity:student.email,password:'TestPass!234'})});
@@ -40,7 +40,7 @@ test('Docker localhost login can use production mode with explicitly configured 
 });
 test('new campus accounts automatically get only their own encrypted academic workspace',async()=>{
  const calls=[];const bridge={...academic,bootstrap:async(identity)=>{calls.push(identity);return {token:'managed-private-token',user:{id:'owned-academic-id',email:identity.email}};}};
- const local=createCampusApp({bridgeEnabled:true,origins:[origin],linkKey:key,academic:bridge}).listen(0);await new Promise(r=>local.once('listening',r));
+ const local=createCampusApp({reviewPublication:async()=>({decision:'approved'}),videoProbe:async()=>1,bridgeEnabled:true,origins:[origin],linkKey:key,academic:bridge}).listen(0);await new Promise(r=>local.once('listening',r));
  const address=`http://127.0.0.1:${local.address().port}/api/campus`;
  try {
   const login=await fetch(address+'/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({identity:student.email,password:'TestPass!234'})});
@@ -54,7 +54,7 @@ test('new campus accounts automatically get only their own encrypted academic wo
 });
 test('automatic workspace creation never accepts a returned identity for another email',async()=>{
  const bridge={...academic,bootstrap:async()=>({token:'other-private-token',user:{id:'other',email:'other@example.edu'}})};
- const local=createCampusApp({bridgeEnabled:true,origins:[origin],linkKey:key,academic:bridge}).listen(0);await new Promise(r=>local.once('listening',r));
+ const local=createCampusApp({reviewPublication:async()=>({decision:'approved'}),videoProbe:async()=>1,bridgeEnabled:true,origins:[origin],linkKey:key,academic:bridge}).listen(0);await new Promise(r=>local.once('listening',r));
  const address=`http://127.0.0.1:${local.address().port}/api/campus`;
  try {
   const login=await fetch(address+'/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({identity:student.email,password:'TestPass!234'})});

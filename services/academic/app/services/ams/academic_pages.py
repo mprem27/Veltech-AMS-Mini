@@ -57,6 +57,13 @@ _HEADERS = {
     'labMark': {'labmarks','practicalmark','practicalmarks', 'labmark','laboratorymarks','practicalinternalmarks'}, 'assignmentMark': {'assignment','assignmentmarks', 'assignmentmark','assignmenttotal','totalassignmentmarks'}, 'internalMark': {'internalmark','internalmarks','finalinternalmark','finalinternalmarks','totalinternal', 'finalinternal','internalassessment','internalassessmentmarks','internal','iamarks','ciamarks','continuousinternalassessment'},
 }
 
+for _number in range(1,11):
+    _roman=('I','II','III','IV','V','VI','VII','VIII','IX','X')[_number-1]
+    for _prefix,_aliases in [('assignmentMark',('assignment','assignmentmark','assignmentmarks','ass','asgn')),('labMark',('lab','labmark','labmarks','practical')),('testMark',('test','testmark','testmarks','unittest','cat','cia')),('midTestMark',('midtest','midterm','midtestmark','mt'))]:
+        _key=_prefix+str(_number)
+        _HEADERS.setdefault(_key,set()).update(alias+str(_number) for alias in _aliases)
+        _HEADERS[_key].update(alias+_roman.lower() for alias in _aliases)
+
 
 def _normalized(value: str) -> str:
     return re.sub(r'[^a-z0-9]', '', value.lower())
@@ -252,9 +259,9 @@ def parse_academic_page(html: str, identifiers=()) -> dict[str, list[dict[str, A
                     result['status'] = row['resultStatus']
                 _append_unique(output, seen, 'results', result)
             for label,fields in (
-                ('Test marks',('testMark1','testMark2','testMark3')),
-                ('Mid-test marks',('midTestMark1','midTestMark2')),
-                ('Lab marks',('labMark',)),('Assignment marks',('assignmentMark',)),
+                ('Test marks',tuple('testMark'+str(i) for i in range(1,11))),
+                ('Mid-test marks',tuple('midTestMark'+str(i) for i in range(1,11))),
+                ('Lab marks',('labMark',)+tuple('labMark'+str(i) for i in range(1,11))),('Assignment marks',('assignmentMark',)+tuple('assignmentMark'+str(i) for i in range(1,11))),
                 ('Final internal',('internalMark',)),
             ):
                 marks = {field:row[field] for field in fields if row.get(field)}
@@ -435,7 +442,8 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
             async for response in iter_module_views(session, page, adapter, budget):
                 from app.services.ams.report_views import selected_report_choice,report_choices
                 for choice in report_choices(response.text,str(response.url)):
-                    if re.fullmatch(r'(?:(?:SS|WS|SW)\d{4}|[1-9]|1[0-6])',choice['value']) and choice['value'] not in output['availableTerms']:output['availableTerms'].append(choice['value'])
+                    term=choice.get('semester',choice['value'])
+                    if re.fullmatch(r'(?:(?:SSS|SWS|SS|WS|SW)\d{4}|[1-9]|1[0-6])',term) and term not in output['availableTerms']:output['availableTerms'].append(term)
                 selected=selected_report_choice(response.text,str(response.url))
                 if selected:response.extensions['ams_report']=selected
                 async def views():
@@ -451,7 +459,8 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
                     selection = view.extensions.get('ams_report',{})
                     if selection:
                         for row in part['results']:
-                            row.setdefault('semester',selection['value'])
+                            row.setdefault('semester',selection.get('semester',selection['value']))
+                            if selection.get('semester'):row['sourceSelection']=selection['value']
                             row.setdefault('resultType',selection.get('resultType') or selection['kind'])
                             if selection['kind']=='semester-grades':
                                 row['examinationSession'] = selection['value']

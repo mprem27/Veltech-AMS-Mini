@@ -102,7 +102,8 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
             settings.setAllowFileAccessFromFileURLs(false); settings.setAllowUniversalAccessFromFileURLs(false);
             settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
             settings.setJavaScriptCanOpenWindowsAutomatically(false); settings.setSupportMultipleWindows(false);
-            settings.setMediaPlaybackRequiresUserGesture(true); settings.setGeolocationEnabled(true);
+            // React limits playback to the active foreground reel; sound starts in the app.
+            settings.setMediaPlaybackRequiresUserGesture(false); settings.setGeolocationEnabled(true);
             if (Build.VERSION.SDK_INT >= 26) settings.setSafeBrowsingEnabled(true);
             CookieManager.getInstance().setAcceptCookie(true); CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
             web.setWebViewClient(new BundledWebClient(this,policy,this::externalLink,this::documentStarted,this::rendererGone));
@@ -305,7 +306,11 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
         updateTimeout = () -> failUpdate("The update approval timed out. Check for updates again."); main.postDelayed(updateTimeout,300_000);
         io.execute(() -> {
             try {
-                File downloaded = NativeApkUpdater.download(this,policy,url,sha,version);
+                File downloaded = NativeApkUpdater.download(this,policy,url,sha,version,(bytes,total,elapsed) -> runOnUiThread(() -> {
+                    if (destroyed || !updateActive || operation != updateSerial || !documents.isCurrent(document)) return;
+                    String detail = "{\"bytes\":"+bytes+",\"total\":"+total+",\"elapsed\":"+elapsed+"}";
+                    web.evaluateJavascript("window.dispatchEvent(new CustomEvent('veltech:apk-progress',{detail:"+detail+"}));",null);
+                }));
                 runOnUiThread(() -> {
                     if (destroyed || !updateActive || operation != updateSerial || !documents.isCurrent(document)) { downloaded.delete(); return; }
                     updateFile = downloaded;

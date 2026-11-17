@@ -1,3 +1,4 @@
+import {reviewPublication} from '../services/community-review.js';
 import Story from '../../models/Story.js';
 import StoryArchive from '../../models/StoryArchive.js';
 import Reel from '../../models/Reel.js';
@@ -130,7 +131,9 @@ export function registerMediaSocial(router,config) {
     const video=await ownedMedia(req.user,req.body.videoId || req.body.video,'video');
     const thumbnail=req.body.thumbnail?await ownedMedia(req.user,req.body.thumbnail,'image'):'';
     const eventId=await assertEvent(req.body.eventId);
-    const reel=await Reel.create({user:req.user._id,caption:caption.trim(),video,thumbnail,isMuted,eventId,...overlay,...publicationInput(req.body,req.user)});
+    const payload={caption:caption.trim(),video,thumbnail,isMuted,eventId,...overlay,...publicationInput(req.body,req.user)};
+    const review=await reviewPublication(req.user,'reel',payload,config);if(review)return res.status(202).json(review);
+    const reel=await Reel.create({user:req.user._id,...payload});
     await notifyMentions({actor:req.user,content:{...reel.toObject(),user:req.user},reel:reel._id});res.status(201).json({id:reel.id});
   });
   router.patch('/reels/:id',config.auth,async(req,res)=>{
@@ -138,6 +141,7 @@ export function registerMediaSocial(router,config) {
     const fields=overlayInput({...req.body,visibility:req.body.visibility ?? reel.visibility ?? 'account'});
     if(req.body.caption!==undefined){if(typeof req.body.caption!=='string'||req.body.caption.length>2200)fail(400,'Caption must be at most 2,200 characters');fields.caption=req.body.caption.trim();}
     if(req.body.eventId!==undefined)fields.eventId=await assertEvent(req.body.eventId);
+    const review=await reviewPublication(req.user,'reel',fields,config,{editTarget:reel._id});if(review)return res.status(202).json(review);
     await Reel.updateOne({_id:reel._id,user:req.user._id},{$set:fields},{runValidators:true});res.json({success:true});
   });
   router.put('/reels/:id/like',config.auth,async(req,res)=>{

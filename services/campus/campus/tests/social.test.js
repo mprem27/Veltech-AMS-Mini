@@ -14,7 +14,7 @@ const origin='http://localhost:5180';
 before(async()=>{
   await mongoose.connect(`mongodb://127.0.0.1:27017/campus_test_social_${process.pid}`);
   await Promise.all([User.init(),Session.init(),Follow.init()]);
-  server=createCampusApp({origins:[origin]}).listen(0);
+  server=createCampusApp({reviewPublication:async()=>({decision:'approved'}),videoProbe:async()=>1,origins:[origin]}).listen(0);
   await new Promise(resolve=>server.once('listening',resolve));
   base=`http://127.0.0.1:${server.address().port}/api/campus`;
 });

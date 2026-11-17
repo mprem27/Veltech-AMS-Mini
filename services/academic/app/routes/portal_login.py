@@ -65,16 +65,18 @@ async def _session(body:LoginInput,db):
         try:challenge=await prepare_challenge('browser:'+body.owner)
         except SourceLoginBusy:raise
         except Exception:raise HTTPException(502,'Could not prepare AMS sign-in. Retry when the portal is available.')
-        # Only the browser answers an actual upstream challenge. Credentials are never retained.
-        if body.requireChallenge or challenge.get('requiresCaptcha'):
-            return {'verificationRequired':True,'challenge':challenge}
-        challenge_id=challenge['challengeId']
+        # Primary sign-in always needs an official, browser-answered CAPTCHA.
+        if challenge.get('requiresCaptcha') is not True:
+            raise HTTPException(502,'The university CAPTCHA could not be loaded. Reload and try again.')
+        return {'verificationRequired':True,'challenge':challenge}
     adapter=None;prepared=None;portal=None;sid=None;retained=False
     try:
         async with source_login_admission.slot():
             try:prepared=await take_challenge('browser:'+body.owner,challenge_id)
             except ValueError as error:raise HTTPException(409,str(error))
-            if prepared.get('requiresCaptcha') and not body.answer.strip():
+            if prepared.get('requiresCaptcha') is not True:
+                raise HTTPException(409,'Load a fresh university CAPTCHA and try again.')
+            if not body.answer.strip():
                 raise HTTPException(400,'Enter the university CAPTCHA. Load a fresh challenge and retry.')
             adapter=AmsAdapter()
             portal=await adapter.login(body.username.strip(),body.password,captcha=body.answer,prepared=prepared)

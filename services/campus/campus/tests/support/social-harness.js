@@ -2,13 +2,13 @@ import {duplicateKey} from '../../security.js';
 import express from 'express';
 import mongoose from 'mongoose';
 import User from '../../../models/User.js';
-export async function harness(name,register) {
+export async function harness(name,register,options={}) {
   await mongoose.connect(`mongodb://127.0.0.1:27017/campus_test_v13_${name}_${process.pid}`);
   await User.init();
   const app=express();app.use(express.json());
   const router=express.Router();
   const auth=async(req,_res,next)=>{const id=req.headers['x-test-user'];req.user=typeof id==='string'&&/^[a-f0-9]{24}$/i.test(id)?await User.findById(id):null;if(!req.user){const error=new Error('Sign in');error.status=401;throw error;}next();};
-  register(router,{auth});app.use(router);
+  register(router,{auth,reviewPublication:async()=>({decision:'approved'}),videoProbe:async()=>1,...options});app.use(router);
   app.use((_req,res)=>res.status(404).json({message:'Endpoint not found'}));
   app.use((error,_req,res,_next)=>res.status(error.status || (duplicateKey(error)?409:error.name==='ValidationError'?400:500)).json({message:error.message}));
   const server=app.listen(0);await new Promise(resolve=>server.once('listening',resolve));

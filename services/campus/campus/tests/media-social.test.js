@@ -14,7 +14,7 @@ let app,owner,viewer,outsider;
 before(async()=>{app=await harness('media_social',registerMediaSocial);await initializeMediaSocialIndexes();await Follow.init();});
 after(async()=>app.close());
 beforeEach(async()=>{await clearCollections();owner=await member('owner');viewer=await member('viewer');outsider=await member('outsider');});
-async function upload(kind='video',user=owner){return CampusMedia.create({owner:user._id,key:Math.random().toString(36).slice(2),mime:kind==='video'?'video/mp4':'image/png',kind,size:30});}
+async function upload(kind='video',user=owner){return CampusMedia.create({owner:user._id,key:Math.random().toString(36).slice(2),mime:kind==='video'?'video/mp4':'image/png',kind,durationSeconds:1,size:30});}
 const call=(path,user=viewer,method='GET',body)=>app.call(path,{user,method,body});
 async function reel(fields={}){const media=await upload();return Reel.create({user:owner._id,video:mediaUrl(media._id),...fields});}
 async function event(){return Event.create({createdBy:owner._id,title:'Technical symposium',image:'poster',date:new Date(Date.now()+86400000),time:'12:00',location:'Hall'});}

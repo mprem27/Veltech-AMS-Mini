@@ -2,9 +2,9 @@ import {academicNumber} from './gpa.js';
 import {resultAssessmentFields,hasResultMark,resultReportLabel,resultReportGroups,academicYearKey,compareAcademicTerms} from './academic-results.js';
 
 export const marksDivisions={
- unit:{label:'Unit tests',fields:['testMark1','testMark2','testMark3','midTestMark1','midTestMark2']},
- lab:{label:'Lab',fields:['labMark']},
- internal:{label:'Internal',fields:['assignmentMark','internalMark']},
+ unit:{label:'Unit tests',fields:Object.keys(resultAssessmentFields).filter(key=>/^(?:testMark|midTestMark)/.test(key))},
+ lab:{label:'Lab',fields:Object.keys(resultAssessmentFields).filter(key=>/^labMark/.test(key))},
+ internal:{label:'Internal',fields:Object.keys(resultAssessmentFields).filter(key=>/^(?:assignmentMark|internalMark)/.test(key))},
 };
 export function academicSemesterKey(value){
  const text=String(value ?? '').trim().replace(/^(?:semester|sem)\s*[-:]?\s*/i,'').toUpperCase();
@@ -20,8 +20,9 @@ function semesterOptions(rows){
 }
 export function selectMarks(rows=[],filters={}){
  const division=Object.hasOwn(marksDivisions,filters.division)?filters.division:'unit',definition=marksDivisions[division];
- const fields=definition.fields.filter(field=>!filters.assessment || filters.assessment==='all' || filters.assessment===field);
  const pool=rows.filter(row=>assessmentRow(row) && (!filters.year || filters.year==='all' || academicYearKey(row.semester)===String(filters.year))),query=String(filters.query || '').trim().toLocaleLowerCase();
+ const baseline=['testMark1','testMark2','testMark3','midTestMark1','midTestMark2','labMark','assignmentMark','internalMark'];
+ const fields=definition.fields.filter(field=>(baseline.includes(field) || pool.some(row=>hasResultMark(row,field))) && (!filters.assessment || filters.assessment==='all' || filters.assessment===field));
  const sourceRows=pool.filter(row=>(!filters.report || filters.report==='all' || resultReportLabel(row)===filters.report));
  const semesterRows=sourceRows.filter(row=>(!filters.semester || filters.semester==='all' || academicSemesterKey(row.semester)===academicSemesterKey(filters.semester)));
  const selected=semesterRows.filter(row=>(!filters.session || filters.session==='all' || String(row.examinationSession || '')===filters.session) && (!query || `${row.courseCode || row.subjectCode || ''} ${row.courseName || row.subjectName || ''}`.toLocaleLowerCase().includes(query)) && (fields.some(field=>hasResultMark(row,field)) || (!hasMarks(row) && (!filters.assessment || filters.assessment==='all'))));

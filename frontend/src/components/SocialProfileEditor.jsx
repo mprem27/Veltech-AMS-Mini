@@ -31,7 +31,7 @@ export default function SocialProfileEditor({onClose,onSaved}={}) {
  const save=async event=>{
   event.preventDefault();if(busy||loading||!loaded)return;if(availability==='That username is already taken'){setError(availability);return;}setBusy(true);setError('');
   try {
-   const body=socialProfileBody(draft),upload=file?await uploadSocialFile(file,mode):null;if(upload)body.image=upload.url;
+   const body=socialProfileBody(draft),upload=file?await uploadSocialFile(file,mode,{purpose:'profile'}):null;if(upload)body.image=upload.url;
    if(mode==='connected'){await request('/members/me',{method:'PATCH',body});await refresh();}
    else updateDemo(state=>applyDemoSocialProfile(state,body));
    notify('Your social profile is updated');onSaved?.();if(onClose)onClose();else navigate(`/members/${encodeURIComponent(body.username)}`);
