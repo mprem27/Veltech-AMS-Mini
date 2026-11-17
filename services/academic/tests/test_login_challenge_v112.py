@@ -5,7 +5,7 @@ from app.routes.portal_login import LoginInput,session
 
 class FreshChallengeTests(unittest.IsolatedAsyncioTestCase):
  async def test_fresh_login_always_prepares_a_browser_challenge_before_credentials_are_used(self):
-  challenge={'challengeId':'fresh-session-fixture-12345','requiresCaptcha':False,'display':''}
+  challenge={'challengeId':'fresh-session-fixture-12345','requiresCaptcha':True,'display':''}
   with patch('app.routes.portal_login.prepare_challenge',new_callable=AsyncMock,return_value=challenge),patch('app.routes.portal_login.take_challenge',new_callable=AsyncMock) as take,patch('app.routes.portal_login.AmsAdapter') as adapter:
    result=await session(LoginInput(owner='a'*64,username='fixture',password='synthetic',requireChallenge=True),db=MagicMock())
    self.assertTrue(result['verificationRequired']);take.assert_not_awaited();adapter.assert_not_called()

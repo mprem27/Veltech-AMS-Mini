@@ -32,7 +32,7 @@ export function nativeRequest(type,payload={}, {timeout=30000,signal}={}){
   const cancel=()=>finish(aborted());
   const finish=(error,result)=>{if(!state.pending.has(id))return;state.pending.delete(id);clearTimeout(timer);signal?.removeEventListener('abort',cancel);error?reject(error):resolve(result);};
   state.pending.set(id,{finish,type});
-  timer=setTimeout(()=>finish(new Error('The Android action did not finish. Please try again.')),Math.min(180000,Math.max(1000,timeout)));
+  timer=setTimeout(()=>finish(new Error('The Android action did not finish. Please try again.')),Math.min(300000,Math.max(1000,timeout)));
   signal?.addEventListener('abort',cancel,{once:true});
   try{value.postMessage(message);}catch(error){finish(error);}
  });
@@ -90,7 +90,7 @@ export async function downloadNativeApk(value){
  const origin=globalThis.location?.origin || globalThis.window?.location?.origin;
  let url;try{url=new URL(release.url,origin);}catch{throw new Error('The Android appâ€™s HTTPS address is unavailable. Reopen the app.');}
  if(url.protocol!=='https:' || url.origin!==origin)throw new Error('The Android update must use this appâ€™s HTTPS address.');
- return nativeRequest('downloadApk',{url:url.href,sha256:release.sha256,versionCode:release.versionCode},{timeout:180000});
+ return nativeRequest('downloadApk',{url:url.href,sha256:release.sha256,versionCode:release.versionCode},{timeout:300000});
 }
 export function shareNative(value){
  const title=String(value?.title || '').slice(0,150),text=String(value?.text || '').slice(0,2000),url=String(value?.url || '');

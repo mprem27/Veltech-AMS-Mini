@@ -1,3 +1,4 @@
+import {probeVideo,communityPolicy,CommunitySubmission} from './community-review.js';
 import {hasAdminAction} from '../../../../shared/admin-access.mjs';
 import mongoose from 'mongoose';
 import path from 'node:path';
@@ -10,7 +11,7 @@ const {Schema}=mongoose;
 export const CampusMedia=mongoose.models.CampusMedia || mongoose.model('CampusMedia',new Schema({
  owner:{type:Schema.Types.ObjectId,ref:'User',required:true,index:true},key:{type:String,required:true,unique:true},
  mime:{type:String,required:true},kind:{type:String,enum:['image','video'],required:true},size:{type:Number,required:true},
- visibility:{type:String,enum:['public','followers','private'],default:'private'},orphanedAt:Date
+ visibility:{type:String,enum:['public','followers','private'],default:'private'},durationSeconds:Number,orphanedAt:Date
 },{timestamps:true}));
 export const mediaUrl=id=>`/api/campus/media/${String(id?._id ?? id)}`;
 export function mediaId(value){
@@ -62,6 +63,7 @@ export async function canAccessMedia(user,item) {
  const viewer=String(user._id ?? user.id),ownerId=String(item.owner);
  if(viewer===ownerId)return true;
  const owner=await User.findById(ownerId).select('_id isPrivate isActive');if(!owner)return false;
+ if(hasAdminAction(user,'moderation','view') && await CommunitySubmission.exists({owner:item.owner,mediaIds:item._id,state:{$in:['pending','approving','rejected']}}))return true;
  const references=await activeReferences(item);
  if(hasAdminAction(user,'moderation','view') && references.some(row=>row.moderatable))return true;
  if(owner.isActive===false)return false;
@@ -101,7 +103,7 @@ export function createMediaStore(config={}) {
   if(!['public','followers','private'].includes(visibility))fail(400,'Choose a valid media visibility.');
   const info=inspectMedia(bytes),key=crypto.randomBytes(24).toString('hex');
   await fs.mkdir(directory,{recursive:true,mode:0o700});await fs.writeFile(path.join(directory,key),bytes,{flag:'wx',mode:0o600});
-  try{return await CampusMedia.create({owner:user._id ?? user.id,key,...info,visibility});}
+  try{if(info.kind==='video'){const duration=await probeVideo(path.join(directory,key),config),policy=await communityPolicy();if(!Number.isFinite(duration)||duration<=0)fail(400,'This video has no readable duration.');if(duration>policy.maxReelSeconds)fail(413,`Videos are limited to ${policy.maxReelSeconds} seconds.`);info.durationSeconds=duration;}return await CampusMedia.create({owner:user._id ?? user.id,key,...info,visibility});}
   catch(error){await fs.unlink(path.join(directory,key)).catch(()=>{});throw error;}
  },pathFor(item){if(!/^[a-f0-9]{48}$/.test(item.key))fail(404,'Media not found.');return path.join(directory,item.key);}};
 }

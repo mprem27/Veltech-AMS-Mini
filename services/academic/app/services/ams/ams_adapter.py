@@ -19,12 +19,37 @@ class AmsChallengeRequired(RuntimeError):
 
 def parse_login_form(html: str) -> dict[str, Any]:
     soup = BeautifulSoup(html, 'html.parser')
-    fields = {item['name']: item.get('value', '') for item in soup.select('input[type="hidden"][name]')}
-    challenge = soup.select_one('.captcha')
-    display = challenge.get_text(' ', strip=True) if challenge else ''
-    if any('{{' in value for value in fields.values()) or '{{' in display:
-        raise AmsChallengeRequired('AMS returned an unrendered login template. Use the official Login.aspx page.')
-    return {'fields': fields, 'requiresCaptcha': soup.select_one('input[name="captcha"]') is not None, 'challenge': display}
+    controls = soup.find_all('input')
+    captcha = next((node for node in controls if str(node.get('type','text')).lower() not in {'hidden','submit','button'} and re.search(r'captcha|capcha',str(node.get('name',''))+' '+str(node.get('id','')),re.I)),None)
+    form = captcha.find_parent('form') if captcha else soup.find('form')
+    scope = form or soup
+    fields = {item['name']: item.get('value', '') for item in scope.select('input[type="hidden"][name]')}
+    display = ''
+    for node in scope.find_all(['span','div','code','strong','p','label']):
+        if not re.search(r'captcha|capcha',str(node.get('id',''))+' '+str(node.get('class','')),re.I):continue
+        if node.has_attr('hidden') or re.search(r'display\s*:\s*none|visibility\s*:\s*hidden',node.get('style',''),re.I):continue
+        text = node.get_text(' ',strip=True)
+        if re.fullmatch(r'[A-Za-z0-9-]{4,32}',text) and text.upper() not in {'CAPTCHA','CAPCHA','RELOAD','REFRESH','ENTER','CODE'}:
+            display=text;break
+    image = next((node for node in scope.find_all('img') if re.search(r'captcha|capcha',str(node.get('id',''))+' '+str(node.get('class',''))+' '+str(node.get('src',''))+' '+str(node.get('alt','')),re.I)),None)
+    if any('{{' in value or '<%' in value for value in fields.values()) or '{{' in display:
+        raise AmsChallengeRequired('The university login page was not rendered. Please try again shortly.')
+    password = scope.find('input',attrs={'type':re.compile('^password$',re.I)})
+    username = next((node for node in scope.find_all('input') if str(node.get('type','text')).lower() in {'text','email'} and node is not captcha and re.search(r'user|login|vtu',str(node.get('name',''))+' '+str(node.get('id','')),re.I)),None)
+    return {'fields':fields,'requiresCaptcha':captcha is not None,'challenge':display,
+            'challengeImageUrl':image.get('src','') if image else '',
+            'captchaField':captcha.get('name','captcha') if captcha else 'captcha',
+            'usernameField':username.get('name','username') if username else 'username',
+            'passwordField':password.get('name','password') if password else 'password',
+            'formAction':form.get('action','') if form else ''}
+
+
+def captcha_image_data(data,content_type):
+    import base64
+    mime=content_type.split(';',1)[0].strip().lower()
+    valid=(mime=='image/png' and data.startswith(b'\x89PNG\r\n\x1a\n') or mime=='image/jpeg' and data.startswith(b'\xff\xd8\xff') or mime=='image/gif' and data[:6] in {b'GIF87a',b'GIF89a'} or mime=='image/webp' and data[:4]==b'RIFF' and data[8:12]==b'WEBP')
+    if not valid or not 12<=len(data)<=131072:raise AmsChallengeRequired('The verification image could not be loaded. Reload the code.')
+    return 'data:'+mime+';base64,'+base64.b64encode(data).decode('ascii')
 
 
 class AmsAuthenticationError(Exception):
@@ -111,10 +136,30 @@ class AmsAdapter:
         try:
             response = await client.get(self.LOGIN_URL)
             response.raise_for_status()
-            return {'client': client, **parse_login_form(response.text)}
+            form=parse_login_form(response.text)
+            if form['challengeImageUrl']:
+                image_url=urljoin(str(response.url),form['challengeImageUrl']);parts=urlsplit(image_url)
+                if parts.scheme!='https' or parts.hostname!='ams.veltech.edu.in' or parts.port not in (None,443) or parts.username or parts.password:
+                    raise AmsChallengeRequired('The verification image is unavailable. Reload the code.')
+                async with client.stream('GET',image_url,follow_redirects=False) as image_response:
+                    image_response.raise_for_status();data=bytearray()
+                    async for chunk in image_response.aiter_bytes():
+                        data.extend(chunk)
+                        if len(data)>131072:raise AmsChallengeRequired('The verification image is too large.')
+                    form['challengeImage']=captcha_image_data(bytes(data),image_response.headers.get('content-type',''))
+            if form['requiresCaptcha'] and not (form['challenge'] or form.get('challengeImage')):
+                raise AmsChallengeRequired('The university verification code could not be loaded. Reload and try again.')
+            return {'client':client,**form}
         except BaseException:
             await client.aclose()
             raise
+
+    def _login_action(self,form):
+        value=urljoin(self.LOGIN_URL,form.get('formAction') or self.VALIDATION_URL)
+        parts=urlsplit(value)
+        if parts.scheme!='https' or parts.hostname!='ams.veltech.edu.in' or parts.port not in (None,443) or parts.username or parts.password or parts.query or parts.fragment or parts.path.lower() not in {'/login.aspx','/validation.aspx'}:
+            raise AmsChallengeRequired('The university login form changed. Please try again later.')
+        return value
 
     async def login(
         self,
@@ -189,12 +234,12 @@ class AmsAdapter:
             # =================================================
 
             validation_response = await client.post(
-                self.VALIDATION_URL,
+                self._login_action(form),
                 data={
                     **form['fields'],
-                    "username": username,
-                    "password": password,
-                    **({'captcha': captcha.strip()} if captcha else {}),
+                    form.get('usernameField','username'):username,
+                    form.get('passwordField','password'):password,
+                    **({form.get('captchaField','captcha'):captcha.strip()} if captcha else {}),
                 },
                 headers={
                     "Content-Type": (

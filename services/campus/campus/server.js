@@ -1,3 +1,4 @@
+import {registerCommunityReview,CommunityPolicy,CommunityRestriction,CommunitySubmission} from './services/community-review.js';
 import {PortalRecovery} from './services/portal-recovery.js';
 import {randomUUID} from 'node:crypto';
 import {safeServiceMessage,connectionMessage} from '../../../shared/service-errors.mjs';
@@ -110,7 +111,7 @@ export function createCampusApp(options={}) {
   registerNotifications(router,config);
   registerAppFeedback(router,config);
   router.get('/health',async(_req,res)=>{await mongoose.connection.db.command({ping:1});res.json({status:'ok',database:'connected'});});
-  registerPublishingOptions(router,config);registerCampusDocuments(router,config);registerExamPlans(router,config);registerExamSeating(router,config);registerAdminMessages(router,config);registerAdminCommunity(router,config);registerEventOperations(router,config);registerAdminDirectory(router,config);registerBatchRules(router,config);registerAuth(router,config);registerIdentity(router,config);registerPortalLogin(router,config);registerMedia(router,config);registerAcademics(router,config);registerEvents(router,config);registerEventExtras(router,config);registerSocial(router,config);registerMediaSocial(router,config);registerCommunityExtras(router,config);registerCommunityReports(router,config);registerActivity(router,config);registerRecommendations(router,config);registerPlacements(router,config);registerManagement(router,config);registerForms(router,config);registerFacultyExams(router,config);
+  registerPublishingOptions(router,config);registerCampusDocuments(router,config);registerExamPlans(router,config);registerExamSeating(router,config);registerAdminMessages(router,config);registerAdminCommunity(router,config);registerCommunityReview(router,config);registerEventOperations(router,config);registerAdminDirectory(router,config);registerBatchRules(router,config);registerAuth(router,config);registerIdentity(router,config);registerPortalLogin(router,config);registerMedia(router,config);registerAcademics(router,config);registerEvents(router,config);registerEventExtras(router,config);registerSocial(router,config);registerMediaSocial(router,config);registerCommunityExtras(router,config);registerCommunityReports(router,config);registerActivity(router,config);registerRecommendations(router,config);registerPlacements(router,config);registerManagement(router,config);registerForms(router,config);registerFacultyExams(router,config);
   registerAppRelease(router,{directory:config.apkDirectory});
   registerSchedules(router,config);
   registerAcademicCalendar(router,config);registerStudentPlans(router,config);registerCommunityPages(router,config);
@@ -157,7 +158,7 @@ if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.
     const count=await Registration.countDocuments({event:e._id,status:{$in:['registered','attended','payment_pending']}});
     await Event.updateOne({_id:e._id,registrationCount:{$exists:false}},{$set:{registrationCount:count}});
   }
-  await Promise.all([CampusDocument.init(),PublishingDirectory.init(),ExamPublicationLock.init(),ExamPlan.init(),FacultyExam.init(),AccountAccessEvent.init(),CampusPost.init(),Placement.init(),AppPolicy.init(),Schedule.init(),AdminAccount.init(),AdminLoginEvent.init(),AdminMessage.init(),AdminDelivery.init(),ModerationAction.init(),EventStaffGrant.init(),ExamSeatingRelease.init(),ExamSeatingEntry.init()]);
+  await Promise.all([CampusDocument.init(),PublishingDirectory.init(),ExamPublicationLock.init(),ExamPlan.init(),FacultyExam.init(),AccountAccessEvent.init(),CampusPost.init(),CommunityPolicy.init(),CommunityRestriction.init(),CommunitySubmission.init(),Placement.init(),AppPolicy.init(),Schedule.init(),AdminAccount.init(),AdminLoginEvent.init(),AdminMessage.init(),AdminDelivery.init(),ModerationAction.init(),EventStaffGrant.init(),ExamSeatingRelease.init(),ExamSeatingEntry.init()]);
   await initializeMediaSocialIndexes();await initializeEventExtraModels();await initializeFormModels();
   const mail=createMailProvider();const app=createCampusApp({mail});let jobsRunning=false;
   const jobs=async()=>{if(jobsRunning)return;jobsRunning=true;try{await refreshNativeInboxes(app.locals.campusConfig);await processAdminDeliveries({mail});await expireAndArchiveStories();if(mail.configured){await processEventReceipts({mail});await processEventReminders({mail});}}catch(error){console.error('Campus scheduled job failed:',error.name);}finally{jobsRunning=false;}};

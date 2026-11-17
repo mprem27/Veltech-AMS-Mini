@@ -1,18 +1,22 @@
-# v1.3.4 verification
+# v1.2.1 verification
 
-Recorded 17 November 2026 (Asia/Calcutta), on the isolated release branch.
+Recorded 17 November 2026, Asia/Calcutta, on isolated branch `codex/v1.2.1-captcha-academics-moderation` against base `89dea67`.
 
-| Current suite | Tests | Passed | Skipped |
+| Current full suite | Tests | Passed | Skipped |
 | --- | ---: | ---: | ---: |
-| Full frontend | 550 | 550 | 0 |
+| Frontend | 556 | 556 | 0 |
+| Campus API | 506 | 506 | 0 |
+| Academic | 272 | 271 | 1 |
 | Android policy/bridge/tooling | 27 | 27 | 0 |
 
-**577 current checks passed, with zero failures.** Runtime npm advisory checks for frontend, Campus and Android reported zero vulnerabilities. Raw dependency graphs remain locked; no library or architecture migration was introduced.
+**1,360 passed, one optional user-PDF fixture skipped, zero failures.** Current runtime npm audits for frontend, Campus and Android each reported zero vulnerabilities. These are advisory checks, not a security guarantee or a scan of all development tooling.
 
-Current tests exercise Community navigation across related routes; CSS navigation in normal flow at five phone widths; author/options/media/actions/caption structure; direct reel comments versus media opening; an embedded reel region that leaves the document/root usable while allocating at most three video players; login acknowledgement/CAPTCHA retry; native installation-link suppression; update prompts for known older installations; equal, newer and unknown installed versions; update dismissal and foreground retries. Existing academic display, cache, session, role, social reaction, media and accessibility regressions remain in the frontend suite.
+Tests cover CAPTCHA text/image parsing, cookie-owned one-use challenges, mandatory primary verification and repeated rejection without authentication; option values behind duplicate semester labels; additional assessment columns and source identity storage; published percentage punctuation and chronological terms; reel-menu save/report actions; measured Android download feedback; private moderation, video limits, ownership, posting restrictions, review concurrency and idempotent notification retries. Existing academic, account/session, role, media privacy, feed and native regressions also ran.
 
-Campus/academic/native implementations, production deployment/signing configuration and original logo bytes were compared against the v1.1.3 baseline and are unchanged. Backend and academic suites were not rerun for this frontend-only update. Their prior verification remains in `VERIFICATION-v1.1.3.md`; those historical counts are not presented as current executions.
+Production web and Android builds succeeded. Android package `in.velstudents.veltechams`, version 1.2.1 / code 20325, min SDK 24 / target 36. Signature verification passed using the test certificate. All **184 web files** matched their APK copies byte-for-byte. The original logo and retained production configuration matched the v1.3.4 workspace bytes. Current APK hashes, signature/badging, test logs and audit JSON are in `evidence/v1.2.1`.
 
-The production web build and Android preview build are required before export. Artifact validation records APK package/version, signature, original logo and byte-for-byte equality of bundled web assets in `evidence/v1.3.4/artifacts.json`. Archive export then checks CRC and every delivery-manifest hash. Preview package is `in.velstudents.veltechams`, version 1.3.4 / code 20324. Updating a production installation requires its original signing key and an appropriate increasing code.
+The archive contains the full source, built web files, run guide and test-signed preview APK. The export validates APK/web coherence; final archive validation checks CRC and every manifest hash. A production update needs its original signing key. No live deployment was performed.
 
-Browser visual review could not start because Computer Use timed out. The CSS/React tests are not screenshots or a device FPS measurement. Live college login/completeness, actual camera/Recents behaviour, closed-app notification delivery and physical-phone visual/performance acceptance remain operator checks. No production release or website was published.
+The test video-duration probe is synthetic: ffprobe is not installed here, and must be available on each Campus upload host before video uploads can work. Unreviewed student posts/reels stay private; no automatic image/video classifier is configured. Human review is required by default.
+
+Direct public AMS access returned HTTP 403 in this environment. No real university account was used, so full live record completeness and university availability remain acceptance checks. Secondary results authentication is unchanged. Browser visual review could not start because Computer Use timed out. Actual phone visuals/FPS, camera/Recents behaviour, closed-app provider delivery and production routing/load are not established by these tests. See `docs/CODE-REVIEW-v1.2.1.md` and `docs/UPGRADE-v1.2.1.md`.

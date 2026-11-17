@@ -1,3 +1,4 @@
+import {reviewPublication} from '../services/community-review.js';
 import {departmentQuery} from '../../../../shared/publishing-directory.mjs';
 import {CampusPost,Notice} from '../models.js';
 import User from '../../models/User.js';
@@ -40,7 +41,9 @@ export function registerSocial(router,config) {
     if(images.length && image && mediaId(image)?.toLowerCase()!==mediaId(images[0]))fail(400,'The cover must be the first photo.');
     const ownedImage=images[0] || (image?mediaUrl((await requireOwnedMedia(req.user,image,{kind:'image'}))._id):'');
     const ownedVideo=video?mediaUrl((await requireOwnedMedia(req.user,video,{kind:'video'}))._id):'';
-    const post=await CampusPost.create({images,user:req.user._id,text:text.trim(),category,image:ownedImage,video:ownedVideo,...styles,...publicationInput(req.body,req.user)});
+    const payload={images,text:text.trim(),category,image:ownedImage,video:ownedVideo,...styles,...publicationInput(req.body,req.user)};
+    const review=await reviewPublication(req.user,'post',payload,config);if(review)return res.status(202).json(review);
+    const post=await CampusPost.create({user:req.user._id,...payload});
     await notifyMentions({actor:req.user,content:{...post.toObject(),user:req.user},post:post._id});res.status(201).json({id:post.id});
   });
   router.patch('/feed/:id',config.auth,async(req,res)=>{
@@ -48,6 +51,7 @@ export function registerSocial(router,config) {
     if(String(post.user._id)!==req.user.id)fail(403,'Only the author can edit this post');
     const {text}=req.body,max=legacy?2200:2200;
     if(typeof text!=='string' || !text.trim() || text.length>max)fail(400,'Write a post up to 2,200 characters');
+    {const review=await reviewPublication(req.user,'post',{text:text.trim()},config,{editTarget:post._id,legacy});if(review)return res.status(202).json(review);}
     await (legacy?LegacyPost:CampusPost).updateOne({_id:post._id,user:req.user._id},{$set:{[legacy?'caption':'text']:text.trim()}});
     res.json({success:true});
   });

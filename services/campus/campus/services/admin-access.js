@@ -24,6 +24,7 @@ export function adminAccessGuard(req,_res,next){
  if(path.endsWith('/community-post'))action='update';
  if(path.endsWith('/export'))action='export';
  if(path.startsWith('/check-in') || /\/check-in$/.test(path) || /\/staff$/.test(path) && !read)action='update';
+ if(/^\/admin\/community-submissions\/[a-f0-9]{24}\/(approve|reject)$/.test(path)){permission='moderation';action='update';}
  if(permission)requireAdminAction(req.user,permission,action);
  next();
 }

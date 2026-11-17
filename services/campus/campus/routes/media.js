@@ -1,3 +1,4 @@
+import {postingAllowed} from '../services/community-review.js';
 import multer from 'multer';
 import fs from 'node:fs';
 import {stat} from 'node:fs/promises';
@@ -9,9 +10,10 @@ export function registerMedia(router,config) {
   if(error){error.status=error.code==='LIMIT_FILE_SIZE'?413:400;error.message=error.code==='LIMIT_FILE_SIZE'?'Files are limited to 25 MB.':'Choose one media file.';return next(error);}
   next();
  }),async(req,res)=>{
+  if(req.body.purpose!=='profile')await postingAllowed(req.user,req.body.purpose==='reel'?'reel':'post');
   if(!req.file)fail(400,'Choose a media file to upload.');
   const item=await store.put(req.user,req.file.buffer,{visibility:req.body.visibility || 'private'});
-  res.status(201).json({id:String(item._id),url:mediaUrl(item._id),kind:item.kind,mime:item.mime,size:item.size,visibility:item.visibility});
+  res.status(201).json({id:String(item._id),url:mediaUrl(item._id),kind:item.kind,mime:item.mime,size:item.size,durationSeconds:item.durationSeconds,visibility:item.visibility});
  });
  router.get('/media/:id',config.auth,async(req,res)=>{
   validateId(req.params.id);const item=await CampusMedia.findById(req.params.id);

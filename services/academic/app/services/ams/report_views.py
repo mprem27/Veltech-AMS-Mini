@@ -36,8 +36,16 @@ def report_choices(html,url):
             return []
     elif not re.fullmatch(r"javascript:setTimeout\('__doPostBack\(\\'ctl00\$MainContent\$YoPList\\',\\'\\'\)', 0\)",str(selects[0].get('onchange',''))):
         return []
-    values = list(dict.fromkeys(str(node.get('value','')) for node in selects[0].find_all('option')
-                               if not node.has_attr('disabled') and re.fullmatch(pattern,str(node.get('value','')))))
+    values=[];terms={}
+    for node in selects[0].find_all('option'):
+        value=str(node.get('value','')).strip();label=node.get_text(' ',strip=True)
+        term=re.sub(r'\s+','',label).upper()
+        if node.has_attr('disabled') or not value or value in values:continue
+        if re.fullmatch(pattern,value):
+            if kind!='semester-grades' and re.fullmatch(r'(?:SSS|SWS|SS|WS|SW)\d{4}',term) and term!=value:terms[value]=term
+        elif re.fullmatch(r'[A-Za-z0-9_-]{1,40}',value) and re.fullmatch(r'(?:SSS|SWS|SS|WS|SW)\d{4}',term):terms[value]=term
+        else:continue
+        values.append(value)
     if kind == 'semester-grades' and form.select('input[type="radio"]'):
         modes = []
         for number,title in ((1,'Regular'),(2,'Arrear'),(3,'Revaluation')):
@@ -52,7 +60,7 @@ def report_choices(html,url):
             return []
         values.sort(key=lambda value:(value.split('.')[1],['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].index(value.split('.')[0])),reverse=True)
         return [{'value':value,'kind':kind,**mode} for mode in modes for value in values[:24]]
-    return [{'value':value,'kind':kind} for value in values[:24]]
+    return [{'value':value,'kind':kind,**({'semester':terms[value]} if value in terms else {})} for value in values[:48]]
 
 
 def report_payload(html,url,value,result_type=None):

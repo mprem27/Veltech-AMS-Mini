@@ -77,7 +77,7 @@ export function registerPortalLogin(router,config){
   }
   if(result.verificationRequired){
    const challenge=result.challenge;
-   if(!challenge || typeof challenge.challengeId!=='string' || typeof challenge.requiresCaptcha!=='boolean')fail(502,'AMS requested unsupported verification. Retry when the portal is available.');
+   if(!challenge || typeof challenge.challengeId!=='string' || challenge.requiresCaptcha!==true)fail(502,'AMS requested unsupported verification. Retry when the portal is available.');
    return res.json({verificationRequired:true,challenge});
   }
   if(req.user && (req.user.portalPrincipal!==result.portalPrincipal || req.user.portalAcademicId!==result.user?.id)){

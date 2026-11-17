@@ -19,12 +19,19 @@ def store_academic_rows(db, student_id, data, *, previous=None):
     updates={};accepted={'summary':0,'records':0,'results':0}
     specs=(('summary','amsAttendanceSummary',('subjectCode',)),
            ('records','amsClassRecords',('subjectCode','date','period')),
-           ('results','results',('courseCode','semester','resultType','examinationSession')))
+           ('results','results',('courseCode','semester','resultType','examinationSession','sourceSelection')))
     for kind, field, keys in specs:
         incoming=data.get(kind) or []
         if not incoming:
             continue
-        merged={tuple(row.get(k,'') for k in keys):row for row in existing.get(field,[]) if isinstance(row,dict)}
+        previous=[row for row in existing.get(field,[]) if isinstance(row,dict)]
+        if kind=='results':
+            # New, explicitly identified selector reports replace only the old
+            # ambiguous copy of that same course/report/term. Other history stays.
+            base_keys=keys[:-1]
+            identified={tuple(row.get(k,'') for k in base_keys) for row in incoming if row.get('sourceSelection')}
+            previous=[row for row in previous if row.get('sourceSelection') or tuple(row.get(k,'') for k in base_keys) not in identified]
+        merged={tuple(row.get(k,'') for k in keys):row for row in previous}
         grouped={}
         for row in incoming:
             key=tuple(row.get(k,'') for k in keys)

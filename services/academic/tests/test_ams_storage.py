@@ -32,3 +32,14 @@ class StorageTests(unittest.TestCase):
   result=store_academic_rows(self.db,str(self.id),{'results':rows})
   self.assertEqual(result['results'],4)
   self.assertEqual(len(self.db.users.find_one({'_id':self.id})['results']),4)
+
+ def test_selector_identity_preserves_duplicate_terms_and_replaces_only_ambiguous_legacy_copy(self):
+  old={'courseCode':'CS101','semester':'SS2324','resultType':'Test marks','testMark1':'5'}
+  other={'courseCode':'OLD2','semester':'WS2324','resultType':'Test marks','testMark1':'9'}
+  self.db.users.update_one({'_id':self.id},{'$set':{'results':[old,other]}})
+  rows=[{**old,'sourceSelection':'1','testMark1':'18'},{**old,'sourceSelection':'100','testMark1':'20'}]
+  store_academic_rows(self.db,str(self.id),{'results':rows})
+  saved=self.db.users.find_one({'_id':self.id})['results']
+  self.assertEqual(len(saved),3)
+  self.assertEqual({row.get('sourceSelection') for row in saved if row['courseCode']=='CS101'},{'1','100'})
+  self.assertTrue(any(row['courseCode']=='OLD2' for row in saved))

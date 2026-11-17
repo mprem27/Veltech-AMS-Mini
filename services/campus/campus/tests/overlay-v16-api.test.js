@@ -14,7 +14,7 @@ after(async()=>app.close());
 
 test('post, reel, story and private archive publish and read the same expanded overlay values',async()=>{
  const image=await CampusMedia.create({owner:owner._id,key:'overlay-image',mime:'image/png',kind:'image',size:30});
- const video=await CampusMedia.create({owner:owner._id,key:'overlay-video',mime:'video/webm',kind:'video',size:30});
+ const video=await CampusMedia.create({owner:owner._id,key:'overlay-video',mime:'video/webm',kind:'video',durationSeconds:1,size:30});
  const overlay={overlayText:'Made on campus',textFont:'editorial',textStyle:'caption',filter:'ink',textX:0,textY:1,textSize:100,textColor:'#123456'};
  const call=(path,method='GET',body)=>app.call(path,{user:owner,method,body});
  const post=await call('/feed','POST',{...overlay,text:'A new campus project',image:mediaUrl(image._id)});

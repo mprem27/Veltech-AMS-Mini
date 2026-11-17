@@ -9,6 +9,12 @@ import {downloadNativeApk,shareNative} from '../lib/native-app.js';
 export default function AndroidUpdates({onAccepted}={}){
  const [release,setRelease]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[requested,setRequested]=useState(false),[sharing,setSharing]=useState(false),[shareFeedback,setShareFeedback]=useState('');
  const active=useRef(true),read=useRef(null),revision=useRef(0),installation=useInstallation(androidLaunch),[installing,setInstalling]=useState(false),[installFeedback,setInstallFeedback]=useState('');
+ const [download,setDownload]=useState(null);
+ useEffect(()=>{if(!installing)return;const started=Date.now();let last=started;
+  const progress=e=>{const d=e.detail;if(!d || !Number.isSafeInteger(d.bytes) || !Number.isSafeInteger(d.total) || d.bytes<0 || d.total<=0 || d.bytes>d.total)return;last=Date.now();setDownload({bytes:d.bytes,total:d.total,slow:d.elapsed>=8000 && d.bytes/(d.elapsed/1000)<32768});};
+  const timer=setInterval(()=>{if(Date.now()-last>=8000)setDownload(current=>({...current,slow:true}));},1000);
+  window.addEventListener('veltech:apk-progress',progress);return()=>{clearInterval(timer);window.removeEventListener('veltech:apk-progress',progress);};
+ },[installing]);
  async function check(){
   read.current?.abort();const abort=new AbortController();read.current=abort;const ticket=++revision.current;
   setBusy(true);setError('');setRequested(false);
@@ -19,7 +25,7 @@ export default function AndroidUpdates({onAccepted}={}){
  useEffect(()=>{active.current=true;void check();return()=>{active.current=false;revision.current++;read.current?.abort();};},[]);
  async function installAndroid(){
   if(installing || installation.pending || !installation.versionCode || release.versionCode<=installation.versionCode)return;
-  setInstalling(true);setInstallFeedback('');setError('');
+  setDownload({bytes:0,total:release.bytes,slow:false});setInstalling(true);setInstallFeedback('');setError('');
   try{const result=await downloadNativeApk(release);if(active.current){onAccepted?.();setInstallFeedback(result?.installerOpened?'Android installer opened. Confirm Update to finish.':'Review Android’s installation prompt to continue.');}}
   catch(e){if(active.current && e.name!=='AbortError')setError(e.message);}
   finally{if(active.current)setInstalling(false);}
@@ -45,8 +51,9 @@ export default function AndroidUpdates({onAccepted}={}){
   {release?.available?<>
    <p>Version {release.versionName} · {(release.bytes/1048576).toFixed(1)} MB</p>{release.notes?<p>{release.notes}</p>:null}
    <div className="app-install-actions">{installation.native?<Button busy={installing} disabled={installation.pending || !installation.versionCode || release.versionCode<=installation.versionCode} onClick={installAndroid}><Download size={16}/>{installation.pending?'Checking installed app…':installation.versionCode && release.versionCode<=installation.versionCode?'Android app is up to date':'Install Android update'}</Button>:<a className="button primary" href={release.url} download={`veltech-ams-mini-${release.versionName}.apk`} onClick={()=>setRequested(true)}><Download size={16}/>{installation.installed?'Download Android update':'Download Android APK'}</a>}<Button variant="secondary" busy={busy} onClick={check}><RefreshCw size={15}/>Check for updates</Button></div>
+   {installing && download?<div className="apk-download-progress" role="status"><progress max={download.total || 1} value={download.bytes || 0}/><span>{download.total?`${Math.floor((download.bytes || 0)/download.total*100)}% downloaded`:'Connecting…'}</span>{download.slow?<p>Your network is slow. The download is continuing; keep the app open.</p>:null}</div>:null}
    {installFeedback?<p role="status">{installFeedback}</p>:null}
-   {requested?<p role="status" className="apk-download-complete">Download requested. Check your browser’s Downloads, then open the APK. Android will ask you to confirm installation. If the download did not start, check for updates and try again.</p>:null}
+   {requested?<p role="status" className="apk-download-complete">Download requested. Check your browser’s Downloads, then open the APK. Android will ask you to confirm installation. If your network is slow, the file may take longer. Follow progress in your browser’s Downloads. If it did not start, check for updates and try again.</p>:null}
    <p className="page-footnote">Downloaded directly from this website. The server checks the published APK’s SHA-256 before serving it; a changed release requires checking again.</p>
    <div className="apk-share"><strong>Share the Android download</strong><p>The public download page includes this guide and works before sign-in.</p><div className="app-install-actions"><Button variant="secondary" busy={sharing} onClick={share}><Share2 size={16}/>Share download page</Button><Button variant="secondary" onClick={copyApkLink}><Copy size={16}/>Copy APK link</Button></div><a className="apk-domain-link" href={ANDROID_APK_URL}>{ANDROID_APK_URL}</a>{shareFeedback?<p role="status" className="page-footnote">{shareFeedback}</p>:null}</div>
    <details className="apk-verification"><summary>Verify this download</summary><p>Package: {release.packageId}</p><p>SHA-256: <code>{release.sha256}</code></p>{release.certificateSha256?<p>Signing certificate SHA-256: <code>{release.certificateSha256}</code></p>:null}</details>

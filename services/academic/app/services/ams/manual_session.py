@@ -1,6 +1,6 @@
 """Short-lived, account-bound manual CAPTCHA sessions; no passwords are retained."""
 import asyncio,secrets,time
-from app.services.ams.ams_adapter import AmsAdapter
+from app.services.ams.ams_adapter import AmsAdapter, AmsChallengeRequired
 from app.services.ams.login_admission import SourceLoginBusy, source_login_admission
 
 _sessions={}
@@ -17,6 +17,8 @@ async def prepare_challenge(owner):
         prepared=await AmsAdapter().prepare_login()
         retired=[];key=None
         try:
+            if prepared.get('requiresCaptcha') is not True:
+                raise AmsChallengeRequired('The university CAPTCHA could not be loaded. Reload the code and try again.')
             try:
                 async with _lock:
                     now=time.monotonic()
@@ -30,7 +32,7 @@ async def prepare_challenge(owner):
                 closed=await asyncio.gather(*(client.aclose() for client in retired),return_exceptions=True)
                 for result in closed:
                     if isinstance(result,BaseException):raise result
-            return {'challengeId':key,'display':prepared['challenge'],'requiresCaptcha':prepared['requiresCaptcha'],'expiresIn':300}
+            return {'challengeId':key,'display':prepared['challenge'],**({'image':prepared['challengeImage']} if prepared.get('challengeImage') else {}),'requiresCaptcha':prepared['requiresCaptcha'],'expiresIn':300}
         except BaseException:
             async with _lock:
                 if key and _sessions.get(key,{}).get('prepared') is prepared:_sessions.pop(key)

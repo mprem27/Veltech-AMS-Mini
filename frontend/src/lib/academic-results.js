@@ -8,11 +8,13 @@ export function academicSemesterNumber(value){
 }
 export const semesterYear=value=>{const number=academicSemesterNumber(value);return number===null?null:Math.ceil(number/2);};
 export function academicSourceTerm(value){
- const match=/^(SS|WS|SW)(\d{2})(\d{2})$/i.exec(String(value ?? '').trim());
+ const match=/^(SSS|SWS|SS|WS|SW)(\d{2})(\d{2})$/i.exec(String(value ?? '').trim());
  if(!match)return null;const start=2000+Number(match[2]),end=2000+Number(match[3]);if(end!==start+1)return null;
- return {year:`${start}-${end}`,yearLabel:`${start}–${end}`,shortYear:`${start}–${match[3]}`,term:match[1].toUpperCase()==='SS'?'Summer':'Winter'};
+ return {year:`${start}-${end}`,yearLabel:`${start}–${end}`,shortYear:`${start}–${match[3]}`,term:/^SS/.test(match[1].toUpperCase())?'Summer':'Winter'};
 }
 export function compareAcademicTerms(a,b){
+ const date=value=>{const match=/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[.\s-]*(20\d{2})$/i.exec(String(value||''));return match?Number(match[2])*12+['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(match[1].toLowerCase()):null;};
+ const ad=date(a),bd=date(b);if(ad!==null&&bd!==null)return ad-bd;
  const left=academicSourceTerm(a),right=academicSourceTerm(b),ln=academicSemesterNumber(a),rn=academicSemesterNumber(b);
  if(left && right)return left.year.localeCompare(right.year) || (left.term==='Winter'?0:1)-(right.term==='Winter'?0:1);
  if(ln!==null && rn!==null)return ln-rn;
@@ -33,6 +35,7 @@ export function semesterToYearShort(value){
  return number===null?(value?`S${String(value).trim()}`:'Not provided'):`Y${Math.ceil(number/2)} S${number}`;
 }
 export const resultAssessmentFields={testMark1:'Test 1',testMark2:'Test 2',testMark3:'Test 3',midTestMark1:'Mid-test 1',midTestMark2:'Mid-test 2',labMark:'Lab',assignmentMark:'Assignment',internalMark:'Final internal'};
+for(let i=1;i<=10;i++)for(const [prefix,label] of [['testMark','Test'],['midTestMark','Mid-test'],['labMark','Lab'],['assignmentMark','Assignment']])resultAssessmentFields[prefix+i] ||= label+' '+i;
 const missingMark=value=>String(value ?? '').trim()==='' || /^(?:\?+|[-–—]+|N\/?A|not updated|not published|not available)$/i.test(String(value ?? '').trim());
 export const hasResultMark=(row,field)=>row[field]!==undefined && row[field]!==null && !missingMark(row[field]);
 export const resultReportLabel=row=>{const report=String(row.resultType || row.sourceReport || 'Results'),source=String(row.sourceReport || '');return source && source!==report?`${report} · ${source}`:report;};
@@ -44,7 +47,7 @@ export function filterResults(rows=[],filters={}){
 // a semester GPA is never mistaken for an overall value or percentage.
 export function publishedResultSummary(summary=[]){
  const overall=summary.filter(row=>!String(row.semester ?? '').trim());
- const read=(pattern,percentage=false)=>{const values=[...new Set(overall.filter(row=>pattern.test(String(row.label || '').trim())).map(row=>academicNumber(percentage?String(row.value ?? '').trim().replace(/%$/,'').trim():row.value)).filter(value=>value!==null && value<=(percentage?100:10)))];return values.length===1?values[0]:null;};
+ const read=(pattern,percentage=false)=>{const values=[...new Set(overall.filter(row=>pattern.test(String(row.label || '').trim().replace(/[.:]+/g,'').replace(/\s+/g,' ').trim())).map(row=>academicNumber(percentage?String(row.value ?? '').trim().replace(/%$/,'').trim():row.value)).filter(value=>value!==null && value<=(percentage?100:10)))];return values.length===1?values[0]:null;};
  return {cgpa:read(/^(?:overall\s+)?(?:cgpa|cumulative grade point average)$/i),percentage:read(/^(?:(?:overall|aggregate|cumulative)\s+)?(?:percentage|percentage\s*\(\s*%\s*\)|percentage\s*%|%)$/i,true)};
 }
 const course=row=>String(row.courseCode || row.subjectCode || row.code || '').trim().toUpperCase();
@@ -112,7 +115,7 @@ export function resultReportGroups(rows=[]){
  const groups=new Map(),reports=[...new Set(rows.map(row=>String(row.resultType || row.sourceReport || 'Results')))];
  for(const row of rows){
   const report=String(row.resultType || row.sourceReport || 'Results'),semester=String(row.semester ?? '').trim(),session=String(row.examinationSession || '');
-  const sourceReport=String(row.sourceReport || ''),key=JSON.stringify([report,sourceReport,semester,session]);
+  const sourceReport=String(row.sourceReport || ''),key=JSON.stringify([report,sourceReport,semester,session,row.sourceSelection || '']);
   if(!groups.has(key))groups.set(key,{key,report,sourceReport,semester,session,rows:[]});
   groups.get(key).rows.push(row);
  }

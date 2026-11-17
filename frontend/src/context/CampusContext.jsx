@@ -285,7 +285,7 @@ export function CampusProvider({children}) {
   updateDemo(d=>{const p=d.posts.find(p=>p.id===post.id);if(action==='like'){p.likes+=body.liked?1:-1;p.liked=body.liked;}if(action==='save')p.saved=body.saved;if(action==='comments')p.comments.push({id:crypto.randomUUID(),author:{name:d.profile.socialName || d.profile.name},text:body.text});return d;});
  }
  async function compose(body) {
-  if(mode==='connected')return mutate('/feed',body,'POST','Post shared with campus');
+  if(mode==='connected'){const value=await request('/feed',{method:'POST',body});notify(value.pendingReview?value.message:'Post shared with campus');if(!value.pendingReview)await refresh();return value;}
   updateDemo(d=>{d.posts.unshift({id:crypto.randomUUID(),author:{id:d.profile.id,name:d.profile.socialName || d.profile.name,image:d.profile.socialImage || d.profile.photo,socialDepartment:d.profile.socialDepartment},...body,createdAt:new Date().toISOString(),likes:0,liked:false,saved:false,comments:[]});return d;});notify('Your demo post is shared');
  }
  async function editPost(post,text) {
