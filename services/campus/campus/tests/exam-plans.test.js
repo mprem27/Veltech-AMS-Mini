@@ -8,9 +8,9 @@ import path from 'node:path';
 import User from '../../models/User.js';
 import {ExamSeatingRelease,ExamSeatingEntry} from '../models/exam-seating.js';
 import {FacultyExam} from '../models/faculty-exams.js';
-import {AcademicLink} from '../models.js';
+import {AcademicLink,Session} from '../models.js';
 import {createCampusApp} from '../server.js';
-import {encryptToken} from '../security.js';
+import {encryptToken,newToken,hashToken} from '../security.js';
 let server,base,password,directory,owner,student,other;const origin='http://localhost:5173';
 let profile,courses,trusted,parsedOverride;
 before(async()=>{await mongoose.connect(`mongodb://127.0.0.1:27017/campus_test_exam_plans_${process.pid}`);password=await bcrypt.hash('Fictional-password-42',4);directory=await fs.mkdtemp(path.join(os.tmpdir(),'.exam-plans-'));server=createCampusApp({origins:[origin],loginLimit:1000,mediaDirectory:directory,linkKey:'a'.repeat(64),academic:{internal:async()=>parsedOverride || ({rows:[row()],warnings:['Check imported dates.'],requiresReview:true}),request:async(token)=>({identity:{verifiedPrincipal:token==='other-token'?'VTU10002':'VTU10001',verifiedAt:new Date().toISOString()},profile,officialAcademic:trusted?{profile,courses:token==='other-token'?[{courseCode:'CS202'}]:courses,source:'ams'}:undefined,academic:{courses:token==='other-token'?[{courseCode:'CS202'}]:courses}})}}).listen(0);await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}/api/campus`;});
@@ -20,7 +20,8 @@ const row=(extra={})=>({courseCode:'CS101',courseName:'Programming',date:'2030-1
 const metadata=(extra={})=>({title:'Test II',examType:'Mid term',academicYear:'2030–31',term:'Summer semester',department:'',rows:[row(),row({courseCode:'CS202',courseName:'Networks'})],...extra});
 beforeEach(async()=>{for(const c of Object.values(mongoose.connection.collections))await c.deleteMany({});trusted=true;parsedOverride=undefined;profile={branch:'Computer Science and Engineering',semester:'VII',section:'A',batch:'2023',regulation:'R2021'};courses=[{courseCode:'CS-101'}];owner=await member('owner',{role:'admin'});student=await member('student',{portalPrincipal:'vtu10001',portalPrincipalVerifiedAt:new Date(),department:'WRONG SOCIAL DEPARTMENT'});other=await member('other',{portalPrincipal:'vtu10002',portalPrincipalVerifiedAt:new Date()});for(const [u,t]of[[student,'student-token'],[other,'other-token']])await AcademicLink.create({user:u._id,sealedToken:encryptToken(t,'a'.repeat(64))});});
 async function call(url,method='GET',body,auth){const multipart=body instanceof FormData;const r=await fetch(base+url,{method,headers:{Origin:origin,...(body&&!multipart?{'Content-Type':'application/json'}:{}),...(auth?{Cookie:auth.cookie,'X-CSRF-Token':auth.data.csrfToken}:{})},body:body?multipart?body:JSON.stringify(body):undefined});return {status:r.status,data:r.headers.get('content-type')?.includes('json')?await r.json():await r.text(),cookie:r.headers.get('set-cookie')?.split(';')[0],headers:r.headers};}
-const login=u=>call('/login','POST',{identity:u.email,password:'Fictional-password-42'});
+// These eligibility cases begin after verified university sign-in; public login is covered in security-v112.
+const login=async u=>{if(!u.portalPrincipal)return call('/login','POST',{identity:u.email,password:'Fictional-password-42'});const token=newToken(),csrfToken=newToken();await Session.create({user:u._id,tokenHash:hashToken(token),csrfToken,expiresAt:new Date(Date.now()+86400000)});return {status:200,data:{csrfToken},cookie:'campus_session='+token};};
 async function create(auth,input=metadata()){const result=await call('/exam-plans','POST',input,auth);assert.equal(result.status,201,JSON.stringify(result.data));return result.data.plan;}
 async function publish(auth,plan){return call(`/exam-plans/${plan.id}/publish`,'POST',{revision:plan.revision,reviewed:true},auth);}
 test('legacy exams require exact registered course and official academic department',async()=>{for(const r of[row(),row({courseCode:'CS202'})])await FacultyExam.create({...r,title:'Test',department:'CSE',publishedBy:owner._id,publishedByName:'Staff'});const response=await call('/academics/faculty-exams','GET',null,await login(student));assert.equal(response.status,200);assert.deepEqual(response.data.examinations.map(e=>e.courseCode),['CS101']);});

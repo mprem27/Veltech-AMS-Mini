@@ -24,6 +24,7 @@ class ChallengeInput(BaseModel):
     model_config=ConfigDict(extra='forbid')
     owner:str=Field(min_length=32,max_length=128,pattern=r'^[A-Za-z0-9_-]+$')
 class LoginInput(ChallengeInput):
+    requireChallenge:bool=False
     challengeId:str|None=Field(default=None,min_length=20,max_length=100)
     username:str=Field(min_length=1,max_length=100)
     password:str=Field(min_length=1,max_length=200)
@@ -60,7 +61,7 @@ async def session(body:LoginInput,db=Depends(get_db)):
         except SourceLoginBusy:raise
         except Exception:raise HTTPException(502,'Could not prepare AMS sign-in. Retry when the portal is available.')
         # Only the browser answers an actual upstream challenge. Credentials are never retained.
-        if challenge.get('requiresCaptcha'):
+        if body.requireChallenge or challenge.get('requiresCaptcha'):
             return {'verificationRequired':True,'challenge':challenge}
         challenge_id=challenge['challengeId']
     adapter=None;prepared=None;portal=None;sid=None;retained=False
@@ -68,6 +69,8 @@ async def session(body:LoginInput,db=Depends(get_db)):
         async with source_login_admission.slot():
             try:prepared=await take_challenge('browser:'+body.owner,challenge_id)
             except ValueError as error:raise HTTPException(409,str(error))
+            if prepared.get('requiresCaptcha') and not body.answer.strip():
+                raise HTTPException(400,'Enter the university CAPTCHA. Load a fresh challenge and retry.')
             adapter=AmsAdapter()
             portal=await adapter.login(body.username.strip(),body.password,captcha=body.answer,prepared=prepared)
         profile=parse_ams_profile(portal.get('dashboard_html',''))

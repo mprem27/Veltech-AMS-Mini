@@ -1,0 +1,25 @@
+/* Shrink intrinsic grid/flex tracks instead of hiding overflowing records. */
+.workspace,.main-content,.clarity-academics,.academic-layout,.academic-content,.results-workspace,.marks-workspace,.credits-workspace,.results-dashboard,.marks-dashboard,.results-overview,.results-overall,.credit-details,.performance-graph,.performance-scroll,.feed-layout,.feed-main,.v15-feed-layout,.community-page,.v15-feed-post{min-width:0;max-width:100%;box-sizing:border-box}
+.academic-layout{grid-template-columns:minmax(180px,220px) minmax(0,1fr)}
+.academic-content>*{min-width:0;max-width:100%}.academic-report,.academic-report-list,.academic-mobile-records{min-width:0;max-width:100%}
+.results-workspace svg{max-width:100%}.results-workspace .chart-container,.results-workspace figure{min-width:0;max-width:100%}
+.post-text,.social-post-tags,.post-author>div,.community-app-brand{min-width:0;overflow-wrap:anywhere}.post-text{white-space:pre-wrap}
+.v15-feed-post .social-post-media,.v15-feed-post .photo-carousel{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.portal-login-steps{display:flex;gap:10px;padding:0;list-style:none;margin:22px 0;font-size:12px;color:var(--muted)}
+.portal-login-steps li{flex:1;display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--border);padding-bottom:12px}.portal-login-steps li[aria-current=step]{color:var(--primary,#1769bf);border-color:currentColor;font-weight:650}
+.portal-login-steps span{display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;width:24px;height:24px;flex-shrink:0}
+@media(max-width:700px){
+ .app .workspace,.app .main-content{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+ .academic-layout,.clarity-academics .academic-layout{display:grid;grid-template-columns:minmax(0,1fr)!important;width:100%}
+ .academic-content,.clarity-academics .academic-content{padding:16px!important;min-width:0!important;max-width:100%;width:100%;box-sizing:border-box}
+ .results-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.result-summary-card{min-width:0}.result-summary-card p{overflow-wrap:anywhere}.results-primary-filters{min-width:0}
+ .credit-total-hero{min-width:0;gap:12px}.credit-total-hero>div{min-width:0}.credit-total-hero>strong{flex-shrink:0;font-size:42px!important}.credits-summary{min-width:0}.academic-record-heading .button{max-width:100%;white-space:normal}
+ .v15-feed-layout,.feed-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%;max-width:100%;min-width:0!important}
+ .feed-main,.v15-feed-main,.feed-post,.v15-feed-post{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box}
+ .feed-aside{display:none!important}.v15-feed-post .post-text{width:auto;max-width:100%;font-size:14px;line-height:1.65;overflow-wrap:anywhere;word-break:normal}
+ .campus-social-header,.campus-social-header .community-app-brand,.campus-social-header .community-app-actions{min-width:0;max-width:100%}.community-app-brand h1{min-width:0}
+ .portal-login-form{padding:28px 20px max(30px,env(safe-area-inset-bottom));width:100%;min-width:0;box-sizing:border-box}.login-form-content{min-width:0;width:100%;max-width:420px;margin:auto}
+ .portal-login-form input{font-size:16px;min-height:48px}.portal-login-form h2{font-size:25px;line-height:1.3}.portal-login-steps{margin:20px 0}.portal-login-form .captcha-display{font-size:28px;letter-spacing:.16em;padding:18px;overflow-wrap:anywhere}.portal-login-form form>.button{width:100%;min-height:50px}
+}
+/* Decorative fixed backgrounds do not consume compositing work in the APK. */
+html[data-native-shell] .campus-backdrop{display:none}

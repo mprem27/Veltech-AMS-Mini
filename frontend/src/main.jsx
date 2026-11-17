@@ -34,3 +34,5 @@ if (import.meta.env.PROD && !isNativeShell() && 'serviceWorker' in navigator) wi
 
 import './campus-social-v215.css';
 import './release-v111.css';
+import './release-v112.css';
+if(isNativeShell())document.documentElement.dataset.nativeShell='true';

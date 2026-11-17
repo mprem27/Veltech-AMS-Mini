@@ -1,4 +1,5 @@
 import {NativePushDevice} from '../services/native-push.js';
+import {requiresUniversitySignIn} from '../services/portal-password.js';
 import {recordAdminAccess} from '../services/admin-records.js';
 import bcrypt from 'bcrypt';
 import User from '../../models/User.js';
@@ -13,7 +14,7 @@ export function registerAuth(router,config) {
     if(Buffer.byteLength(password,'utf8')>72) fail(400,'Campus passwords must be at most 72 UTF-8 bytes. Reset a longer existing password through the original app before using campus sign-in.');
     const clean=identity.trim().toLowerCase();
     const user=await User.findOne({$or:[{email:clean},{username:clean},{recoveryEmail:clean,recoveryEmailVerifiedAt:{$type:'date'}}]});
-    if(!user || user.isActive===false || user.portalOnly || !await bcrypt.compare(password,user.password)) fail(401,'Incorrect email or password');
+    if(!user || user.isActive===false || requiresUniversitySignIn(user) || !await bcrypt.compare(password,user.password)) fail(401,'Incorrect email or password. University students use the university sign-in screen.');
     if(area==='admin' && campusRole(user)!=='admin' || area==='faculty' && user.role!=='faculty')fail(401,'Incorrect email or password for this sign-in area');
     const {csrfToken}=await issueSession(user,res,config);
     res.json({user:publicUser(user),csrfToken});

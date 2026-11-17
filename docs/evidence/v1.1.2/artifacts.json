@@ -1,0 +1,23 @@
+{
+  "webAssetsMatchApk": 183,
+  "protected": {
+    "android/config.release.json": {
+      "identicalBytes": false,
+      "sameSource": true
+    },
+    "compose.production.yaml": {
+      "identicalBytes": true,
+      "sameSource": true
+    },
+    "compose.postgres.production.yaml": {
+      "identicalBytes": true,
+      "sameSource": true
+    },
+    "frontend/public/assets/hybrid-logo-v236.png": {
+      "identicalBytes": true,
+      "sameSource": true
+    }
+  },
+  "apkBytes": 14027022,
+  "apkSha256": "721e55af906ec9bc551891244189b1c6bde5b0549a94443ed7a45292210d566d"
+}

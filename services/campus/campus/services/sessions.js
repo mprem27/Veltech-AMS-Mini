@@ -28,6 +28,7 @@ export function sessionMiddleware(config){
    if(!config.origins.includes(req.headers.origin))fail(403,'Request origin is not allowed');
    if(req.session && req.headers['x-csrf-token']!==req.session.csrfToken)fail(403,'Security token missing. Refresh the page and retry.');
   }
+  if(req.session && req.headers['sec-fetch-site']==='cross-site')fail(403,'Open the application directly to access your account.');
   // A cookie can change in another tab while this tab still displays its old
   // account. Require the requesting UI and resolved session to agree.
   const expected=req.headers['x-campus-account'];

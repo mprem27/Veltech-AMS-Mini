@@ -6,10 +6,11 @@ import {LayoutDashboard,Users,CalendarDays,ShieldCheck,GraduationCap,Mail,FileTe
 import {useCampus} from '../../context/CampusContext';
 import {useAppPreferences} from '../../context/AppPreferences';
 import {canPublishCommunity,hasAdminAction,isAdminOwner,canAccessAcademics,adminRoleLabel} from '../../../../shared/admin-access.mjs';
-import {adminNavigationFor,adminPageTitle} from '../../lib/admin-workspace';
+import {adminNavigationFor,adminPageTitle,filterAdminNavigation} from '../../lib/admin-workspace';
 import {Avatar,IconButton} from '../../components/UI';
 import RouteLoading from '../../components/RouteLoading';
 import '../../admin-workspace.css';
+import '../../admin-v112.css';
 const SocialCreate=lazy(()=>import('../SocialCreate'));
 const PublishingDirectory=lazy(()=>import('./PublishingDirectory'));
 const CampusDocuments=lazy(()=>import('../CampusDocuments'));
@@ -25,7 +26,9 @@ const managementPermissions={events:'events',notices:'notices',audit:'audit',sup
 
 export default function AdminShell(){
  const {data,signOut,notify,message,error}=useCampus(),{online}=useAppPreferences(),[open,setOpen]=useState(false),route=useNavigate(),location=useLocation(),menuButton=useRef(null),drawer=useRef(null);
- const can=key=>hasAdminAction(data.profile,key,'view'),groups=adminNavigationFor(data.profile),nav=groups.flatMap(group=>group.links),phoneLinks=nav.filter(link=>link.to!=='/settings').slice(0,3),title=adminPageTitle(location.pathname,groups);
+ const [navigationQuery,setNavigationQuery]=useState('');
+ const can=key=>hasAdminAction(data.profile,key,'view'),allGroups=adminNavigationFor(data.profile),groups=filterAdminNavigation(allGroups,navigationQuery),nav=allGroups.flatMap(group=>group.links),phoneLinks=nav.filter(link=>link.to!=='/settings').slice(0,3),title=adminPageTitle(location.pathname,allGroups);
+ useEffect(()=>{setNavigationQuery('');setOpen(false);},[location.pathname]);
  const denied=<div className="panel admin-card"><h1>Access not assigned</h1><p>Your administrator can update your access limits.</p></div>,allowed=(permission,node)=>can(permission)?node:denied;
  function closeMenu(){setOpen(false);menuButton.current?.focus();}
  useEffect(()=>{
@@ -47,7 +50,8 @@ export default function AdminShell(){
   <a className="skip-link" href="#admin-main" onClick={e=>{e.preventDefault();document.getElementById('admin-main')?.focus();}}>Skip to administration</a>
   {open?<button className="admin-scrim" onClick={closeMenu} aria-label="Close administrator navigation"/>:null}
   <aside ref={drawer} id="administrator-navigation" className={`admin-sidebar ${open?'is-open':''}`} role={open?'dialog':undefined} aria-modal={open?true:undefined} aria-label={open?'Administrator navigation':undefined}><Link className="admin-brand" to="/management" onClick={()=>setOpen(false)}><img src={APP_LOGO} alt="veltech-ams-mini"/><span><strong>veltech mini</strong><small>Administration</small></span></Link><IconButton className="admin-mobile-close" label="Close admin navigation" onClick={closeMenu}><X size={21}/></IconButton>
-   <nav className="admin-navigation-groups" aria-label="Administrator navigation">{groups.map(group=><section className="admin-nav-group" key={group.label}><h2>{group.label}</h2>{group.links.map(({to,label,icon,end})=>{const Icon=icons[icon];return <NavLink key={to} to={to} end={end} className={({isActive})=>isActive?'active':''} onClick={()=>setOpen(false)}><Icon size={19}/><span>{label}</span></NavLink>;})}</section>)}</nav>
+   <label className="admin-module-search"><span>Find a module</span><input type="search" value={navigationQuery} onChange={event=>setNavigationQuery(event.target.value)} placeholder="People, exams, moderation…" maxLength={100}/></label>
+   <nav className="admin-navigation-groups" aria-label="Administrator navigation">{groups.map(group=><section className="admin-nav-group" key={group.label}><h2>{group.label}</h2>{group.links.map(({to,label,icon,end})=>{const Icon=icons[icon];return <NavLink key={to} to={to} end={end} className={({isActive})=>isActive?'active':''} onClick={()=>setOpen(false)}><Icon size={19}/><span>{label}</span></NavLink>;})}</section>)}{!groups.length?<p className="admin-no-modules" role="status">No assigned modules match. Try another search.</p>:null}</nav>
    <div className="admin-sidebar-bottom"><div className="admin-sidebar-account"><Avatar name={data.profile.name} src={data.profile.image}/><span><strong>{data.profile.name}</strong><small>{adminRoleLabel(data.profile)}</small></span><IconButton label="Sign out of administration" onClick={logout}><LogOut size={18}/></IconButton></div></div>
   </aside>
   <div className="admin-workspace"><header className="admin-topbar"><button ref={menuButton} className="icon-button admin-menu-toggle" aria-label="Open administrator navigation" aria-expanded={open} aria-controls="administrator-navigation" onClick={()=>setOpen(true)}><Menu size={22}/></button><div className="admin-breadcrumb"><span>Administration</span><ChevronRight size={16}/><strong>{title}</strong></div><div className="admin-topbar-actions"><span className="admin-access-badge"><ShieldCheck size={14}/>{isAdminOwner(data.profile)?'Owner access':'Limited access'}</span><Link className="admin-bell" to="/notifications" aria-label="Administrator notifications"><Bell size={20}/>{data.notifications?.some(item=>!item.read)?<i/>:null}</Link><Avatar name={data.profile.name} src={data.profile.image} size="small"/></div></header>

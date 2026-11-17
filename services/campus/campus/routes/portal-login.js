@@ -8,7 +8,7 @@ import {AcademicLink} from '../models.js';
 import {publicUser,campusRole} from '../policy.js';
 import {encryptToken,decryptToken,newToken,fail} from '../security.js';
 import {issueSession} from '../services/sessions.js';
-import {verifiedPortalStudent} from '../services/portal-password.js';
+import {verifiedPortalStudent,requiresUniversitySignIn} from '../services/portal-password.js';
 const cookieName='campus_portal_browser';
 const cookiePath='/api/campus/portal';
 function browserOwner(req,config){
@@ -39,7 +39,7 @@ export function registerPortalLogin(router,config){
   res.cookie(cookieName,browser,{httpOnly:true,sameSite:'strict',secure:config.cookieSecure,maxAge:5*60000,path:cookiePath});
   res.json(result);
  });
- const portalSignIn=async(req,res)=>{
+ const portalSignIn=async(req,res,{fresh=true}={})=>{
   if(!config.linkKey)fail(503,'Configure the persistent academic encryption key before AMS sign-in.');
   const {username,password,challengeId,answer=''}=req.body || {};
   if(typeof username!=='string' || !username.trim() || username.length>100 || typeof password!=='string' || !password || password.length>200 || (challengeId!==undefined && (typeof challengeId!=='string' || challengeId.length<20 || challengeId.length>100)) || typeof answer!=='string' || answer.length>30)fail(400,'Enter your AMS username and password, and the verification answer if requested.');
@@ -49,10 +49,10 @@ export function registerPortalLogin(router,config){
    const browser=newToken();owner=crypto.createHmac('sha256',config.linkKey).update(browser).digest('hex');
    res.cookie(cookieName,browser,{httpOnly:true,sameSite:'strict',secure:config.cookieSecure,maxAge:5*60000,path:cookiePath});
   }
-  const result=await config.academic.internal('/campus/portal-login/session',{owner,username:username.trim(),password,...(challengeId?{challengeId}:{}),answer});
+  const result=await config.academic.internal('/campus/portal-login/session',{owner,username:username.trim(),password,...(challengeId?{challengeId}:{}),answer,requireChallenge:fresh});
   if(result.verificationRequired){
    const challenge=result.challenge;
-   if(!challenge || typeof challenge.challengeId!=='string' || !challenge.requiresCaptcha)fail(502,'AMS requested unsupported verification. Retry when the portal is available.');
+   if(!challenge || typeof challenge.challengeId!=='string' || typeof challenge.requiresCaptcha!=='boolean')fail(502,'AMS requested unsupported verification. Retry when the portal is available.');
    return res.json({verificationRequired:true,challenge});
   }
   if(req.user && (req.user.portalPrincipal!==result.portalPrincipal || req.user.portalAcademicId!==result.user?.id)){
@@ -89,9 +89,9 @@ export function registerPortalLogin(router,config){
   }
   if(typeof password!=='string' || !password)return res.json({passwordRequired:true,username:req.user.portalPrincipal,message:'Enter your current AMS password to link this connection.'});
   req.body={username:req.user.portalPrincipal,password,challengeId:req.body?.challengeId,answer:req.body?.answer || '',rememberPassword:req.body?.rememberPassword!==false};
-  try{await portalSignIn(req,res);}catch(error){if(error.status===400)return res.status(400).json({verificationRetryRequired:true,message:'AMS did not accept the verification. Reload the CAPTCHA and retry. Use a different password only if your university password changed.'});throw error;}
+  try{await portalSignIn(req,res,{fresh:false});}catch(error){if(error.status===400)return res.status(400).json({verificationRetryRequired:true,message:'AMS did not accept the verification. Reload the CAPTCHA and retry. Use a different password only if your university password changed.'});throw error;}
  });
- router.post('/portal/login',portalSignIn);
+ router.post('/portal/login',(req,res)=>portalSignIn(req,res));
  router.post('/portal/sign-in',async(req,res)=>{
   const {identity,password,verifyUniversity}=req.body || {};
   if(typeof identity!=='string' || !identity.trim() || identity.length>200 || typeof password!=='string' || !password || password.length>200 || (verifyUniversity!==undefined && typeof verifyUniversity!=='boolean'))fail(400,'Enter your username or email and password.');
@@ -100,7 +100,7 @@ export function registerPortalLogin(router,config){
   const user=await User.findOne({$or:[{email:clean},{username:clean},{recoveryEmail:clean,recoveryEmailVerifiedAt:{$type:'date'}},...(mailbox?[{portalPrincipal:mailbox[1]}]:[])]});
   if(user?.isActive===false)fail(401,'Incorrect username or password.');
 
-  if(user && !user.portalOnly && Buffer.byteLength(password,'utf8')<=72 && await bcrypt.compare(password,user.password)){
+  if(user && !requiresUniversitySignIn(user) && Buffer.byteLength(password,'utf8')<=72 && await bcrypt.compare(password,user.password)){
    const {csrfToken}=await issueSession(user,res,config);return res.json({user:publicUser(user),csrfToken});
   }
   // A known staff member's password must never be sent to AMS.

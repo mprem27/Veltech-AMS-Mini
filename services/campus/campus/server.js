@@ -102,6 +102,7 @@ export function createCampusApp(options={}) {
   router.use('/portal',config.trafficControls.portal);
   router.use('/login',config.trafficControls.login);
   router.use('/portal/sign-in',config.trafficControls.login);
+  router.use('/portal/login',config.trafficControls.login);
   registerNotifications(router,config);
   registerAppFeedback(router,config);
   router.get('/health',async(_req,res)=>{await mongoose.connection.db.command({ping:1});res.json({status:'ok',database:'connected'});});

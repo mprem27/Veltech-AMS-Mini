@@ -10,19 +10,18 @@ import {AdminAccount,AdminLoginEvent,AccountAccessEvent} from '../models/admin-r
 import {publicUser,campusRole} from '../policy.js';
 import {hasAdminAction,isAdminOwner} from '../../../../shared/admin-access.mjs';
 import {requireAdminAction} from '../services/admin-access.js';
-import {syncAdminAccount} from '../services/admin-records.js';
 import {fail,validateId} from '../security.js';
 const admin=(req,_res,next)=>{if(campusRole(req.user)!=='admin')fail(403,'Administrator access required.');next();};
 export function registerAdminDirectory(router,config){
  router.get('/admin/overview',config.auth,admin,async(req,res)=>{
-  await syncAdminAccount(req.user);const can=key=>hasAdminAction(req.user,key,'view');
-  const counts={};
-  if(can('accounts')){counts.members=await User.countDocuments();counts.students=await User.countDocuments({role:'student'});counts.faculty=await User.countDocuments({role:'faculty'});}
-  if(can('administrators'))counts.administrators=await User.countDocuments({role:'admin'});
-  if(can('events')){counts.activeEvents=await Event.countDocuments(activeEventQuery());counts.registrations=await Registration.countDocuments({status:{$in:['registered','attended']}});counts.attended=await Registration.countDocuments({status:'attended'});}
-  if(can('moderation'))counts.pendingReports=await CommunityReport.countDocuments({status:'pending'});
-  const audit=can('audit')?await Audit.find().sort({createdAt:-1}).limit(12).lean():[];
-  res.json({counts,audit,mailConfigured:!!config.mail?.configured,owner:isAdminOwner(req.user),account:publicUser(req.user)});
+  const can=key=>hasAdminAction(req.user,key,'view'),jobs=[];
+  const count=(key,model,query={})=>jobs.push(Promise.resolve(model.countDocuments(query)).then(value=>[key,value]));
+  if(can('accounts')){count('members',User);count('students',User,{role:'student'});count('faculty',User,{role:'faculty'});}
+  if(can('administrators'))count('administrators',User,{role:'admin'});
+  if(can('events')){count('activeEvents',Event,activeEventQuery());count('registrations',Registration,{status:{$in:['registered','attended']}});count('attended',Registration,{status:'attended'});}
+  if(can('moderation'))count('pendingReports',CommunityReport,{status:'pending'});
+  const [entries,audit]=await Promise.all([Promise.all(jobs),can('audit')?Audit.find().sort({createdAt:-1}).limit(12).lean():[]]);
+  res.json({counts:Object.fromEntries(entries),audit,updatedAt:new Date().toISOString(),mailConfigured:!!config.mail?.configured,owner:isAdminOwner(req.user),account:publicUser(req.user)});
  });
  router.get('/admin/directory',config.auth,admin,async(req,res)=>{
   const canAccounts=hasAdminAction(req.user,'accounts','view'),canAdmins=hasAdminAction(req.user,'administrators','view');

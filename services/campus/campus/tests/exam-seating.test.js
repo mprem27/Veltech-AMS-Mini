@@ -9,8 +9,8 @@ import User from '../../models/User.js';
 import {FacultyExam} from '../models/faculty-exams.js';
 import {ExamPlan} from '../models/exam-plans.js';
 import {createCampusApp} from '../server.js';
-import {AcademicLink} from '../models.js';
-import {encryptToken} from '../security.js';
+import {AcademicLink,Session} from '../models.js';
+import {encryptToken,newToken,hashToken} from '../security.js';
 import {verifiedStudentIdentity} from '../services/student-identity.js';
 import {ExamSeatingRelease} from '../models/exam-seating.js';
 let server,base,password,owner,student,other,unverified,exam,directory,parserCalls;let snapshotForAudience={};let importedCandidates=null;const origin='http://localhost:5173';
@@ -20,7 +20,8 @@ after(async()=>{await new Promise(r=>server.close(r));await mongoose.connection.
 beforeEach(async()=>{parserCalls=[];importedCandidates=null;snapshotForAudience={};for(const c of Object.values(mongoose.connection.collections))await c.deleteMany({});owner=await member('owner',{role:'admin'});student=await member('student',{portalPrincipal:'vtu00000',portalPrincipalVerifiedAt:new Date()});other=await member('other',{portalPrincipal:'vtu00002',portalPrincipalVerifiedAt:new Date()});unverified=await member('unverified',{studentId:'VTU00000',socialDepartment:'VTU00000'});exam=await FacultyExam.create({title:'Semester examination',courseCode:'CS101',courseName:'Programming',date:'2030-10-23',startTime:'10:00',endTime:'12:00',department:'CSE',publishedBy:owner._id,publishedByName:'Fictional Faculty',isPublished:true});});
 const member=(name,fields={})=>User.create({username:name,email:name+'@example.test',name,password,...fields});
 async function call(url,method='GET',body,auth){const multipart=body instanceof FormData;const r=await fetch(base+url,{method,headers:{Origin:origin,...(body&&!multipart?{'Content-Type':'application/json'}:{}),...(auth?{Cookie:auth.cookie,'X-CSRF-Token':auth.data.csrfToken}:{})},body:body?multipart?body:JSON.stringify(body):undefined});return {status:r.status,data:r.headers.get('content-type')?.includes('json')?await r.json():await r.text(),headers:r.headers,cookie:r.headers.get('set-cookie')?.split(';')[0]};}
-const login=u=>call('/login','POST',{identity:u.email,password:'Fictional-password-42'});
+// These eligibility cases begin after verified university sign-in; public login is covered in security-v112.
+const login=async u=>{if(!u.portalPrincipal)return call('/login','POST',{identity:u.email,password:'Fictional-password-42'});const token=newToken(),csrfToken=newToken();await Session.create({user:u._id,tokenHash:hashToken(token),csrfToken,expiresAt:new Date(Date.now()+86400000)});return {status:200,data:{csrfToken},cookie:'campus_session='+token};};
 async function upload(auth){const body=new FormData();body.append('file',new Blob(['VTU Number,Room,Seat\nVTU00000,A101,S12\nVTU00001,A102,S15\n'],{type:'text/csv'}),'seating.csv');return call(`/faculty-exams/${exam.id}/seating/import`,'POST',body,auth);}
 async function publish(auth){const imported=await upload(auth);assert.equal(imported.status,201);const release=imported.data.release;const result=await call(`/faculty-exams/${exam.id}/seating/${release.id}`,'PUT',{rows,revision:release.revision,allowDownload:true,instructions:'Reach the hall 30 minutes early.'},auth);assert.equal(result.status,200);return result.data;}
 test('import stays draft until reviewed and students see only their verified VTU seat',async()=>{

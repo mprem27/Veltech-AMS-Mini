@@ -69,8 +69,8 @@ test('a logout before queued admission begins prevents dispatching the source PO
 test('manual-only still permits one explicit sync and offline explicit sync performs no write',async()=>{
  const f=fixture({refreshSeconds:0});try{navigator.onLine=false;await assert.rejects(f.stop.refreshSource());assert.equal(f.writes,0);navigator.onLine=true;await f.stop.refreshSource();assert.equal(f.writes,1);}finally{f.close();}
 });
-test('unavailable source capability stops idle timers without inventing a new success time',async()=>{
- const f=fixture();try{f.setStatus(status({sourceSession:{state:'reconnect_required',refreshAvailable:false,expiresInSeconds:0}}));await f.tick();assert.equal(f.tasks.size,0);assert.equal(f.writes,0);assert.equal(f.published.at(-1).lastSuccessAt,saved);}finally{f.close();}
+test('unavailable source capability retains bounded status checks without inventing a new success time',async()=>{
+ const f=fixture();try{f.setStatus(status({sourceSession:{state:'reconnect_required',refreshAvailable:false,expiresInSeconds:0}}));await f.tick();assert.equal(f.tasks.size,1);assert.equal([...f.tasks.values()][0].delay,30000);assert.equal(f.writes,0);assert.equal(f.published.at(-1).lastSuccessAt,saved);}finally{f.close();}
 });
 
 test('manual-only idle sessions do no background status reads, including focus events',async()=>{

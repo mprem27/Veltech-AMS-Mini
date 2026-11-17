@@ -72,8 +72,8 @@ export function createCampusTrafficControls({production=process.env.NODE_ENV==='
   return {
     mode,
     general:make('api',60000,positive(env.CAMPUS_API_RATE_LIMIT,120),'Too many requests. Wait a minute before retrying.',{keyGenerator:req=>req.user?`user:${req.user._id}`:`ip:${ipKeyGenerator(req.ip)}`,skip:req=>req.method==='GET' && req.path==='/health'}),
-    portal:make('portal',15*60000,positive(env.CAMPUS_PORTAL_RATE_LIMIT,30),'Too many portal attempts. Please wait.',{keyGenerator:req=>`${ipKeyGenerator(req.ip)}:${String(req.body?.username || '').trim().toLowerCase().slice(0,100)}`}),
-    login:make('login',15*60000,positive(loginLimit ?? env.CAMPUS_LOGIN_RATE_LIMIT,15),'Too many sign-in attempts. Please wait.',{keyGenerator:req=>`${ipKeyGenerator(req.ip)}:${String(req.body?.identity || '').trim().toLowerCase().slice(0,200)}`}),
+    portal:make('portal',15*60000,positive(env.CAMPUS_PORTAL_RATE_LIMIT,30),'Too many portal attempts. Please wait.',{keyGenerator:req=>`${ipKeyGenerator(req.ip)}:${String(req.body?.username || req.body?.identity || '').trim().toLowerCase().slice(0,100)}`}),
+    login:make('login',15*60000,positive(loginLimit ?? env.CAMPUS_LOGIN_RATE_LIMIT,15),'Too many sign-in attempts. Please wait.',{keyGenerator:req=>`${ipKeyGenerator(req.ip)}:${String(req.body?.identity || req.body?.username || '').trim().toLowerCase().slice(0,200)}`}),
     identity:make('identity',15*60000,positive(identityRateLimit ?? env.CAMPUS_IDENTITY_RATE_LIMIT,35),'Too many verification attempts. Please wait before retrying.'),
     formWrites:make('form-writes',60000,positive(env.CAMPUS_FORM_RATE_LIMIT,30),'Too many form changes. Please wait a minute.',{keyGenerator:req=>String(req.user._id)}),
   };

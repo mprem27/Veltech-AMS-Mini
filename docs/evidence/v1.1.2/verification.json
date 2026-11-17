@@ -1,0 +1,96 @@
+{
+  "version": "1.1.2",
+  "date": "2026-11-17",
+  "timeZone": "Asia/Kolkata",
+  "tests": {
+    "frontend": {
+      "tests": 537,
+      "pass": 537,
+      "fail": 0,
+      "skipped": 0
+    },
+    "campus": {
+      "tests": 485,
+      "pass": 485,
+      "fail": 0,
+      "skipped": 0
+    },
+    "android": {
+      "tests": 27,
+      "pass": 27,
+      "fail": 0,
+      "skipped": 0
+    },
+    "academic": {
+      "tests": 261,
+      "pass": 260,
+      "fail": 0,
+      "skipped": 1
+    }
+  },
+  "runtimeNpmAudits": {
+    "frontend": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "campus": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "android": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    }
+  },
+  "webBuild": "passed",
+  "androidBuild": "passed, test-signed preview",
+  "packageId": "in.velstudents.veltechams",
+  "versionCode": 20322,
+  "certificateSha256": "58c2ec1e6d895ae974f57dea3a8a64783953717f1f13abcc9c61067e37136945",
+  "artifacts": {
+    "webAssetsMatchApk": 183,
+    "protected": {
+      "android/config.release.json": {
+        "identicalBytes": false,
+        "sameSource": true
+      },
+      "compose.production.yaml": {
+        "identicalBytes": true,
+        "sameSource": true
+      },
+      "compose.postgres.production.yaml": {
+        "identicalBytes": true,
+        "sameSource": true
+      },
+      "frontend/public/assets/hybrid-logo-v236.png": {
+        "identicalBytes": true,
+        "sameSource": true
+      }
+    },
+    "apkBytes": 14027022,
+    "apkSha256": "721e55af906ec9bc551891244189b1c6bde5b0549a94443ed7a45292210d566d"
+  },
+  "visualReview": {
+    "status": "not_completed",
+    "reason": "Windows Computer Use stopped because it could not verify the current browser URL."
+  },
+  "manualAcceptance": [
+    "Own-account AMS login, completeness and expiry",
+    "Physical Android startup, gestures, renderer recovery and permissions",
+    "Configured closed-app push providers",
+    "Production HTTPS, private configuration and signed update"
+  ],
+  "published": false
+}

@@ -1,34 +1,26 @@
-# Verification — v1.1.1
+# v1.1.2 verification
 
-Checked on 16 November 2026 using fictional accounts and isolated local MongoDB test databases. No production database, signing key or deployment was modified.
+Recorded 17 November 2026 (Asia/Kolkata) on the isolated release branch.
 
-| Suite | Passed | Failed | Skipped |
+| Suite | Tests | Passed | Skipped |
 | --- | ---: | ---: | ---: |
-| React/frontend | 530 | 0 | 0 |
-| Campus API | 479 | 0 | 0 |
-| Academic FastAPI | 262 | 0 | 1 |
-| Android helpers/JVM policies | 27 | 0 | 0 |
+| Frontend | 537 | 537 | 0 |
+| Campus | 485 | 485 | 0 |
+| Android | 27 | 27 | 0 |
+| Academic | 261 | 260 | 1 |
 
-**1,298 cases and ten academic subtests passed.** One academic case was skipped; the academic run reported ten warnings. Early sandbox-restricted database and symlink runs were stopped/repeated with local test permissions. Old tests expecting the removed local student-login shortcut were updated to the required fresh AMS policy; post-login secondary/push fixtures now create an authenticated test session. The recorded final runs passed with no failing cases. React renderer deprecation and Android tool/native-symbol warnings remain tooling limitations.
+All final Node suites report zero failures. The academic suite passes; its optional external reference-PDF fixture is absent and skipped. Earlier failed runs exposed verified-session test-fixture changes, a blank-PDF OCR timeout and a test-database connection loss; these were corrected and the affected/full suites rerun. Test databases are separate from deployment data.
 
-## Build and integrity
+The production web build succeeds. Android compiles for minSdk 24 / targetSdk 36 and APK signature verification succeeds with v2 signing. The preview package is `in.velstudents.veltechams`, version 1.1.2 / code 20322. All 183 bundled web files match `frontend/dist` byte for byte. The original logo is unchanged; production signing configuration and Compose topology have no source changes. The production-config file has checkout line-ending differences only.
 
-- Production Vite/PWA build completed. Every one of the **182 web files** matches its APK asset byte-for-byte.
-- Native Gradle debug compilation completed and apksigner verified the APK's v2 signature.
-- APK package `in.velstudents.veltechams`, version `1.1.1`, code `20321`, minimum Android API 24, target 36.
-- APK: `14,022,763` bytes; SHA-256 `c95c990ef6b35b9d7d05448ce3a240e7cec6e15864ec19cef62095f60378a794`.
-- Original supplied logo and app logo have identical SHA-256: `6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154`.
-- Production Android configuration, Compose, Docker and deployment workflows match the baseline. No original signing material is included.
-- npm runtime advisory checks reported zero known vulnerabilities for both packages at check time. Dependency versions were not changed to obtain this result.
+Runtime npm audits for frontend, Campus and Android report zero known vulnerabilities. Private configuration is intentionally excluded; the configuration checker confirms matching web/preview versions but correctly requires operator database, service and encryption values before deployment.
 
-## Measured behavior
+## Controlled performance measurement
 
-The same React fixture rendered six visible reel grid thumbnails with data saver off against baseline `3423ade` and this release. The previous grid allocated **6 video elements**; this release allocates **0**, using thumbnails until opening the viewer. The existing 100-reel viewer test retains 100 scroll slots but mounts at most **3 players**. An enabled feed preview mounts when visible and releases its video after leaving the viewport.
+The actual old/new overview handlers were measured using the same simulated 15 ms database operations, four samples per handler. Median handler time changed from 261.53 ms to 29.85 ms; peak simultaneous permitted count queries changed from 1 to 8. This is a controlled route benchmark, not measured production latency or Android frame rate. Raw samples are in [performance evidence](evidence/v1.1.2/performance.json).
 
-The encrypted draft regression uses a 1 MiB camera image across three caption/layout saves: media bytes are read **once**, while the newest text is recovered correctly. Camera tests verify late permission cleanup, Photo/Video microphone selection, background track release and explicit resumption. These are allocation/lifecycle tests, not physical decoder, memory-profiler or FPS measurements. See [performance evidence](evidence/v1.1.1/performance.json) and [machine-readable verification](evidence/v1.1.1/verification.json).
+## Acceptance not completed
 
-## Acceptance still required
+Desktop visual review stopped when Computer Use could not verify the browser URL. No visual pass or generated replacement screenshot is claimed. Own-account AMS completeness, live secondary pages, physical-device smoothness/startup/renderer recovery, notifications with real providers and a same-key production APK update still need operator acceptance. No deployment, remote push or APK publication was performed.
 
-Browser interaction testing was stopped by Computer Use because it could not reliably verify the current browser URL. No substitute browser automation or unverified screenshots are presented as evidence. A physical phone/emulator was not available for acceptance. Test the updated layouts, camera return, recent-app restoration, Android back/keyboard, permissions and notification sounds on real supported phones.
-
-Live AMS/CAPTCHA, per-student completeness, secondary source login, Firebase/VAPID delivery and production infrastructure were not exercised with real credentials/providers. Deploy the matching backend/web source, restore private settings, build with the original release key and complete a student pilot before publication. This is a tested preview, not a guarantee of zero defects or immunity to attack.
+See [machine-readable checks](evidence/v1.1.2/verification.json), [code review](CODE-REVIEW-v1.1.2.md) and [upgrade steps](UPGRADE-v1.1.2.md). Historical v1.1.1 evidence remains in its existing evidence directory.

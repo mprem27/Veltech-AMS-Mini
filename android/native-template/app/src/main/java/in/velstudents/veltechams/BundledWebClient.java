@@ -9,6 +9,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.RenderProcessGoneDetail;
 import androidx.webkit.WebViewAssetLoader;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
@@ -26,9 +27,10 @@ final class BundledWebClient extends WebViewClient {
     private final WebViewAssetLoader loader;
     private final ExternalLink external;
     private final Runnable documentStarted;
+    private final java.util.function.Consumer<WebView> rendererGone;
     private final Set<String> assets = new HashSet<>();
-    BundledWebClient(Context context, NativePolicy policy, ExternalLink external, Runnable documentStarted) throws IOException {
-        this.policy = policy; this.external = external; this.documentStarted = documentStarted;
+    BundledWebClient(Context context, NativePolicy policy, ExternalLink external, Runnable documentStarted, java.util.function.Consumer<WebView> rendererGone) throws IOException {
+        this.policy = policy; this.external = external; this.documentStarted = documentStarted; this.rendererGone = rendererGone;
         try (BufferedReader input = new BufferedReader(new InputStreamReader(context.getAssets().open("asset-paths.txt"), java.nio.charset.StandardCharsets.UTF_8))) {
             String name; while ((name = input.readLine()) != null) assets.add(name);
         }
@@ -63,6 +65,9 @@ final class BundledWebClient extends WebViewClient {
         return true;
     }
     @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) { handler.cancel(); }
+    @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+        rendererGone.accept(view); return true;
+    }
     private static WebResourceResponse blocked() {
         return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", java.util.Collections.singletonMap("Cache-Control", "no-store"), new ByteArrayInputStream(new byte[0]));
     }

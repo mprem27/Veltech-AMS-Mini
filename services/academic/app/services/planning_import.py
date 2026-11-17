@@ -49,8 +49,12 @@ def _ocr_page(page, executable, deadline):
  with tempfile.TemporaryDirectory(prefix='campus-plan-') as directory:
   bitmap=page.render(scale=scale)
   try:
-   picture=bitmap.to_pil();target=Path(directory)/'page.png';picture.save(target)
+   picture=bitmap.to_pil();target=Path(directory)/'page.png'
    gray=picture.convert('L');threshold=gray.point(lambda v:255 if v<235 else 0)
+   if threshold.getbbox() is None:
+    threshold.close();gray.close();picture.close()
+    return []
+   picture.save(target)
    # Long vertical rules define actual printed columns. They preserve spaces
    # inside names/batches even when OCR treats underscores as word gaps.
    rules=[]
@@ -67,7 +71,8 @@ def _ocr_page(page, executable, deadline):
    threshold.close();gray.close();picture.close()
   finally:bitmap.close()
   command=[executable,str(target),'stdout','-l','eng','--psm','6','tsv'] if executable else ['powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',str(Path(__file__).with_name('windows_ocr.ps1')),'-ImagePath',str(target)]
-  result=subprocess.run(command,capture_output=True,timeout=min(25,max(1,deadline-time.monotonic())),check=False)
+  try:result=subprocess.run(command,capture_output=True,timeout=min(25,max(1,deadline-time.monotonic())),check=False)
+  except subprocess.TimeoutExpired as error:raise ValueError('Text recognition timed out. Use a smaller scan or upload a spreadsheet.') from error
   if result.returncode or len(result.stdout)>2_000_000:raise ValueError('Text recognition failed. Upload a clearer scan or a spreadsheet.')
  words=[]
  for word in csv.DictReader(io.StringIO(result.stdout.decode('utf-8','replace')),delimiter='\t'):

@@ -29,6 +29,9 @@ import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.view.ViewGroup;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.FileProvider;
@@ -80,7 +83,7 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        restoredDocument = state != null; restoreCapture();
+        restoredDocument = state != null || getIntent().getBooleanExtra("rendererRecovery",false); restoreCapture();
         if (captureFile == null) cleanCacheDirectory("captures"); cleanCacheDirectory("updates");
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             showFailure("Update Android System WebView, then reopen Veltech AMS mini."); return;
@@ -102,7 +105,7 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
             settings.setMediaPlaybackRequiresUserGesture(true); settings.setGeolocationEnabled(true);
             if (Build.VERSION.SDK_INT >= 26) settings.setSafeBrowsingEnabled(true);
             CookieManager.getInstance().setAcceptCookie(true); CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
-            web.setWebViewClient(new BundledWebClient(this,policy,this::externalLink,this::documentStarted));
+            web.setWebViewClient(new BundledWebClient(this,policy,this::externalLink,this::documentStarted,this::rendererGone));
             web.setWebChromeClient(chromeClient());
             bridge = new NativeBridge(policy,this,getCacheDir(),documents);
             WebViewCompat.addWebMessageListener(web,"VeltechNativeBridge",java.util.Collections.singleton(policy.origin),bridge);
@@ -164,10 +167,10 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
     @Override public void onBackPressed() { nativeBack(); }
     @Override protected void onPause() {
         resume.pause(SystemClock.elapsedRealtime(),isExternalAction());
-        if (web != null) { web.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(media){media.pause();});window.dispatchEvent(new Event('veltech:native-pause'));",null); web.onPause(); } CookieManager.getInstance().flush(); super.onPause();
+        if (web != null) { web.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(media){media.pause();});window.dispatchEvent(new Event('veltech:native-pause'));",null); web.onPause(); web.pauseTimers(); } CookieManager.getInstance().flush(); super.onPause();
     }
     @Override protected void onResume() {
-        super.onResume(); if (web != null) web.onResume();
+        super.onResume(); if (web != null) { web.resumeTimers(); web.onResume(); }
         ResumeTracker.Return returned = resume.resume(SystemClock.elapsedRealtime());
         if (web != null && returned.backgroundMs > 0) {
             try {
@@ -184,6 +187,21 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
         catch (Exception error) { externalBrowserActive = false; Toast.makeText(this,"No app can open this link.",Toast.LENGTH_SHORT).show(); }
     }
     private void showFailure(String message) { TextView text = new TextView(this); text.setText(message); text.setPadding(32,80,32,32); text.setTextSize(18); setContentView(text); }
+    private void rendererGone(WebView failed) {
+        if (failed != web) { failed.destroy(); return; }
+        String route = failed.getUrl(); web = null;
+        if (route != null && policy.isAppDocument(route)) getIntent().setData(Uri.parse(route));
+        getIntent().putExtra("rendererRecovery",true);
+        documentStarted();
+        if (bridge != null) { bridge.close(); bridge = null; }
+        if (failed.getParent() instanceof ViewGroup) ((ViewGroup)failed.getParent()).removeView(failed);
+        failed.destroy();
+        if (destroyed || isFinishing()) return;
+        LinearLayout recovery = new LinearLayout(this); recovery.setOrientation(LinearLayout.VERTICAL); recovery.setPadding(32,80,32,32);
+        TextView text = new TextView(this); text.setText("Android released this screen from memory. Reopen your workspace to continue. Your account storage has been preserved."); text.setTextSize(18); recovery.addView(text);
+        Button retry = new Button(this); retry.setText("Reopen workspace"); retry.setOnClickListener(view -> recreate()); recovery.addView(retry);
+        setContentView(recovery);
+    }
     private void cleanCacheDirectory(String name) { File[] files = new File(getCacheDir(),name).listFiles(); if (files != null) for (File file : files) if (file.isFile()) file.delete(); }
     private void documentStarted() {
         documents.advance();

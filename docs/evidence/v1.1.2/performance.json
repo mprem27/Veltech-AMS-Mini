@@ -1,0 +1,25 @@
+{
+  "kind": "controlled route benchmark",
+  "simulatedDatabaseReadMs": 15,
+  "notProductionLatency": true,
+  "before": {
+    "samplesMs": [
+      259.3,
+      265.99,
+      220.03,
+      263.76
+    ],
+    "medianMs": 261.53,
+    "peakConcurrentCountQueries": 1
+  },
+  "after": {
+    "samplesMs": [
+      32.49,
+      29.72,
+      29.98,
+      15.74
+    ],
+    "medianMs": 29.85,
+    "peakConcurrentCountQueries": 8
+  }
+}

@@ -1,8 +1,8 @@
-# Veltech Mini AMS v1.1.1
+# Veltech Mini AMS v1.1.2
 
 Student-built academic and campus community application for web and Android. The original logo, Android package ID, academic functions and internal data bindings are preserved.
 
-Read [what changed](docs/RELEASE-v1.1.1.md), [how to run](README-HOW-TO-RUN.md), [verification](docs/VERIFICATION.md), [code review](docs/CODE-REVIEW-v1.1.1.md) and [security/publication guide](docs/SECURITY-v1.1.1.md).
+Read [the upgrade guide](docs/UPGRADE-v1.1.2.md), [what changed](docs/RELEASE-v1.1.2.md), [how to run](README-HOW-TO-RUN.md), [verification](docs/VERIFICATION.md), [code review](docs/CODE-REVIEW-v1.1.2.md) and [security/publication guide](docs/RELEASE-v1.1.2.md#security).
 
 ## Run on Windows
 
@@ -20,11 +20,11 @@ For an existing installation, back up and retain its configuration, keys, upload
 
 - Source for React/Vite, Campus Node API, Academic FastAPI and the existing Android shell.
 - Compiled web files under `frontend/dist` in the full delivery ZIP.
-- `android/out/veltech-ams-mini-v1.1.1-preview.apk` and its SHA-256 receipt.
+- `android/out/veltech-ams-mini-v1.1.2-preview.apk` and its SHA-256 receipt.
 - Phone-first community navigation, horizontal suggestions, bottom-sheet actions, in-app story camera and encrypted recovery.
 - Readable phone credit/results cards, settings switches, account identity fixes, custom event questions and admin-editable feedback topics.
 
-The APK is a **test-signed preview** using package `in.velstudents.veltechams`, version **1.1.1 / 20321**. A compatible update to the existing installed app requires the original private signing key. The matching backend must be deployed for connected features; this delivery does not publish to production.
+The APK is a **test-signed preview** using package `in.velstudents.veltechams`, version **1.1.2 / 20322**. A compatible update to the existing installed app requires the original private signing key. The matching backend must be deployed for connected features; this delivery does not publish to production.
 
 AMS remains the authority for student data and CAPTCHA. A fresh student login verifies AMS; saved credentials can support authorized in-session reconnection. No CAPTCHA bypass, uninterrupted university session, physical-phone acceptance or impossible-to-hack guarantee is claimed.
 

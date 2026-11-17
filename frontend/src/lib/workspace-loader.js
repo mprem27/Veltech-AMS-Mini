@@ -32,7 +32,7 @@ export function createResourceReader(read){
 // AMS advances lastSuccessAt only after committing module data. Progress,
 // retries and retained-source errors must not invalidate the full snapshot.
 export function academicContentKey(status={}){
- if(typeof status?.contentVersion==='string')return status.contentVersion;
+ if(typeof status?.contentVersion==='string')return JSON.stringify([status.contentVersion,status?.secondaryResults?.state==='available'?status.secondaryResults.attemptedAt:null]);
  return JSON.stringify([status?.lastSuccessAt||null,status?.secondaryResults?.state==='available'?status.secondaryResults.attemptedAt:null,(status?.modules || []).filter(row=>row.lastSuccessAt).map(row=>[row.id,row.lastSuccessAt,row.recordCount]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
 }
 export function mergeWorkspace(previous,patch){
@@ -76,12 +76,15 @@ export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapsho
  const interval=refreshSeconds>0?Math.max(120000,refreshSeconds*1000):Infinity;
  let stopped=false,working=false,timer,failures=0,next=0,appliedKey=academicContentKey(getSnapshotStatus());
  let latest=initialStatus,sourcePending=null,secondaryNext=0,sourceNext=nextAcademicRefreshAt(initialStatus,interval,now()),sourceRetry=0,sourceFailures=0,sourceError=null,blocked=false,expires=Infinity;
- let admissionRevision=0,pollAgain=false,progressExpected=initialStatus?.state==='syncing';
+ const primaryKey=status=>academicContentKey({...status,contentVersion:undefined,secondaryResults:undefined});
+ let admissionRevision=0,pollAgain=false,sourceBlocked=false,sourceBlockVersion=null,sourceUnavailableObserved=false,secondaryPending=initialStatus?.secondaryResults?.state==='syncing',progressExpected=initialStatus?.state==='syncing';
  const current=()=>!stopped && isCurrent();
  const visible=()=>documentTarget.visibilityState!=='hidden' && globalThis.navigator?.onLine!==false;
- const accept=(status,retainCapability=false)=>{
+ const accept=(status,retainCapability=false,authoritative=true)=>{
   if(status?.sourceSession){
    const capability=status.sourceSession;
+   if(authoritative && sourceBlocked && !capability.refreshAvailable)sourceUnavailableObserved=true;
+   if(authoritative && sourceBlocked && capability.refreshAvailable && (sourceUnavailableObserved || primaryKey(status)!==sourceBlockVersion)){sourceBlocked=false;sourceError=null;sourceRetry=0;sourceNext=now();}
    expires=capability.refreshAvailable?now()+Math.max(0,Number(capability.expiresInSeconds) || 0)*1000:0;
    sourceRetry=Math.max(sourceRetry,now()+Math.max(0,Number(capability.retryAfterSeconds) || 0)*1000);
   }
@@ -93,6 +96,7 @@ export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapsho
   if(sourcePending)return sourcePending;
   if(!current() || !visible())return Promise.reject(new Error('Connect and open your workspace before syncing university records.'));
   if(blocked)return Promise.reject(sourceError || new Error('Sign in to the university source again to sync.'));
+  if(sourceBlocked)return Promise.reject(sourceError || new Error('Reconnect AMS to update attendance and internal marks. Published results can still refresh.'));
   if(now()<sourceRetry)return Promise.reject(sourceError || Object.assign(new Error('AMS was checked recently. Please wait before syncing again.'),{status:429,retryAfter:Math.ceil((sourceRetry-now())/1000)}));
   if(!requestRefresh)return Promise.reject(new Error('University sync is unavailable.'));
   // Promise construction is deferred so overlapping UI/timer triggers share it.
@@ -110,9 +114,11 @@ export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapsho
     if(!current())throw error;
     sourceError=error;sourceFailures++;
     if([401,403,409].includes(error.status)){
-     admissionRevision++;blocked=true;expires=0;progressExpected=false;
-     accept({...latest,state:latest?.state==='syncing'?'failed':latest?.state,message:'Sign in to the university source again to sync.',sourceSession:{state:'reconnect_required',refreshAvailable:false,expiresInSeconds:0,retryAfterSeconds:0}});
+     admissionRevision++;blocked=error.status!==409;sourceBlockVersion=primaryKey(latest);sourceBlocked=true;sourceUnavailableObserved=false;expires=0;progressExpected=false;
+     if(blocked || refreshSeconds===0)unschedule(timer);
+     accept({...latest,state:latest?.state==='syncing'?'failed':latest?.state,message:'Sign in to the university source again to sync.',sourceSession:{state:'reconnect_required',refreshAvailable:false,expiresInSeconds:0,retryAfterSeconds:0}},false,false);
      onRefreshState({state:'reconnect_required',message:'Sign in to the university source again to sync.'});
+     if(!blocked && refreshSeconds!==0)later(1000);
     }else{
      const retry=Math.min(300000,Math.max(30000*2**Math.min(sourceFailures-1,4),Math.max(0,Number(error.retryAfter) || 0)*1000));
      sourceRetry=now()+retry;sourceNext=sourceRetry;
@@ -124,40 +130,40 @@ export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapsho
   sourcePending=run;const clear=()=>{if(sourcePending===run)sourcePending=null;};run.then(clear,clear);return run;
  };
  const poll=async()=>{
-  if(!current())return;
+  if(!current() || blocked)return;
   if(working){pollAgain=true;return;}
   if(!visible() || now()<next){later(Math.max(30000,next-now()));return;}
   working=true;let syncing=progressExpected;const revision=admissionRevision;
   try{
    const status=await readStatus();if(!current())return;
-   if(revision!==admissionRevision){pollAgain=!blocked;return;}
-   accept(status);syncing=status.state==='syncing';progressExpected=syncing;
-   if(requestSecondary && !syncing && status.lastSuccessAt && status.secondaryFallbackAvailable===true && status.secondaryResults?.state!=='syncing' && now()>=secondaryNext && interval!==Infinity){
+   if(revision!==admissionRevision){pollAgain=!blocked && (refreshSeconds!==0 || progressExpected || secondaryPending);return;}
+   accept(status);syncing=status.state==='syncing';progressExpected=syncing;secondaryPending=status.secondaryResults?.state==='syncing';
+   if(requestSecondary && !syncing && (status.lastSuccessAt || status.modules?.some(row=>row.lastSuccessAt)) && status.secondaryFallbackAvailable===true && status.secondaryResults?.state!=='syncing' && now()>=secondaryNext && interval!==Infinity){
     secondaryNext=now()+Math.max(120000,Number.isFinite(interval)?interval:120000);
-    try{const secondary=await requestSecondary();if(!current())return;if(secondary.retryAfter)secondaryNext=Math.max(secondaryNext,now()+secondary.retryAfter*1000);}catch{/* Primary records remain available when the secondary source is unavailable. */}
+    try{const secondary=await requestSecondary();if(!current())return;secondaryPending=secondary.queued===true;if(secondary.retryAfter)secondaryNext=Math.max(secondaryNext,now()+secondary.retryAfter*1000);}catch{/* Primary records remain available when the secondary source is unavailable. */}
    }
    if(!syncing && !sourcePending && now()>=sourceRetry)onRefreshState({state:status.sourceSession?.refreshAvailable===false?'reconnect_required':'idle',message:status.message || 'University check complete.'});
    const key=academicContentKey(status),snapshotKey=academicContentKey(getSnapshotStatus());
    // A separately requested full refresh may already have applied this version.
    if(key!==appliedKey && key!==snapshotKey){
     const overview=await readWorkspace();if(!current())return;
-    if(revision!==admissionRevision){pollAgain=!blocked;return;}
+    if(revision!==admissionRevision){pollAgain=!blocked && (refreshSeconds!==0 || progressExpected || secondaryPending);return;}
     if(onWorkspace(overview,latest)!==false){const observed=overview?.value?.syncStatus||overview?.syncStatus;appliedKey=observed?academicContentKey(observed):key;}
    }else appliedKey=key;
    failures=0;next=0;
-   if(!syncing && !blocked && (latest?.sourceSession?.refreshAvailable || (latest?.secondaryFallbackAvailable===true || latest?.automaticReconnectAvailable===true)) && (now()<expires || (latest?.secondaryFallbackAvailable===true || latest?.automaticReconnectAvailable===true)) && now()>=sourceNext && now()>=sourceRetry && interval!==Infinity){
+   if(!syncing && !blocked && !sourceBlocked && (latest?.sourceSession?.refreshAvailable || (latest?.secondaryFallbackAvailable===true || latest?.automaticReconnectAvailable===true)) && (now()<expires || (latest?.secondaryFallbackAvailable===true || latest?.automaticReconnectAvailable===true)) && now()>=sourceNext && now()>=sourceRetry && interval!==Infinity){
     try{await refreshSource();syncing=progressExpected;}catch{/* Admission state and backoff are published by refreshSource. */}
    }
   }catch(error){
-   if(revision!==admissionRevision){pollAgain=!blocked;return;}
+   if(revision!==admissionRevision){pollAgain=!blocked && (refreshSeconds!==0 || progressExpected || secondaryPending);return;}
    failures++;next=now()+Math.min(120000,10000*2**Math.min(failures-1,4));
    if([401,403].includes(error.status)){blocked=true;onRefreshState({state:'reconnect_required',message:'Verify your app session before syncing.'});}
   }finally{working=false;if(pollAgain){pollAgain=false;later(750);}}
-  // Once the authoritative capability is unavailable, only an explicit sync,
-  // visibility/focus event or a newly verified account resumes checking.
+  // A university challenge does not end this application's authorized session.
+  // Keep observing secondary results and recovery in another tab/device.
   syncing=progressExpected;
-  if(blocked || !syncing && (refreshSeconds===0 || latest?.sourceSession?.refreshAvailable===false && latest?.secondaryFallbackAvailable!==true && latest?.automaticReconnectAvailable!==true))return;
-  later(failures?Math.max(1000,next-now()):syncing?1000:30000);
+  if(blocked || !syncing && refreshSeconds===0)return;
+  later(failures?Math.max(1000,next-now()):syncing||secondaryPending?1000:30000);
  };
  const resume=()=>{if(current() && !blocked && (refreshSeconds!==0 || latest?.state==='syncing') && visible() && now()>=next){unschedule(timer);void poll();}};
  if(refreshSeconds!==0 || initialStatus?.state==='syncing')later(initialStatus?.state==='syncing'||sourceNext<=now()?750:30000);

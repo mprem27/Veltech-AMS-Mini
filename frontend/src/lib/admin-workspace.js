@@ -39,6 +39,11 @@ export function adminNavigationFor(profile){
  return NAV_GROUPS.map(group=>({...group,links:group.links.filter(link=>link.publisher?canPublishCommunity(profile):link.updatePermission?hasAdminAction(profile,link.updatePermission,'update'):link.academic?canAccessAcademics(profile):link.permissions?link.permissions.some(key=>hasAdminAction(profile,key,'view')):link.action?hasAdminAction(profile,link.permission,link.action):!link.permission || hasAdminAction(profile,link.permission,'view')).map(link=>({end:true,...link}))})).filter(group=>group.links.length);
 }
 
+export function filterAdminNavigation(groups,query=''){
+ const words=String(query).trim().toLowerCase().split(/\s+/).filter(Boolean).slice(0,12);
+ return groups.map(group=>({...group,links:group.links.filter(link=>words.every(word=>`${group.label} ${link.label} ${link.phoneLabel || ''}`.toLowerCase().includes(word)))})).filter(group=>group.links.length);
+}
+
 export function adminPageTitle(pathname,groups){
  if(['/admin/manage/users','/admin/roles'].includes(pathname))return 'Roles & accounts';
  if(pathname.startsWith('/admin/directory/'))return 'Account details';
