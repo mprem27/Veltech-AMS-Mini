@@ -1,4 +1,4 @@
-import {reviewPublication} from '../services/community-review.js';
+import {reviewPublication,queueComment,withdrawSubmissions} from '../services/community-review.js';
 import {departmentQuery} from '../../../../shared/publishing-directory.mjs';
 import {CampusPost,Notice} from '../models.js';
 import User from '../../models/User.js';
@@ -58,6 +58,7 @@ export function registerSocial(router,config) {
   router.delete('/feed/:id',config.auth,async(req,res)=>{
     const {post,legacy}=await ownPost(req.params.id,req.user);
     if(String(post.user._id)!==req.user.id)fail(403,'Only the author can remove this post');
+    await withdrawSubmissions(post._id,req.user._id);
     if(legacy)await LegacyPost.updateOne({_id:post._id,user:req.user._id},{$set:{isArchived:true}});
     else {await restrictOrphanedMedia([post.image,post.video,...(post.images || [])],req.user);await CampusPost.deleteOne({_id:post._id,user:req.user._id});}
     res.json({success:true});
@@ -88,6 +89,7 @@ export function registerSocial(router,config) {
       if(!parent || (legacy&&!includesId(post.comments,parent._id)))fail(400,'Reply to a comment on this post');
       parentComment=parent.parentComment || parent._id;
     }
+    const pending=await queueComment(req.user,{text:text.trim(),parentId:post.id,targetType:'post',legacy,parentComment},config);if(pending)return res.status(202).json(pending);
     let created;
     if(legacy) {
       const comment=await LegacyComment.create({user:req.user._id,post:post._id,targetId:post._id,targetType:'post',text:text.trim(),parentComment});

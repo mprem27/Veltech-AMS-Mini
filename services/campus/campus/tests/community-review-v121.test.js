@@ -19,7 +19,7 @@ after(async()=>app.close());
 beforeEach(async()=>{await clearCollections();student=await member('student');other=await member('other');admin=await member('admin',{role:'admin'});reader=await member('reader',{role:'admin',isAdminOwner:false,adminPermissions:['moderation'],adminActionPermissions:{moderation:['view']}});});
 const call=(route,user=student,method='GET',body)=>app.call(route,{user,method,body});
 const submit=()=>call('/feed',student,'POST',{text:'Our robotics exhibition',category:'project'});
-const decide=(id,action='approve',user=admin,reason='')=>call(`/admin/community-submissions/${id}/${action}`,user,'POST',{reason});
+const decide=(id,action='approve',user=admin,reason='Reviewed for campus suitability.')=>call(`/admin/community-submissions/${id}/${action}`,user,'POST',{reason});
 async function video(seconds=30){return CampusMedia.create({owner:student._id,key:'a'.repeat(48),kind:'video',mime:'video/mp4',size:100,durationSeconds:seconds});}
 
 test('student post stays unpublished until an authorized review and cannot be approved twice',async()=>{

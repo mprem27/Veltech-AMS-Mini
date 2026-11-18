@@ -1,0 +1,84 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {CommunitySubmission,communityPolicy,finalizeSubmission} from './community-review.js';
+import {CampusMedia} from './media-store.js';
+import {checkedScanReport,moderationDecision} from '../../../../shared/moderation-policy.mjs';
+import {createNotification} from './notifications.js';
+import {Audit} from '../models.js';
+
+export function serviceUrl(config,endpoint){
+ const url=new URL(config.moderationUrl);
+ if(url.username || url.password || url.search || url.hash || !['http:','https:'].includes(url.protocol) || url.protocol==='http:' && !['moderation','localhost','127.0.0.1','[::1]'].includes(url.hostname))throw new Error('Use a private local moderation service or an authenticated HTTPS endpoint.');
+ url.pathname=endpoint;return url;
+}
+async function jsonResponse(response){
+ if(!response.ok || !response.headers.get('content-type')?.includes('application/json'))throw Object.assign(new Error('local_screening_unavailable'),{busy:response.status===429});
+ const reader=response.body.getReader();let size=0;const chunks=[];
+ try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>131072)throw new Error('screening_response_limit');chunks.push(value);}}finally{await reader.cancel().catch(()=>{});}
+ return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+export async function moderationHealth(config){
+ if(!config.moderationUrl || typeof config.moderationKey!=='string' || config.moderationKey.length<32)return {configured:false,ready:false};
+ try{const response=await fetch(serviceUrl(config,'/health'),{redirect:'error',signal:AbortSignal.timeout(3000),headers:{'X-Moderation-Key':config.moderationKey}});const value=await jsonResponse(response);return {configured:true,ready:value.status==='ready',localInference:value.localInference===true};}catch{return {configured:true,ready:false};}
+}
+async function assetsFor(row,config){
+ const root=path.resolve(config.mediaDirectory || config.mediaDir || process.env.CAMPUS_MEDIA_DIR || '.campus-media');
+ const items=await CampusMedia.find({_id:{$in:row.mediaIds},owner:row.owner}).lean();
+ if(items.length!==(row.mediaIds || []).length)throw new Error('media_missing');
+ const assets=[];
+ for(const item of items){
+  if(!/^[a-f0-9]{48}$/.test(item.key) || item.size>25*1024*1024)throw new Error('invalid_media');
+  const filename=path.join(root,item.key),info=await fs.lstat(filename);if(!info.isFile() || info.isSymbolicLink() || info.size!==item.size)throw new Error('media_changed');
+  const bytes=await fs.readFile(filename),sha256=crypto.createHash('sha256').update(bytes).digest('hex');
+  if(item.sha256 && item.sha256!==sha256)throw new Error('media_changed');
+  assets.push({key:item.key,sha256,size:item.size,kind:item.kind,mime:item.mime});
+ }
+ return assets.sort((a,b)=>a.key.localeCompare(b.key));
+}
+export async function processModerationJobs(config){
+ if(!config.moderationUrl || typeof config.moderationKey!=='string' || config.moderationKey.length<32)return 0;
+ // Resume a crash between persisted scan results and publication. Never reclaim an active publication.
+ const completed=await CommunitySubmission.findOne({state:'pending',scanState:'complete',reviewReady:false}).select('+payload +moderationDetails');
+ if(completed){
+  const publicationLease=crypto.randomBytes(16).toString('hex');
+  const ready=await CommunitySubmission.findOneAndUpdate({_id:completed._id,state:'pending',scanState:'complete',reviewReady:false},{$set:{state:'approving',lease:publicationLease}},{returnDocument:'after'}).select('+payload +moderationDetails');
+  if(!ready)return 0;
+  try{
+   const report=checkedScanReport(ready.moderationDetails),decision=moderationDecision(report,await communityPolicy());
+   await assetsFor(ready,config);
+   if(decision.decision==='review')await CommunitySubmission.updateOne({_id:ready._id,state:'approving',lease:publicationLease},{$set:{state:'pending',reviewReady:true,restricted:decision.restricted},$unset:{lease:1}});
+   else await finalizeSubmission(ready,null,{approve:decision.decision==='approved',reason:decision.decision==='approved'?'Approved by local campus screening.':'Content did not meet the configured community guidelines.'});
+  }catch{await CommunitySubmission.updateOne({_id:ready._id,state:'approving',lease:publicationLease},{$set:{state:'pending',reviewReady:true,scanState:'failed'},$unset:{lease:1}});}
+  return 1;
+ }
+ const now=new Date(),lease=crypto.randomBytes(20).toString('hex');
+ // Only inference leases may be reclaimed: inference never publishes or writes media.
+ // Every returned result is fenced to this exact claim before a publication claim.
+ const row=await CommunitySubmission.findOneAndUpdate({state:'pending',$or:[{scanState:'queued',scanNextAt:{$lte:now}},{scanState:'processing',scanLeaseUntil:{$lte:now}}]},{$set:{scanState:'processing',scanLease:lease,scanLeaseUntil:new Date(+now+900000)},$inc:{scanAttempts:1}},{returnDocument:'after',sort:{createdAt:1}}).select('+payload');
+ if(!row)return 0;
+ const fence={_id:row._id,state:'pending',scanState:'processing',scanLease:lease};
+ try{
+  const assets=await assetsFor(row,config),texts=[row.payload.text,row.payload.caption,row.payload.overlayText,...(row.payload.hashtags || [])].filter(value=>typeof value==='string' && value.trim());
+  const raw=config.moderationScan?await config.moderationScan({texts,assets}):await jsonResponse(await fetch(serviceUrl(config,'/analyze'),{method:'POST',redirect:'error',signal:AbortSignal.timeout(660000),headers:{'Content-Type':'application/json','X-Moderation-Key':config.moderationKey},body:JSON.stringify({texts,assets})}));
+  const report=checkedScanReport(raw);
+  if(!report.flags.includes('child_safety_concern') && texts.length && ['toxicity','severe_toxicity','profanity','threat','insult','hate'].some(key=>!Object.hasOwn(report.scores,key)))throw new Error('missing_text_scores');
+  if(!report.flags.includes('child_safety_concern') && assets.length && ['sexual','graphic_violence'].some(key=>!Object.hasOwn(report.scores,key)))throw new Error('missing_image_scores');
+  const policy=await communityPolicy(),decision=moderationDecision(report,policy);
+  // Recheck immutable files after the potentially long model operation.
+  const after=await assetsFor(row,config);if(JSON.stringify(after)!==JSON.stringify(assets))throw new Error('media_changed');
+  const updated=await CommunitySubmission.findOneAndUpdate(fence,{$set:{scanState:'complete',reviewReady:decision.decision==='review',restricted:decision.restricted,moderationDetails:{...report,...decision,checkedAt:new Date(),policy:policy.thresholds}},$unset:{scanLease:1,scanLeaseUntil:1}},{returnDocument:'after'}).select('+payload');
+  if(!updated)return 0;
+  if(decision.restricted)await CampusMedia.updateMany({_id:{$in:row.mediaIds},owner:row.owner},{$set:{moderationRestricted:true}});
+  await Audit.create({action:'community.scan.complete',target:row.id,details:JSON.stringify({decision:decision.decision,categories:decision.categories,restricted:decision.restricted})});
+  if(decision.decision==='review')return 1;
+  const publicationLease=crypto.randomBytes(16).toString('hex');
+  const ready=await CommunitySubmission.findOneAndUpdate({_id:row._id,state:'pending',scanState:'complete',reviewReady:false},{$set:{state:'approving',lease:publicationLease}},{returnDocument:'after'}).select('+payload');
+  if(ready)await finalizeSubmission(ready,null,{approve:decision.decision==='approved',reason:decision.decision==='approved'?'Approved by local campus screening.':'Content did not meet the configured community guidelines.'});
+  return 1;
+ }catch(error){
+  const attempts=error.busy?Math.max(0,(row.scanAttempts || 1)-1):row.scanAttempts || 1,failed=!error.busy && attempts>=3;
+  await CommunitySubmission.updateOne(fence,{$set:{scanAttempts:attempts,scanState:failed?'failed':'queued',reviewReady:failed,scanNextAt:new Date(Date.now()+Math.min(300000,15000*2**attempts)),moderationDetails:{flags:['screening_failed'],errorCode:'local_screening_failed',checkedAt:new Date()}},$unset:{scanLease:1,scanLeaseUntil:1}});
+  await Audit.create({action:'community.scan.retry',target:row.id,details:JSON.stringify({attempts,heldForReview:failed})});return 1;
+ }
+}

@@ -1,0 +1,25 @@
+P:\Final_Year_Project\claud\ams\artifacts\qa-python\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+..<project>\services\academic\app\services\timetable_service.py:664: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  now = datetime.utcnow()
+.............................................................AMS registered-course table not found.
+AMS timetable grid not found.
+AMS registered-course table not found.
+AMS timetable grid not found.
+..........................Executing <Task pending name='Task-268' coro=<CampusSecurityTests.test_snapshot_requires_authentication() running at <project>\services\academic\tests\test_campus_security.py:28> wait_for=<Future pending cb=[Task.task_wakeup()] created at P:\Final_Year_Project\claud\ams\artifacts\qa-python\Lib\site-packages\anyio\_backends\_asyncio.py:2605> cb=[_run_until_complete_cb() at C:\Users\malep\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py:181, WorkerThread.stop()] created at C:\Users\malep\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py:100> took 0.296 seconds
+.................................s<project>\services\academic\tests\test_exam_schedule.py:33: DeprecationWarning: add_js is deprecated and will be removed in pypdf 7.0.0. Use add_open_action instead.
+  writer.add_js(script)
+...........<project>\services\academic\tests\test_exam_seating.py:36: DeprecationWarning: add_js is deprecated and will be removed in pypdf 7.0.0. Use add_open_action instead.
+  writer=PdfWriter();writer.add_blank_page(width=600,height=800);writer.add_js('app.alert("blocked")');data=io.BytesIO();writer.write(data)
+......................Executing <Task pending name='Task-421' coro=<LoginLatencyTests.test_verified_login_returns_before_a_slow_profile_photo_or_reports_finish() running at <project>\services\academic\tests\test_login_latency_v17.py:21> wait_for=<Future pending cb=[Task.task_wakeup()] created at C:\Users\malep\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py:448> cb=[_run_until_complete_cb() at C:\Users\malep\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py:181] created at C:\Users\malep\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py:100> took 0.172 seconds
+.........Web Push is not configured.
+.......<project>\services\academic\app\services\timetable_service.py:664: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  now = datetime.utcnow()
+.............................................................................................Executing <Task pending name='Task-853' coro=<ConcurrentStudentSyncTests.test_many_students_keep_owned_sessions_and_three_active_syncs() running at <project>\services\academic\tests\test_sync_scale_v18.py:93> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Users\malep\AppData\Local\Programs\Python\Python312\Lib\asyncio\tasks.py:712> cb=[_run_until_complete_cb() at C:\Users\malep\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py:181] created at C:\Users\malep\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py:100> took 0.141 seconds
+.<project>\services\academic\app\services\timetable_service.py:328: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  now = datetime.utcnow()
+......
+----------------------------------------------------------------------
+Ran 272 tests in 13.902s
+
+OK (skipped=1)

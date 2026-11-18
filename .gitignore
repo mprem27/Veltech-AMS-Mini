@@ -36,3 +36,6 @@ android/out/
 app-releases/
 migration-reports/
 android/native-template/build/
+
+# Local model weights and receipts belong in private deployment storage.
+services/moderation/models/

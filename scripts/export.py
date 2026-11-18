@@ -7,7 +7,7 @@ EXCLUDED={'.git','.private','node_modules','dist','__pycache__','.venv','.pytest
 
 def allowed(path):
  relative=path.relative_to(ROOT)
- return not path.is_symlink() and not any(part in EXCLUDED or part.startswith('.generated-') for part in relative.parts) and path.name not in {'.progress.md','.env'} and not path.name.startswith('.env.') and path.suffix.lower() not in {'.log','.pyc','.zip','.jks','.keystore','.p12','.apk','.aab','.dump','.db','.sqlite','.sqlite3','.bak'} and path.name not in {'config.local.json','local.properties','keystore.properties'}
+ return not relative.as_posix().startswith('services/moderation/models/') and not path.is_symlink() and not any(part in EXCLUDED or part.startswith('.generated-') for part in relative.parts) and path.name not in {'.progress.md','.env'} and not path.name.startswith('.env.') and path.suffix.lower() not in {'.log','.pyc','.zip','.jks','.keystore','.p12','.apk','.aab','.dump','.db','.sqlite','.sqlite3','.bak'} and path.name not in {'config.local.json','local.properties','keystore.properties'}
 
 def export_full(destination,include_preview_apk=False):
  version=json.loads((ROOT/'package.json').read_text(encoding='utf-8'))['version']

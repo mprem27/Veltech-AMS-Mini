@@ -1,8 +1,10 @@
-# Veltech Mini AMS v1.3.4
+# Veltech Mini AMS v1.2.2
 
 Student-built academic and campus community application for web and Android. The original logo, Android package ID, academic functions and internal data bindings are preserved.
 
-Read [the upgrade guide](docs/UPGRADE-v1.3.4.md), [what changed](docs/RELEASE-v1.3.4.md), [how to run](README-HOW-TO-RUN.md), [verification](docs/VERIFICATION.md), [code review](docs/CODE-REVIEW-v1.3.4.md) and [security/publication guide](docs/UPGRADE-v1.3.4.md).
+Read [the upgrade guide](docs/UPGRADE-v1.2.2.md), [what changed](docs/RELEASE-v1.2.2.md), [how to run](README-HOW-TO-RUN.md), [verification](docs/VERIFICATION.md), [code review](docs/CODE-REVIEW-v1.2.2.md) and [security/publication guide](docs/UPGRADE-v1.2.2.md).
+
+The optional local moderation service requires the setup in [Moderation v1.2.2](docs/MODERATION-v1.2.2.md). Existing setup scripts retain the original stack; content stays private for manual review until the worker is configured.
 
 ## Run on Windows
 

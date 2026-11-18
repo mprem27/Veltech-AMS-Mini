@@ -1,0 +1,28 @@
+/* Scope changes to requested notification settings and social action sheets. */
+.content-action-sheet{z-index:2000!important}
+.content-action-sheet .dialog-backdrop{z-index:2000!important}
+.content-action-sheet .content-action-list{position:static!important;inset:auto!important;width:100%!important;max-width:none!important;border:0!important;box-shadow:none!important;padding:0!important;background:transparent!important}
+.delete-confirm-sheet .dialog p{font-size:14px;line-height:1.65;color:var(--muted)}
+.delete-confirm-actions{display:flex;justify-content:flex-end;gap:10px;padding-top:16px}
+.delete-confirm-actions .delete-confirm-button{background:#bc2438;color:#fff;border-color:#bc2438}
+.notification-preferences{padding:22px!important;max-width:900px;margin-inline:auto}
+.notification-preferences .notification-setting-group{border:0;border-bottom:1px solid var(--border);padding:18px 0 22px;margin:0;min-width:0}
+.notification-preferences .notification-setting-group legend{font-size:15px;font-weight:700;color:var(--text);padding:0 0 8px}
+.notification-preferences .notification-setting-group>.field{margin:14px 0}
+.notification-preferences .notification-setting-group .field>label{font-size:13px;line-height:1.5}
+.notification-preferences .setting-switch-row{padding:6px 0;min-height:44px;gap:16px}
+.notification-preferences .setting-switch-row>span{font-size:13px;line-height:1.5}
+.notification-preferences .notification-tone-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.notification-preferences .notification-tone-grid button{display:grid;place-items:center;gap:5px;min-width:0;min-height:64px;padding:9px 5px;border:1px solid var(--border);border-radius:12px;background:var(--panel,#fff)!important;color:var(--text)!important;font:inherit;font-size:13px}
+.notification-preferences .notification-tone-grid button[aria-checked=true]{background:#eaf3ff!important;border:2px solid #1474d9;color:#104b8e!important;font-weight:700}
+.notification-preferences .notification-tone-grid button:focus-visible{outline:3px solid #508bdf;outline-offset:2px}
+.notification-preferences .notification-volume-heading{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-top:16px}
+.notification-preferences input[type=range]{width:100%;min-height:36px;accent-color:#1474d9}
+.notification-preferences .notification-delivery-controls{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0}
+.notification-preferences .notification-delivery-controls p{font-size:12px;line-height:1.6;color:var(--muted);margin:6px 0}
+.notification-preferences .notification-delivery-controls .button{flex-shrink:0}
+.notification-preferences .notification-save-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.notification-preferences .notification-help{margin:14px 0 0;font-size:12px;line-height:1.65;color:var(--muted)}
+@media(max-width:600px){.notification-preferences{padding:18px!important}.notification-preferences .notification-tone-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.notification-preferences .notification-delivery-controls{align-items:flex-start;flex-direction:column}.notification-preferences .notification-save-actions>.button{flex:1}.notification-preferences .notification-setting-group{padding:14px 0 18px}}
+
+.moderation-threshold-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}.moderation-threshold-grid fieldset{min-width:0;border:1px solid var(--border);border-radius:10px;padding:12px}.moderation-threshold-grid legend{font-size:13px;font-weight:700}.publishing-status p{font-size:13px;line-height:1.6}.publishing-status .text-button{margin-left:10px}

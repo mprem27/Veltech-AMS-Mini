@@ -96,10 +96,6 @@ jobs:
           REQUIRE_DOMAIN: ${{ inputs.require_domain_association }}
         run: |
           export CAMPUS_ANDROID_KEY_DIRECTORY="$RUNNER_TEMP/android-private"
-          # Rebuild and synchronize web metadata for the Android release
-          npm --prefix frontend ci --no-audit --no-fund
-          npm --prefix frontend run build
-          node -e 'const fs=require("node:fs"); const v=JSON.parse(fs.readFileSync("frontend/package.json","utf8")).version; const a=JSON.parse(fs.readFileSync("android/config.release.json","utf8")).versionName; if(v!==a)throw new Error("Frontend and Android versions differ"); const p="frontend/dist/app-build.json"; const m=JSON.parse(fs.readFileSync(p,"utf8")); m.version=v; fs.writeFileSync(p,JSON.stringify(m)+"\n"); console.log("Android web build metadata:",m.version);'
           node scripts/android-prepare.mjs --config android/config.release.json --local-web frontend/dist
           if [ "$REQUIRE_DOMAIN" = true ]; then
             node scripts/android-build.mjs --config android/config.release.json --require-domain-association

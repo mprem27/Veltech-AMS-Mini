@@ -1,0 +1,67 @@
+{
+  "date": "2026-11-17",
+  "timezone": "Asia/Calcutta",
+  "suites": {
+    "frontend": {
+      "tests": 556,
+      "pass": 556,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 26078.179
+    },
+    "campus": {
+      "tests": 506,
+      "pass": 506,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 283106.2618
+    },
+    "android": {
+      "tests": 27,
+      "pass": 27,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 5119.6235
+    },
+    "academic": {
+      "tests": 272,
+      "pass": 271,
+      "fail": 0,
+      "skipped": 1,
+      "durationSeconds": 13.902,
+      "skipReason": "A user PDF fixture is not present in this isolated checkout."
+    }
+  },
+  "totalPassed": 1360,
+  "totalSkipped": 1,
+  "runtimeAudits": {
+    "frontend": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "campus": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "android": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    }
+  },
+  "liveUniversityAccountVerified": false,
+  "physicalPhoneVerified": false,
+  "visualReview": "Computer Use service_info timed out. No screenshots claimed.",
+  "videoProbe": "Explicit synthetic duration probe in tests. ffprobe must be installed on each Campus upload host; no automatic classifier configured."
+}

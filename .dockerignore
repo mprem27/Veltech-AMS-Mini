@@ -30,3 +30,5 @@ android/config.local.json
 .campus-releases
 app-releases
 migration-reports
+
+services/moderation/models

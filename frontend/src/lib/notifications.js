@@ -1,3 +1,5 @@
+import {notificationTones} from '../../../shared/notification-tones.mjs';
+export {notificationTones};
 export const notificationId=item=>item.id || item._id;
 export const notificationIdentity=item=>`${item.source || 'academic'}:${notificationId(item) || ''}`;
 export function notificationChanges(previous,account,items) {
@@ -42,7 +44,7 @@ export const defaultAlertPreferences={soundEnabled:false,silent:false,quietHours
 export function normalizeAlertPreferences(input={}){
  const time=value=>typeof value==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
  let timeZone=input.timeZone || 'Asia/Kolkata';try{new Intl.DateTimeFormat('en',{timeZone}).format();}catch{timeZone='Asia/Kolkata';}
- return {...defaultAlertPreferences,sound:['chime','bell','soft'].includes(input.sound)?input.sound:'chime',volume:Number.isFinite(Number(input.volume))?Math.max(0,Math.min(100,Number(input.volume))):60,soundEnabled:input.soundEnabled===true,silent:input.silent===true,quietHoursEnabled:input.quietHoursEnabled===true,quietHoursStart:time(input.quietHoursStart)?input.quietHoursStart:'22:00',quietHoursEnd:time(input.quietHoursEnd)?input.quietHoursEnd:'07:00',timeZone};
+ return {...defaultAlertPreferences,sound:notificationTones.some(tone=>tone.id===input.sound)?input.sound:'chime',volume:Number.isFinite(Number(input.volume))?Math.max(0,Math.min(100,Number(input.volume))):60,soundEnabled:input.soundEnabled===true,silent:input.silent===true,quietHoursEnabled:input.quietHoursEnabled===true,quietHoursStart:time(input.quietHoursStart)?input.quietHoursStart:'22:00',quietHoursEnd:time(input.quietHoursEnd)?input.quietHoursEnd:'07:00',timeZone};
 }
 export function isQuietHours(preferences,now=new Date()){
  const p=normalizeAlertPreferences(preferences);if(!p.quietHoursEnabled)return false;
@@ -62,7 +64,7 @@ export async function playForegroundSound(preferences={}){
  const Audio=globalThis.AudioContext || globalThis.webkitAudioContext;if(!Audio)return false;
  soundContext ||= new Audio();if(soundContext.state==='suspended')await soundContext.resume();if(soundContext.state!=='running')return false;
  const start=soundContext.currentTime;
- const notes=selected.sound==='bell'?[[0,1046],[.2,784]]:selected.sound==='soft'?[[0,440],[.2,554]]:[[0,660],[.13,880]];
+ const notes=notificationTones.find(tone=>tone.id===selected.sound).notes;
  for(const [offset,frequency]of notes){const tone=soundContext.createOscillator(),gain=soundContext.createGain();tone.type='sine';tone.frequency.value=frequency;gain.gain.setValueAtTime(0,start+offset);gain.gain.linearRampToValueAtTime(.12*selected.volume/100,start+offset+.015);gain.gain.exponentialRampToValueAtTime(.001,start+offset+.12);tone.connect(gain);gain.connect(soundContext.destination);tone.start(start+offset);tone.stop(start+offset+.13);}
  return true;
 }

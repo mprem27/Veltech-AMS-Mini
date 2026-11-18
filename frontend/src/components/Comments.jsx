@@ -13,13 +13,13 @@ import '../community-v17.css';
 
 export default function Comments({item,kind='post',onChange,onClose,sheet=false,open=true}) {
  const {mode,data,updateDemo,isCurrentAccount,notify}=useCampus(),{preferences}=useAppPreferences();
- const [text,setText]=useState(()=>item._unsentComment?.text || ''),[editing,setEditing]=useState(''),[draft,setDraft]=useState(''),[pending,setPending]=useState({}),[reactions,setReactions]=useState({}),[reply,setReply]=useState(()=>item._unsentComment?.reply || null),[error,setError]=useState(()=>item._unsentComment?.error || ''),[notice,setNotice]=useState(''),[failedDraft,setFailedDraft]=useState(null),[now,setNow]=useState(Date.now),[viewport,setViewport]=useState(null);
+ const [text,setText]=useState(()=>item._unsentComment?.text || ''),[editing,setEditing]=useState(''),[draft,setDraft]=useState(''),[pending,setPending]=useState({}),[reactions,setReactions]=useState({}),[reply,setReply]=useState(()=>item._unsentComment?.reply || null),[error,setError]=useState(()=>item._unsentComment?.error || ''),[notice,setNotice]=useState(''),[failedDraft,setFailedDraft]=useState(null),[now,setNow]=useState(Date.now),[viewport,setViewport]=useState(null),[checking,setChecking]=useState([]);
  const input=useRef(null),list=useRef(null),section=useRef(null),latest=useRef(null),locks=useRef(new Set()),controllers=useRef(new Map()),lifecycle=useRef({alive:true});
  useNativeBack(onClose,sheet&&open,40);
  const id=entityId(item),account=`${mode}:${entityId(data.profile)}:${kind}:${id}`,base=`/${kind==='post'?'feed':'reels'}/${encodeURIComponent(id)}/comments`,comments=Array.isArray(item.comments)?item.comments:[];
  latest.current={item,onChange,mode,profile:data.profile,text,account,base,actor:`${mode}:${entityId(data.profile)}`,isCurrentAccount};
  const token=()=>latest.current.account,valid=owner=>token()===owner && latest.current.isCurrentAccount(latest.current.actor);
- useEffect(()=>{lifecycle.current.alive=true;controllers.current.forEach(controller=>controller.invalidate());controllers.current.clear();locks.current.clear();setPending({});setReactions({});return()=>{lifecycle.current.alive=false;};},[account]);
+ useEffect(()=>{lifecycle.current.alive=true;controllers.current.forEach(controller=>controller.invalidate());controllers.current.clear();locks.current.clear();setPending({});setReactions({});setChecking([]);return()=>{lifecycle.current.alive=false;};},[account]);
  useEffect(()=>{const unsent=item._unsentComment;if(!unsent)return;if(!latest.current.text){setText(unsent.text);latest.current.text=unsent.text;setReply(unsent.reply);}else if(latest.current.text!==unsent.text)setFailedDraft({text:unsent.text,reply:unsent.reply});setError(unsent.error);},[item._unsentComment]);
  useEffect(()=>{if(!open)return;input.current?.focus({preventScroll:true});const frame=requestAnimationFrame(()=>{if(!sheet && matchMedia('(max-width:600px)').matches)section.current?.scrollIntoView({block:'nearest',behavior:'instant'});}),timer=setInterval(()=>setNow(Date.now()),15000);return()=>{cancelAnimationFrame(frame);clearInterval(timer);};},[open,account,sheet]);
  useEffect(()=>{if(!sheet || !open || !window.visualViewport)return;const view=window.visualViewport,resize=()=>setViewport({height:view.height,bottom:Math.max(0,window.innerHeight-view.height-view.offsetTop)});resize();view.addEventListener('resize',resize);view.addEventListener('scroll',resize);return()=>{view.removeEventListener('resize',resize);view.removeEventListener('scroll',resize);};},[sheet,open]);
@@ -46,6 +46,7 @@ export default function Comments({item,kind='post',onChange,onClose,sheet=false,
   try {
    let result;if(latest.current.mode==='connected')result=await request(`${base}/${encodeURIComponent(cid)}`,{method:action==='delete'?'DELETE':'PATCH',body:action==='edit'?{text:value}:{}});
    if(!valid(owner))return;
+   if(result?.pendingReview){update(rows=>rows.map(row=>{if(entityId(row)!==cid)return row;const {_sending,...saved}=row;return {...saved,...original};}));setChecking(rows=>[...rows,{id:result.id,owner,created:Date.now()}]);setNotice(result.message || 'Your comment is being checked before publishing.');return;}
    if(action==='edit')update(rows=>rows.map(row=>{if(entityId(row)!==cid)return row;const {_sending,...saved}=row;return {...saved,...(result?.comment || {})};}));
    if(lifecycle.current.alive)setNotice(action==='delete'?'Comment deleted.':'Comment updated.');
   }catch(failure){
@@ -62,7 +63,7 @@ export default function Comments({item,kind='post',onChange,onClose,sheet=false,
   locks.current.add('new');setWorking('new',true);setError('');setNotice('');setFailedDraft(null);setText('');latest.current.text='';setReply(null);update(rows=>[...rows,optimistic],{_unsentComment:null});scrollToNewest();
   try {
    let comment;
-   if(mode==='connected'){const result=await request(base,{method:'POST',body:{text:value,...(parent?{parentComment:parent.id}:{})}});comment=result?.comment || result;if(!entityId(comment) || typeof comment.text!=='string')throw new Error('The server did not confirm your comment. Please try again.');}
+   if(mode==='connected'){const result=await request(base,{method:'POST',body:{text:value,...(parent?{parentComment:parent.id}:{})}});if(result?.pendingReview){if(!valid(owner))return;update(rows=>rows.filter(row=>entityId(row)!==cid));setChecking(rows=>[...rows,{id:result.id,owner,created:Date.now()}]);setNotice(result.message || 'Your comment is being checked before publishing.');return;}comment=result?.comment || result;if(!entityId(comment) || typeof comment.text!=='string')throw new Error('The server did not confirm your comment. Please try again.');}
    else {const {_sending,...saved}=optimistic;comment={...saved,id:crypto.randomUUID()};}
    if(!valid(owner))return;
    update(rows=>rows.map(row=>entityId(row)===cid?comment:row));if(lifecycle.current.alive){setNow(Date.now());setNotice(parent?'Reply posted.':'Comment posted.');}
@@ -73,6 +74,10 @@ export default function Comments({item,kind='post',onChange,onClose,sheet=false,
    reportError(failure.message);
   }finally{if(valid(owner)){locks.current.delete('new');setWorking('new',false);}}
  };
+ useEffect(()=>{if(!open || !checking.length || mode!=='connected')return;const abort=new AbortController();let running=false;
+  const poll=async()=>{if(running || document.hidden)return;running=true;try{for(const job of checking){if(!valid(job.owner) || Date.now()-job.created>600000)continue;const value=await request('/community/submissions/'+encodeURIComponent(job.id),{signal:abort.signal});if(abort.signal.aborted || !valid(job.owner))return;if(['published','rejected','review','failed'].includes(value.status)){if(value.status==='published'){const current=await request(base,{signal:abort.signal});if(abort.signal.aborted || !valid(job.owner))return;const items=Array.isArray(current)?current:current.items || current.comments || [];update(rows=>[...items,...rows.filter(row=>row._sending)]);}setNotice(value.status==='published'?'Your comment is now published.':value.status==='rejected'?'Your comment could not be published. Check Community submissions for review and appeal options.':'Your comment is under review.');setChecking(rows=>rows.filter(row=>row.id!==job.id));}}}catch(e){if(!abort.signal.aborted)setNotice('Your comment is being checked. Check Community submissions for its status.');}finally{running=false;}};
+  const timer=setInterval(poll,4000);void poll();return()=>{clearInterval(timer);abort.abort();};
+ },[checking,open,account]);
  const beginReply=comment=>{const author=socialAuthor(comment);setReply({id:entityId(comment),name:author.username?`@${author.username}`:author.name || 'Campus member'});input.current?.focus({preventScroll:true});};
  return <section ref={section} hidden={!open} className={`v15-comments v17-comments ${sheet?'v15-comment-sheet':''}`} style={sheet && viewport?{'--v17-visible-height':`${viewport.height}px`,'--v17-keyboard-bottom':`${viewport.bottom}px`}:undefined} aria-label={`${kind==='post'?'Post':'Reel'} comments`} onKeyDown={event=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(event.key))event.stopPropagation();if(event.key==='Escape' && onClose){event.preventDefault();event.stopPropagation();onClose();}}}>
   <div className="v15-comments-heading"><div><h2>Comments <span>{comments.length}</span></h2><p>Keep the conversation going.</p></div>{onClose?<IconButton label="Close comments" onClick={onClose}><X size={19}/></IconButton>:null}</div>

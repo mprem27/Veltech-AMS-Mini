@@ -1,0 +1,172 @@
+TAP version 13
+# Subtest: resolves complete . source and writes only a fixed GitHub output path
+ok 1 - resolves complete . source and writes only a fixed GitHub output path
+  ---
+  duration_ms: 193.3353
+  type: 'test'
+  ...
+# Subtest: resolves complete veltech-ams-mini source and writes only a fixed GitHub output path
+ok 2 - resolves complete veltech-ams-mini source and writes only a fixed GitHub output path
+  ---
+  duration_ms: 169.1851
+  type: 'test'
+  ...
+# Subtest: rejects a ZIP-only delivery checkout with actionable source instructions
+ok 3 - rejects a ZIP-only delivery checkout with actionable source instructions
+  ---
+  duration_ms: 146.7164
+  type: 'test'
+  ...
+# Subtest: rejects ambiguous complete source copies instead of silently choosing an older build
+ok 4 - rejects ambiguous complete source copies instead of silently choosing an older build
+  ---
+  duration_ms: 193.2807
+  type: 'test'
+  ...
+# Subtest: rejects an incomplete source before npm cache/install runs
+ok 5 - rejects an incomplete source before npm cache/install runs
+  ---
+  duration_ms: 142.8051
+  type: 'test'
+  ...
+# Subtest: rejects malformed manifests and mismatched dependency locks
+ok 6 - rejects malformed manifests and mismatched dependency locks
+  ---
+  duration_ms: 336.0367
+  type: 'test'
+  ...
+# Subtest: selects valid nested source when the delivery root belongs to an unrelated project
+ok 7 - selects valid nested source when the delivery root belongs to an unrelated project
+  ---
+  duration_ms: 211.9373
+  type: 'test'
+  ...
+# Subtest: rejects a source directory that is a symlink outside the checkout
+ok 8 - rejects a source directory that is a symlink outside the checkout
+  ---
+  duration_ms: 180.7982
+  type: 'test'
+  ...
+# Subtest: rejects manifests reached through an escaping source subdirectory
+ok 9 - rejects manifests reached through an escaping source subdirectory
+  ---
+  duration_ms: 210.2782
+  type: 'test'
+  ...
+# Subtest: never accepts a caller-provided source directory or interprets it as a shell command
+ok 10 - never accepts a caller-provided source directory or interprets it as a shell command
+  ---
+  duration_ms: 183.4149
+  type: 'test'
+  ...
+# Subtest: the delivered example intentionally cannot produce a release
+ok 11 - the delivered example intentionally cannot produce a release
+  ---
+  duration_ms: 17.4112
+  type: 'test'
+  ...
+# Subtest: release config accepts a public HTTPS origin and preserves the hash router launch
+ok 12 - release config accepts a public HTTPS origin and preserves the hash router launch
+  ---
+  duration_ms: 5.4808
+  type: 'test'
+  ...
+# Subtest: release config rejects unsafe, placeholder, credentialed, and subpath URLs
+ok 13 - release config rejects unsafe, placeholder, credentialed, and subpath URLs
+  ---
+  duration_ms: 1.8376
+  type: 'test'
+  ...
+# Subtest: release metadata cannot escape key storage or inject generated source
+ok 14 - release metadata cannot escape key storage or inject generated source
+  ---
+  duration_ms: 1.4763
+  type: 'test'
+  ...
+# Subtest: DNS validation refuses private and mixed public/private answers
+ok 15 - DNS validation refuses private and mixed public/private answers
+  ---
+  duration_ms: 1.5981
+  type: 'test'
+  ...
+# Subtest: asset links contain only the configured package and a valid signing certificate
+ok 16 - asset links contain only the configured package and a valid signing certificate
+  ---
+  duration_ms: 0.8667
+  type: 'test'
+  ...
+# Subtest: config digest changes when the origin, signing identity, or release version changes
+ok 17 - config digest changes when the origin, signing identity, or release version changes
+  ---
+  duration_ms: 1.0588
+  type: 'test'
+  ...
+# Subtest: production proxy overlay serves only the exact public Asset Links endpoint
+ok 18 - production proxy overlay serves only the exact public Asset Links endpoint
+  ---
+  duration_ms: 9.4165
+  type: 'test'
+  ...
+# Subtest: default preparation plans a bundled native runtime without requiring live deployment
+ok 19 - default preparation plans a bundled native runtime without requiring live deployment
+  ---
+  duration_ms: 340.9137
+  type: 'test'
+  ...
+# Subtest: generator bundles validated local assets and a hardened standalone Android activity
+ok 20 - generator bundles validated local assets and a hardened standalone Android activity
+  ---
+  duration_ms: 430.1394
+  type: 'test'
+  ...
+# Subtest: local packaging rejects stale build metadata, links, API collisions and missing entry assets
+ok 21 - local packaging rejects stale build metadata, links, API collisions and missing entry assets
+  ---
+  duration_ms: 147.1082
+  type: 'test'
+  ...
+# Subtest: source archives without empty template directories still generate the Gradle wrapper
+ok 22 - source archives without empty template directories still generate the Gradle wrapper
+  ---
+  duration_ms: 676.6251
+  type: 'test'
+  ...
+# Subtest: native origin, transfer, lifecycle and APK trust policies execute on the JVM
+ok 23 - native origin, transfer, lifecycle and APK trust policies execute on the JVM
+  ---
+  duration_ms: 2901.3265
+  type: 'test'
+  ...
+# Subtest: publisher rejects a fabricated APK even with a matching claimed signing receipt
+ok 24 - publisher rejects a fabricated APK even with a matching claimed signing receipt
+  ---
+  duration_ms: 181.3853
+  type: 'test'
+  ...
+# Subtest: signature receipt requires a real apksigner certificate digest and successful v2/v3 verification
+ok 25 - signature receipt requires a real apksigner certificate digest and successful v2/v3 verification
+  ---
+  duration_ms: 3.0401
+  type: 'test'
+  ...
+# Subtest: domain association is distinct from signature verification and matches exact package and certificate
+ok 26 - domain association is distinct from signature verification and matches exact package and certificate
+  ---
+  duration_ms: 0.8059
+  type: 'test'
+  ...
+# Subtest: APK metadata must match release package, version and launchable application
+ok 27 - APK metadata must match release package, version and launchable application
+  ---
+  duration_ms: 0.7658
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5119.6235
