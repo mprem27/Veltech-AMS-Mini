@@ -77,7 +77,7 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
     private NativeBridge.Completion updateDone;
     private Runnable updateTimeout;
     private long updateSerial, chooserDocument;
-    private boolean restoredDocument, launchReported;
+    private boolean restoredDocument, launchReported, foreground, recoveryPending;
     private String captureRecoveryToken;
     private String captureOwner;
 
@@ -167,11 +167,14 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
     }
     @Override public void onBackPressed() { nativeBack(); }
     @Override protected void onPause() {
+        foreground = false;
         resume.pause(SystemClock.elapsedRealtime(),isExternalAction());
         if (web != null) { web.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(media){media.pause();});window.dispatchEvent(new Event('veltech:native-pause'));",null); web.onPause(); web.pauseTimers(); } CookieManager.getInstance().flush(); super.onPause();
     }
     @Override protected void onResume() {
-        super.onResume(); if (web != null) { web.resumeTimers(); web.onResume(); }
+        super.onResume(); foreground = true;
+        if (recoveryPending) { recoveryPending = false; main.post(() -> { if (!destroyed && !isFinishing()) recreate(); }); return; }
+        if (web != null) { web.resumeTimers(); web.onResume(); }
         ResumeTracker.Return returned = resume.resume(SystemClock.elapsedRealtime());
         if (web != null && returned.backgroundMs > 0) {
             try {
@@ -200,14 +203,26 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
         String route = failed.getUrl(); web = null;
         if (route != null && policy.isAppDocument(route)) getIntent().setData(Uri.parse(route));
         getIntent().putExtra("rendererRecovery",true);
+        // The system camera may still be writing this private recovery file.
+        // Detach the dead document callback without cancelling that Activity.
+        if (captureFile != null && chooserCallback != null) { chooserCallback = null; chooserParams = null; }
         documentStarted();
         if (bridge != null) { bridge.close(); bridge = null; }
         if (failed.getParent() instanceof ViewGroup) ((ViewGroup)failed.getParent()).removeView(failed);
         failed.destroy();
         if (destroyed || isFinishing()) return;
-        LinearLayout recovery = new LinearLayout(this); recovery.setOrientation(LinearLayout.VERTICAL); recovery.setPadding(32,80,32,32);
-        TextView text = new TextView(this); text.setText("Android released this screen from memory. Reopen your workspace to continue. Your account storage has been preserved."); text.setTextSize(18); recovery.addView(text);
-        Button retry = new Button(this); retry.setText("Reopen workspace"); retry.setOnClickListener(view -> recreate()); recovery.addView(retry);
+        long now = SystemClock.elapsedRealtime();
+        if (RendererRecovery.permits(now,getIntent().getLongExtra("rendererRecoveryAt",-1))) {
+            getIntent().putExtra("rendererRecoveryAt",now);
+            if (foreground) main.post(() -> { if (!destroyed && !isFinishing()) recreate(); });
+            else recoveryPending = true;
+            return;
+        }
+        // Repeated failures get a readable manual fallback instead of a loop.
+        LinearLayout recovery = new LinearLayout(this); recovery.setOrientation(LinearLayout.VERTICAL); recovery.setGravity(android.view.Gravity.CENTER); recovery.setPadding(28,48,28,32); recovery.setBackgroundColor(Color.rgb(245,247,251));
+        TextView title = new TextView(this); title.setText("Let’s reopen your screen"); title.setTextSize(22); title.setTextColor(Color.rgb(20,35,55)); recovery.addView(title);
+        TextView text = new TextView(this); text.setText("Your account is still saved. Close other apps and try again. If this repeats, update Android System WebView."); text.setTextSize(16); text.setTextColor(Color.rgb(70,85,105)); text.setPadding(0,18,0,24); recovery.addView(text);
+        Button retry = new Button(this); retry.setText("Try again"); retry.setOnClickListener(view -> { getIntent().putExtra("rendererRecoveryAt",-1L); recreate(); }); recovery.addView(retry);
         setContentView(recovery);
     }
     private void cleanCacheDirectory(String name) { File[] files = new File(getCacheDir(),name).listFiles(); if (files != null) for (File file : files) if (file.isFile()) file.delete(); }

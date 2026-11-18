@@ -24,3 +24,5 @@ Reviewed the changed React controls, Android notification bridge/channels, Campu
 - A crash during an already claimed publication requires drained-worker operator recovery as documented. Do not reset live claims. Original uploads and moderation/audit metadata follow the operator's retention process; this release does not silently delete them.
 
 See VERIFICATION.md for exact test counts, model smoke observations and APK identity evidence. Nothing was deployed, pushed or published.
+
+Account deletion follow-up: reviewed direct AMS versus bridge ownership, exact verified-ID/principal proof, explicit foreign-owner rejection, saved-node routing, disabled-account retry, post-await ownership checks and moderation-owner cleanup. Regression evidence and deployment order are in ACCOUNT-DELETION-FIX-v1.2.2.md.

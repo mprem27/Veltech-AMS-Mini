@@ -3,6 +3,7 @@ import Follow from '../../models/Follow.js';
 import {isSocialLinkUrl} from '../../models/User.js';
 import {fail,httpUrl} from '../security.js';
 import {OVERLAY_FONTS,OVERLAY_STYLES,MEDIA_FILTERS,OVERLAY_LIMITS,isOverlayColor} from '../../../../shared/social-overlay.mjs';
+import {checkedStickers} from '../../../../shared/media-stickers.mjs';
 export const sameId=(left,right)=>String(left?._id ?? left ?? '')===String(right?._id ?? right ?? '');
 export const hasId=(values,id)=>Array.isArray(values) && values.some(value=>sameId(value,id));
 export const AUTHOR_FIELDS='name username image bio socialDepartment socialLinks isPrivate isVerified isActive';
@@ -47,6 +48,7 @@ export function publicationInput(body,user){
 }
 export function overlayInput(body={}) {
   const output={};
+  if(body.textStickers!==undefined){try{output.textStickers=checkedStickers(body.textStickers);}catch(error){fail(400,error.message);}}
   for(const [key,alias,allowed] of [['textFont','font',FONTS],['textStyle','style',STYLES],['filter',null,FILTERS],['textAlign',null,['left','center','right']],['mediaAspect',null,['original','square','portrait','landscape']],['mediaFit',null,['contain','cover']],['mediaRotation',null,[0,90,180,270]]]) {
     const value=body[key] ?? (alias?body[alias]:undefined);if(value===undefined)continue;
     if(!allowed.includes(value))fail(400,`Invalid ${key}`);output[key]=value;
@@ -79,7 +81,7 @@ export function overlayInput(body={}) {
   return output;
 }
 export function overlayView(item) {
-  return Object.fromEntries(['mediaRotation','mediaFit','campusAnnouncement','filterIntensity','textAlign','textWidth','mediaAspect','overlayText','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','location','visibility'].map(key=>[key,item[key] ?? (key==='visibility'?'account':'')]));
+  return {...Object.fromEntries(['mediaRotation','mediaFit','campusAnnouncement','filterIntensity','textAlign','textWidth','mediaAspect','overlayText','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','location','visibility'].map(key=>[key,item[key] ?? (key==='visibility'?'account':'')])),textStickers:item.textStickers||[]};
 }
 export function boundedQuery(value,max=100) {if(value===undefined)return '';if(typeof value!=='string'||value.length>max)fail(400,`Search must be at most ${max} characters`);return value.trim();}
 export const escapeRegex=value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');

@@ -13,7 +13,7 @@ import {refreshKeyQuery,refreshedItems} from '../services/recommendations.js';
 import {requireOwnedMedia,mediaUrl} from '../services/media-store.js';
 import {AUTHOR_FIELDS,authorView,sameId,hasId,acceptedAuthors,canReadContent,overlayInput,publicationInput,overlayView} from '../services/community-policy.js';
 
-const STORY_FIELDS=['mediaRotation','mediaFit','filterIntensity','textAlign','textWidth','mediaAspect','media','type','text','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','tags','views','comments','visibility','hashtags','mentions'];
+const STORY_FIELDS=['textStickers','mediaRotation','mediaFit','filterIntensity','textAlign','textWidth','mediaAspect','media','type','text','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','tags','views','comments','visibility','hashtags','mentions'];
 export async function initializeMediaSocialIndexes() {
   // An older TTL index deleted stories before they could be archived. Remove only that index.
   let indexes=[];try{indexes=await Story.collection.indexes();}catch(error){if(error.code!==26)throw error;}
@@ -56,6 +56,17 @@ async function accessibleReel(id,user) {
 }
 function booleanState(value,label){if(typeof value!=='boolean')fail(400,`${label} state must be true or false`);return value;}
 export function registerMediaSocial(router,config) {
+  async function viewerResponse(story,req,res){
+    const paged=req.query.limit!==undefined||req.query.after!==undefined;
+    if(paged && (req.query.limit!==undefined&&(typeof req.query.limit!=='string'||!/^\d{1,3}$/.test(req.query.limit)||Number(req.query.limit)<1||Number(req.query.limit)>100)))fail(400,'Choose 1–100 viewers per page.');
+    const limit=paged?Number(req.query.limit||50):100,query={_id:{$in:story.views},isActive:{$ne:false}};
+    const total=paged?await User.countDocuments(query):0;
+    if(req.query.after!==undefined)query._id.$gt=validateId(req.query.after);
+    const rows=await User.find(query).select(AUTHOR_FIELDS).sort({_id:1}).limit(limit+(paged?1:0)).lean();
+    if(!paged)return res.json(rows.map(authorView));
+    const more=rows.length>limit,items=rows.slice(0,limit);
+    res.json({items:items.map(authorView),total,nextCursor:more?String(items.at(-1)._id):null});
+  }
   router.get('/stories/archive',config.auth,async(req,res)=>{
     await expireAndArchiveStories();
     const rows=await StoryArchive.find({user:req.user._id}).sort({originalCreatedAt:-1}).limit(100).populate('user',AUTHOR_FIELDS);
@@ -64,7 +75,7 @@ export function registerMediaSocial(router,config) {
   router.get('/stories/archive/:id/views',config.auth,async(req,res)=>{
     validateId(req.params.id);const story=await StoryArchive.findOne({_id:req.params.id,user:req.user._id});
     if(!story)fail(404,'Your archived story was not found');
-    const viewers=await User.find({_id:{$in:story.views},isActive:{$ne:false}}).select(AUTHOR_FIELDS).limit(100).lean();res.json(viewers.map(authorView));
+    await viewerResponse(story,req,res);
   });
   router.get('/stories',config.auth,async(req,res)=>{
     const now=new Date();await expireAndArchiveStories(now);
@@ -79,7 +90,7 @@ export function registerMediaSocial(router,config) {
         {user:req.user._id},
         {user:{$in:allowed},visibility:{$ne:'private'}},
         {'storyAuthor.isPrivate':{$ne:true},visibility:{$nin:['private','followers']}}
-      ]}},{$limit:200},{$project:{_id:1,type:1,media:1,text:1,overlayText:1,createdAt:1,expiresAt:1,views:1,tags:1,hashtags:1,mentions:1,...Object.fromEntries(['campusAnnouncement','filterIntensity','textAlign','textWidth','mediaAspect','mediaRotation','mediaFit','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','location','visibility'].map(key=>[key,1])),user:{_id:'$storyAuthor._id',...Object.fromEntries(AUTHOR_FIELDS.split(' ').map(key=>[key,'$storyAuthor.'+key]))}}}
+      ]}},{$limit:200},{$project:{_id:1,type:1,media:1,text:1,overlayText:1,createdAt:1,expiresAt:1,views:1,tags:1,hashtags:1,mentions:1,...Object.fromEntries(['textStickers','campusAnnouncement','filterIntensity','textAlign','textWidth','mediaAspect','mediaRotation','mediaFit','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','location','visibility'].map(key=>[key,1])),user:{_id:'$storyAuthor._id',...Object.fromEntries(AUTHOR_FIELDS.split(' ').map(key=>[key,'$storyAuthor.'+key]))}}}
     ]);
     res.json(rows.map(story=>storyView(story,req.user)));
 
@@ -98,7 +109,7 @@ export function registerMediaSocial(router,config) {
   router.get('/stories/:id/views',config.auth,async(req,res)=>{
     validateId(req.params.id);const story=await Story.findById(req.params.id);
     if(!story)fail(404,'Story not found');if(!sameId(story.user,req.user))fail(403,'Only the author can see story viewers');
-    const viewers=await User.find({_id:{$in:story.views}}).select(AUTHOR_FIELDS).limit(100).lean();res.json(viewers.map(authorView));
+    await viewerResponse(story,req,res);
   });
   router.post('/stories/:id/view',config.auth,async(req,res)=>{
     validateId(req.params.id);const story=await Story.findOne({_id:req.params.id,expiresAt:{$gt:new Date()}}).populate('user',AUTHOR_FIELDS);

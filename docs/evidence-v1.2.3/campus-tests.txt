@@ -1,0 +1,3269 @@
+TAP version 13
+# Subtest: academic source-login backpressure survives the service boundary
+ok 1 - academic source-login backpressure survives the service boundary
+  ---
+  duration_ms: 165.7354
+  type: 'test'
+  ...
+# Subtest: AMS refresh cooldown preserves Retry-After and never retries the source mutation
+ok 2 - AMS refresh cooldown preserves Retry-After and never retries the source mutation
+  ---
+  duration_ms: 9.7763
+  type: 'test'
+  ...
+# Subtest: student calendar uses the verified official department instead of editable campus department
+ok 3 - student calendar uses the verified official department instead of editable campus department
+  ---
+  duration_ms: 1780.9204
+  type: 'test'
+  ...
+# Subtest: unverified official data cannot grant a department override but individual targets still apply
+ok 4 - unverified official data cannot grant a department override but individual targets still apply
+  ---
+  duration_ms: 178.0821
+  type: 'test'
+  ...
+# Subtest: administrator calendar entries persist and ordinary reads expose only one effective owner policy
+ok 5 - administrator calendar entries persist and ordinary reads expose only one effective owner policy
+  ---
+  duration_ms: 162.4406
+  type: 'test'
+  ...
+# Subtest: only active administrator or assigned coordinator can manage; social department cannot grant scope
+ok 6 - only active administrator or assigned coordinator can manage; social department cannot grant scope
+  ---
+  duration_ms: 153.5686
+  type: 'test'
+  ...
+# Subtest: coordinator management directory and mutation lookup cannot cross assigned departments
+ok 7 - coordinator management directory and mutation lookup cannot cross assigned departments
+  ---
+  duration_ms: 215.2418
+  type: 'test'
+  ...
+# Subtest: calendar writes require the session CSRF token and approved origin
+ok 8 - calendar writes require the session CSRF token and approved origin
+  ---
+  duration_ms: 127.2563
+  type: 'test'
+  ...
+# Subtest: date, range, target, scope and custom class validation reject malformed or unverified input
+ok 9 - date, range, target, scope and custom class validation reject malformed or unverified input
+  ---
+  duration_ms: 195.4336
+  type: 'test'
+  ...
+# Subtest: competing same-scope entries and overlapping target lists are rejected atomically
+ok 10 - competing same-scope entries and overlapping target lists are rejected atomically
+  ---
+  duration_ms: 127.7253
+  type: 'test'
+  ...
+# Subtest: update and deletion persist, restore less-specific policies, and prevent target-scope escalation
+ok 11 - update and deletion persist, restore less-specific policies, and prevent target-scope escalation
+  ---
+  duration_ms: 686.0306
+  type: 'test'
+  ...
+# Subtest: updating a target list cannot create a competing student scope and role revocation is immediate
+ok 12 - updating a target list cannot create a competing student scope and role revocation is immediate
+  ---
+  duration_ms: 140.4414
+  type: 'test'
+  ...
+# Subtest: moving a student out of a coordinator department removes that policy from coordinator management
+ok 13 - moving a student out of a coordinator department removes that policy from coordinator management
+  ---
+  duration_ms: 152.1197
+  type: 'test'
+  ...
+# Subtest: archiving retains staff history and frees the old calendar scope without exposing it to students
+ok 14 - archiving retains staff history and frees the old calendar scope without exposing it to students
+  ---
+  duration_ms: 137.5572
+  type: 'test'
+  ...
+# Subtest: valid managed tokens serve repeated owner reads without bootstrapping again
+ok 15 - valid managed tokens serve repeated owner reads without bootstrapping again
+  ---
+  duration_ms: 291.2827
+  type: 'test'
+  ...
+# Subtest: simultaneous first reads share one workspace bootstrap
+ok 16 - simultaneous first reads share one workspace bootstrap
+  ---
+  duration_ms: 181.1693
+  type: 'test'
+  ...
+# Subtest: expired managed tokens renew once and retain the durable academic owner
+ok 17 - expired managed tokens renew once and retain the durable academic owner
+  ---
+  duration_ms: 49.1146
+  type: 'test'
+  ...
+# Subtest: a cached managed token cannot override its durable owner or email binding
+ok 18 - a cached managed token cannot override its durable owner or email binding
+  ---
+  duration_ms: 44.6073
+  type: 'test'
+  ...
+# Subtest: renewal cannot replace an existing academic owner and inactive service access stays denied
+ok 19 - renewal cannot replace an existing academic owner and inactive service access stays denied
+  ---
+  duration_ms: 38.3529
+  type: 'test'
+  ...
+# Subtest: an in-flight renewal cannot overwrite a newly changed durable link
+ok 20 - an in-flight renewal cannot overwrite a newly changed durable link
+  ---
+  duration_ms: 31.5013
+  type: 'test'
+  ...
+# Subtest: a delayed workspace bootstrap cannot recreate an academic link after account deactivation
+ok 21 - a delayed workspace bootstrap cannot recreate an academic link after account deactivation
+  ---
+  duration_ms: 36.5036
+  type: 'test'
+  ...
+# Subtest: sync status is authenticated and returns the owned source contract without source network requests
+ok 22 - sync status is authenticated and returns the owned source contract without source network requests
+  ---
+  duration_ms: 1384.5938
+  type: 'test'
+  ...
+# Subtest: cached file download keeps owner authorization, attachment and no-store headers
+ok 23 - cached file download keeps owner authorization, attachment and no-store headers
+  ---
+  duration_ms: 92.8811
+  type: 'test'
+  ...
+# Subtest: admin allowlist rejects arbitrary URLs, traversal, unknown methods and valid paths with suffixes
+ok 24 - admin allowlist rejects arbitrary URLs, traversal, unknown methods and valid paths with suffixes
+  ---
+  duration_ms: 1573.9038
+  type: 'test'
+  ...
+# Subtest: portal login requires same browser challenge cookie, creates only student and encrypts private link
+ok 25 - portal login requires same browser challenge cookie, creates only student and encrypts private link
+  ---
+  duration_ms: 682.2282
+  type: 'test'
+  ...
+# Subtest: portal identity never claims an existing email account and never grants persisted admin access
+ok 26 - portal identity never claims an existing email account and never grants persisted admin access
+  ---
+  duration_ms: 266.2412
+  type: 'test'
+  ...
+# Subtest: academic admin endpoint rejects students before service-key provisioning
+ok 27 - academic admin endpoint rejects students before service-key provisioning
+  ---
+  duration_ms: 26.5615
+  type: 'test'
+  ...
+# Subtest: preclaiming the old predictable AMS username cannot block first portal sign-in
+ok 28 - preclaiming the old predictable AMS username cannot block first portal sign-in
+  ---
+  duration_ms: 253.7735
+  type: 'test'
+  ...
+# Subtest: activity requires authentication, validates tabs, and scopes own content without official data
+ok 29 - activity requires authentication, validates tabs, and scopes own content without official data
+  ---
+  duration_ms: 907.7431
+  type: 'test'
+  ...
+# Subtest: saved and liked activity checks current audience and omits archived original and campus content
+ok 30 - saved and liked activity checks current audience and omits archived original and campus content
+  ---
+  duration_ms: 849.1225
+  type: 'test'
+  ...
+# Subtest: archive and restore are persisted and idempotent for campus posts, original posts, and reels
+ok 31 - archive and restore are persisted and idempotent for campus posts, original posts, and reels
+  ---
+  duration_ms: 386.6624
+  type: 'test'
+  ...
+# Subtest: archived campus posts disappear from feed, search, profile, bookmarks, comments and attached media access
+ok 32 - archived campus posts disappear from feed, search, profile, bookmarks, comments and attached media access
+  ---
+  duration_ms: 270.6159
+  type: 'test'
+  ...
+# Subtest: archive includes only the signed-in owner story history, including newly expired stories
+ok 33 - archive includes only the signed-in owner story history, including newly expired stories
+  ---
+  duration_ms: 96.3056
+  type: 'test'
+  ...
+# Subtest: archive rejects malformed ids, kinds, booleans and unrelated fields
+ok 34 - archive rejects malformed ids, kinds, booleans and unrelated fields
+  ---
+  duration_ms: 109.1774
+  type: 'test'
+  ...
+# Subtest: moderation requires a reason and sends the owner one persistent notification after removal
+ok 35 - moderation requires a reason and sends the owner one persistent notification after removal
+  ---
+  duration_ms: 1985.2793
+  type: 'test'
+  ...
+# Subtest: student and view-only reviewer cannot moderate other students content
+ok 36 - student and view-only reviewer cannot moderate other students content
+  ---
+  duration_ms: 601.0587
+  type: 'test'
+  ...
+# Subtest: the author cannot restore a post removed by moderation, but can restore their self-archive
+ok 37 - the author cannot restore a post removed by moderation, but can restore their self-archive
+  ---
+  duration_ms: 184.0377
+  type: 'test'
+  ...
+# Subtest: faculty campaign is limited to assigned department and request retries do not duplicate recipients
+ok 38 - faculty campaign is limited to assigned department and request retries do not duplicate recipients
+  ---
+  duration_ms: 257.6591
+  type: 'test'
+  ...
+# Subtest: announcements use separate recipient deliveries and students cannot send
+ok 39 - announcements use separate recipient deliveries and students cannot send
+  ---
+  duration_ms: 183.453
+  type: 'test'
+  ...
+# Subtest: mail failure retains a queued moderation reason and a later worker sends only once
+ok 40 - mail failure retains a queued moderation reason and a later worker sends only once
+  ---
+  duration_ms: 178.9596
+  type: 'test'
+  ...
+# Subtest: a submitted actor object cannot turn faculty messaging into college administrator access
+ok 41 - a submitted actor object cannot turn faculty messaging into college administrator access
+  ---
+  duration_ms: 99.0048
+  type: 'test'
+  ...
+# Subtest: queued announcements stop when the sender loses messaging access
+ok 42 - queued announcements stop when the sender loses messaging access
+  ---
+  duration_ms: 180.6159
+  type: 'test'
+  ...
+# Subtest: HTML previews remove active content and keep readable formatting and safe links
+ok 43 - HTML previews remove active content and keep readable formatting and safe links
+  ---
+  duration_ms: 146.3381
+  type: 'test'
+  ...
+# Subtest: email attachments remain private, owner-bound and included once in an idempotent delivery
+ok 44 - email attachments remain private, owner-bound and included once in an idempotent delivery
+  ---
+  duration_ms: 233.7131
+  type: 'test'
+  ...
+# Subtest: attachment upload rejects executable formats and mismatched signatures
+ok 45 - attachment upload rejects executable formats and mismatched signatures
+  ---
+  duration_ms: 142.8225
+  type: 'test'
+  ...
+# Subtest: rules require explicit acknowledgement before reservation
+ok 46 - rules require explicit acknowledgement before reservation
+  ---
+  duration_ms: 1795.0675
+  type: 'test'
+  ...
+# Subtest: assigned scanner can inspect and QR check in but cannot manually mark or edit event
+ok 47 - assigned scanner can inspect and QR check in but cannot manually mark or edit event
+  ---
+  duration_ms: 265.1515
+  type: 'test'
+  ...
+# Subtest: manual capability is separately editable and revoked delegates lose access immediately
+ok 48 - manual capability is separately editable and revoked delegates lose access immediately
+  ---
+  duration_ms: 202.4663
+  type: 'test'
+  ...
+# Subtest: scanner cannot admit unpaid tickets or grant itself capabilities
+ok 49 - scanner cannot admit unpaid tickets or grant itself capabilities
+  ---
+  duration_ms: 160.4774
+  type: 'test'
+  ...
+# Subtest: ordinary student accounts cannot be appointed to check in other participants
+ok 50 - ordinary student accounts cannot be appointed to check in other participants
+  ---
+  duration_ms: 129.6622
+  type: 'test'
+  ...
+# Subtest: an event editor cannot delegate email power that they do not hold
+ok 51 - an event editor cannot delegate email power that they do not hold
+  ---
+  duration_ms: 89.4698
+  type: 'test'
+  ...
+# Subtest: a delete-only administrator can revoke event staff without an unrelated update action
+ok 52 - a delete-only administrator can revoke event staff without an unrelated update action
+  ---
+  duration_ms: 158.702
+  type: 'test'
+  ...
+# Subtest: admin success creates separate metadata/login history without credentials; students cannot read it
+ok 53 - admin success creates separate metadata/login history without credentials; students cannot read it
+  ---
+  duration_ms: 1626.2092
+  type: 'test'
+  ...
+# Subtest: limited admin cannot edit/archive events without the corresponding action
+ok 54 - limited admin cannot edit/archive events without the corresponding action
+  ---
+  duration_ms: 160.5832
+  type: 'test'
+  ...
+# Subtest: limited action checks match case-insensitive, encoded and trailing-slash Express routes
+ok 55 - limited action checks match case-insensitive, encoded and trailing-slash Express routes
+  ---
+  duration_ms: 191.1924
+  type: 'test'
+  ...
+# Subtest: an event create-only grant cannot read the event waitlist
+ok 56 - an event create-only grant cannot read the event waitlist
+  ---
+  duration_ms: 126.2495
+  type: 'test'
+  ...
+# Subtest: action grants can be changed after creation, revoke sessions and cannot exceed grantor
+ok 57 - action grants can be changed after creation, revoke sessions and cannot exceed grantor
+  ---
+  duration_ms: 779.0607
+  type: 'test'
+  ...
+# Subtest: directory distinguishes students, faculty and admins and protects owner access
+ok 58 - directory distinguishes students, faculty and admins and protects owner access
+  ---
+  duration_ms: 132.4353
+  type: 'test'
+  ...
+# Subtest: placement updates and removal are reflected in the student opportunity list
+ok 59 - placement updates and removal are reflected in the student opportunity list
+  ---
+  duration_ms: 137.5546
+  type: 'test'
+  ...
+# Subtest: archiving a faculty form hides it from students while keeping its response history
+ok 60 - archiving a faculty form hides it from students while keeping its response history
+  ---
+  duration_ms: 115.6822
+  type: 'test'
+  ...
+# Subtest: owner creates a named limited role and can later replace its role and limits
+ok 61 - owner creates a named limited role and can later replace its role and limits
+  ---
+  duration_ms: 584.3425
+  type: 'test'
+  ...
+# Subtest: role selection cannot bypass admin-creation authority, role scope or grantor ceilings
+ok 62 - role selection cannot bypass admin-creation authority, role scope or grantor ceilings
+  ---
+  duration_ms: 109.749
+  type: 'test'
+  ...
+# Subtest: Android domain association serves only the configured public JSON, without SPA or hidden-file fallback
+ok 63 - Android domain association serves only the configured public JSON, without SPA or hidden-file fallback
+  ---
+  duration_ms: 99.8277
+  type: 'test'
+  ...
+# Subtest: session login uses HttpOnly cookie and logout revokes it
+ok 64 - session login uses HttpOnly cookie and logout revokes it
+  ---
+  duration_ms: 1269.9685
+  type: 'test'
+  ...
+# Subtest: Docker localhost login can use production mode with explicitly configured HTTP cookies
+ok 65 - Docker localhost login can use production mode with explicitly configured HTTP cookies
+  ---
+  duration_ms: 257.8834
+  type: 'test'
+  ...
+# Subtest: new campus accounts automatically get only their own encrypted academic workspace
+ok 66 - new campus accounts automatically get only their own encrypted academic workspace
+  ---
+  duration_ms: 46.2857
+  type: 'test'
+  ...
+# Subtest: automatic workspace creation never accepts a returned identity for another email
+ok 67 - automatic workspace creation never accepts a returned identity for another email
+  ---
+  duration_ms: 66.7147
+  type: 'test'
+  ...
+# Subtest: mutations reject missing CSRF token and unapproved origins
+ok 68 - mutations reject missing CSRF token and unapproved origins
+  ---
+  duration_ms: 38.6242
+  type: 'test'
+  ...
+# Subtest: student cannot assign roles or create events
+ok 69 - student cannot assign roles or create events
+  ---
+  duration_ms: 34.8126
+  type: 'test'
+  ...
+# Subtest: academic linking verifies identity and never returns or stores the plain token
+ok 70 - academic linking verifies identity and never returns or stores the plain token
+  ---
+  duration_ms: 61.2881
+  type: 'test'
+  ...
+# Subtest: compose, like, save and comment persist and preserve author privacy
+ok 71 - compose, like, save and comment persist and preserve author privacy
+  ---
+  duration_ms: 115.8249
+  type: 'test'
+  ...
+# Subtest: only placement officer or admin creates opportunities
+ok 72 - only placement officer or admin creates opportunities
+  ---
+  duration_ms: 62.8212
+  type: 'test'
+  ...
+# Subtest: academic notifications read relay acts only on the linked student token
+ok 73 - academic notifications read relay acts only on the linked student token
+  ---
+  duration_ms: 41.0162
+  type: 'test'
+  ...
+# Subtest: signed payment webhook checks raw bytes, order amount and replay identity
+ok 74 - signed payment webhook checks raw bytes, order amount and replay identity
+  ---
+  duration_ms: 131.3985
+  type: 'test'
+  ...
+# Subtest: webhook rejects a signed request without a raw JSON body rather than crashing
+ok 75 - webhook rejects a signed request without a raw JSON body rather than crashing
+  ---
+  duration_ms: 9.4271
+  type: 'test'
+  ...
+# Subtest: webhook rejects a signed JSON scalar payload with a client error
+ok 76 - webhook rejects a signed JSON scalar payload with a client error
+  ---
+  duration_ms: 10.117
+  type: 'test'
+  ...
+# Subtest: event creation reports malformed image, date and scope metadata as client errors
+ok 77 - event creation reports malformed image, date and scope metadata as client errors
+  ---
+  duration_ms: 126.8899
+  type: 'test'
+  ...
+# Subtest: admin provisioning rejects passwords exceeding bcrypt UTF-8 byte limit
+ok 78 - admin provisioning rejects passwords exceeding bcrypt UTF-8 byte limit
+  ---
+  duration_ms: 86.2804
+  type: 'test'
+  ...
+# Subtest: a 72-byte unicode password can be provisioned and used without truncation
+ok 79 - a 72-byte unicode password can be provisioned and used without truncation
+  ---
+  duration_ms: 549.8456
+  type: 'test'
+  ...
+# Subtest: campus login rejects long legacy passwords without altering their stored hashes
+ok 80 - campus login rejects long legacy passwords without altering their stored hashes
+  ---
+  duration_ms: 18.0839
+  type: 'test'
+  ...
+# Subtest: manual check-in rejects empty or missing registration identifiers
+ok 81 - manual check-in rejects empty or missing registration identifiers
+  ---
+  duration_ms: 39.958
+  type: 'test'
+  ...
+# Subtest: event bookmarks are idempotent, private to an account and validate inputs
+ok 82 - event bookmarks are idempotent, private to an account and validate inputs
+  ---
+  duration_ms: 67.7964
+  type: 'test'
+  ...
+# Subtest: post attachment ownership and item privacy protect all feed interactions
+ok 83 - post attachment ownership and item privacy protect all feed interactions
+  ---
+  duration_ms: 93.4162
+  type: 'test'
+  ...
+# Subtest: deactivated accounts lose sessions and cannot sign in
+ok 84 - deactivated accounts lose sessions and cannot sign in
+  ---
+  duration_ms: 532.8292
+  type: 'test'
+  ...
+# Subtest: admin account lifecycle revokes access while protecting administrator identities
+ok 85 - admin account lifecycle revokes access while protecting administrator identities
+  ---
+  duration_ms: 826.9632
+  type: 'test'
+  ...
+# Subtest: only administrators provision faculty and faculty publications stay in their department
+ok 86 - only administrators provision faculty and faculty publications stay in their department
+  ---
+  duration_ms: 145.645
+  type: 'test'
+  ...
+# Subtest: app feedback persists only the authenticated owner and excludes contact/academic details
+ok 87 - app feedback persists only the authenticated owner and excludes contact/academic details
+  ---
+  duration_ms: 1361.0209
+  type: 'test'
+  ...
+# Subtest: student or coordinator cannot read support inbox or respond to another student
+ok 88 - student or coordinator cannot read support inbox or respond to another student
+  ---
+  duration_ms: 136.3887
+  type: 'test'
+  ...
+# Subtest: administrator response reaches its owner without changing submitted content
+ok 89 - administrator response reaches its owner without changing submitted content
+  ---
+  duration_ms: 125.7591
+  type: 'test'
+  ...
+# Subtest: feedback validation and CSRF reject forged or oversized submissions
+ok 90 - feedback validation and CSRF reject forged or oversized submissions
+  ---
+  duration_ms: 122.8862
+  type: 'test'
+  ...
+# Subtest: retrying the same owner request creates a single item, without conflating different owners
+ok 91 - retrying the same owner request creates a single item, without conflating different owners
+  ---
+  duration_ms: 99.4469
+  type: 'test'
+  ...
+# Campus API error: {"requestId":"5d23d9fc-45b7-47d3-a7fe-d38f2b45de89","status":500,"name":"Error"}
+# Subtest: a persisted feedback reply retries notification delivery after a transient failure via retry
+ok 92 - a persisted feedback reply retries notification delivery after a transient failure via retry
+  ---
+  duration_ms: 165.3215
+  type: 'test'
+  ...
+# Campus API error: {"requestId":"f3ab6d82-5ecf-4bac-916e-0315484c52a4","status":500,"name":"Error"}
+# Subtest: a persisted feedback reply retries notification delivery after a transient failure via inbox
+ok 93 - a persisted feedback reply retries notification delivery after a transient failure via inbox
+  ---
+  duration_ms: 185.9335
+  type: 'test'
+  ...
+# Subtest: release endpoint refuses unsigned manifests and unrelated package identities
+ok 94 - release endpoint refuses unsigned manifests and unrelated package identities
+  ---
+  duration_ms: 36.6423
+  type: 'test'
+  ...
+# Subtest: stable domain-only APK link serves the latest local verified release without an external redirect
+ok 95 - stable domain-only APK link serves the latest local verified release without an external redirect
+  ---
+  duration_ms: 13.4799
+  type: 'test'
+  ...
+# Subtest: public pinned attachment preserves its own origin and rejects stale or corrupted releases
+ok 96 - public pinned attachment preserves its own origin and rejects stale or corrupted releases
+  ---
+  duration_ms: 181.8876
+  type: 'test'
+  ...
+# Subtest: scoped writes reject missing scope, malformed evidence and extra fields without saving
+ok 97 - scoped writes reject missing scope, malformed evidence and extra fields without saving
+  ---
+  duration_ms: 1262.8212
+  type: 'test'
+  ...
+# Subtest: same cohort can retain separate departments and regulations with exact edit identities
+ok 98 - same cohort can retain separate departments and regulations with exact edit identities
+  ---
+  duration_ms: 90.1282
+  type: 'test'
+  ...
+# Subtest: academic rules retain authentication, administrator, CSRF, deletion and audit boundaries
+ok 99 - academic rules retain authentication, administrator, CSRF, deletion and audit boundaries
+  ---
+  duration_ms: 87.8494
+  type: 'test'
+  ...
+# Subtest: old unique index keeps legacy records readable and blocks new scope safely until explicit migration
+ok 100 - old unique index keeps legacy records readable and blocks new scope safely until explicit migration
+  ---
+  duration_ms: 111.3599
+  type: 'test'
+  ...
+# Subtest: migration never retires the old protection if creating the stronger index fails
+ok 101 - migration never retires the old protection if creating the stronger index fails
+  ---
+  duration_ms: 46.4467
+  type: 'test'
+  ...
+# Subtest: generic college documents have explicit staff source, safe authenticated attachment and private randomized storage
+ok 102 - generic college documents have explicit staff source, safe authenticated attachment and private randomized storage
+  ---
+  duration_ms: 550.6764
+  type: 'test'
+  ...
+# Subtest: department, semester, section, batch and course restrictions use only matching verified AMS records
+ok 103 - department, semester, section, batch and course restrictions use only matching verified AMS records
+  ---
+  duration_ms: 148.363
+  type: 'test'
+  ...
+# Subtest: faculty manage their own department documents and coordinators their department, with admin action ceilings
+ok 104 - faculty manage their own department documents and coordinators their department, with admin action ceilings
+  ---
+  duration_ms: 197.7598
+  type: 'test'
+  ...
+# Subtest: metadata edits persist, cannot broaden staff scope, delete revokes bytes and mutation requires CSRF
+ok 105 - metadata edits persist, cannot broaden staff scope, delete revokes bytes and mutation requires CSRF
+  ---
+  duration_ms: 143.3991
+  type: 'test'
+  ...
+# Subtest: reject unsafe types, mislabeled signatures, invalid metadata, unknown fields and oversize files
+ok 106 - reject unsafe types, mislabeled signatures, invalid metadata, unknown fields and oversize files
+  ---
+  duration_ms: 223.8076
+  type: 'test'
+  ...
+# Subtest: XLSX whitelist rejects traversal, macros, external links, entity XML and dishonest expansion metadata
+ok 107 - XLSX whitelist rejects traversal, macros, external links, entity XML and dishonest expansion metadata
+  ---
+  duration_ms: 34.3123
+  type: 'test'
+  ...
+# Subtest: new owner challenges have deterministic routing and retained sessions stay pinned after pool growth
+ok 108 - new owner challenges have deterministic routing and retained sessions stay pinned after pool growth
+  ---
+  duration_ms: 54.0628
+  type: 'test'
+  ...
+# Subtest: node configuration rejects secrets, redirects in configuration and unexpected URL schemes
+ok 109 - node configuration rejects secrets, redirects in configuration and unexpected URL schemes
+  ---
+  duration_ms: 0.4156
+  type: 'test'
+  ...
+# Subtest: implementation details and HTML error pages are not presented as user errors
+ok 110 - implementation details and HTML error pages are not presented as user errors
+  ---
+  duration_ms: 0.6279
+  type: 'test'
+  ...
+# Subtest: a college outage briefly skips repeated login calls and probes again after cooldown
+ok 111 - a college outage briefly skips repeated login calls and probes again after cooldown
+  ---
+  duration_ms: 9.8757
+  type: 'test'
+  ...
+# Subtest: public members and profiles never expose contact, DOB or academic records
+ok 112 - public members and profiles never expose contact, DOB or academic records
+  ---
+  duration_ms: 772.0457
+  type: 'test'
+  ...
+# Subtest: own social profile edits preserve privilege fields and accept owned images only
+ok 113 - own social profile edits preserve privilege fields and accept owned images only
+  ---
+  duration_ms: 126.7596
+  type: 'test'
+  ...
+# Subtest: public following is persisted idempotently in the original Follow and User records
+ok 114 - public following is persisted idempotently in the original Follow and User records
+  ---
+  duration_ms: 98.7201
+  type: 'test'
+  ...
+# Subtest: private requests grant no content access until the recipient accepts
+ok 115 - private requests grant no content access until the recipient accepts
+  ---
+  duration_ms: 149.5884
+  type: 'test'
+  ...
+# Subtest: private requests can be rejected or cancelled without leaving access arrays behind
+ok 116 - private requests can be rejected or cancelled without leaving access arrays behind
+  ---
+  duration_ms: 84.4801
+  type: 'test'
+  ...
+# Subtest: private connection lists remain hidden and public directory search treats regex literally
+ok 117 - private connection lists remain hidden and public directory search treats regex literally
+  ---
+  duration_ms: 46.9144
+  type: 'test'
+  ...
+# Subtest: search covers original posts and reels while filtering private and archived content
+ok 118 - search covers original posts and reels while filtering private and archived content
+  ---
+  duration_ms: 60.0268
+  type: 'test'
+  ...
+# Subtest: social notifications are owner-scoped and never serialize stored private message bodies
+ok 119 - social notifications are owner-scoped and never serialize stored private message bodies
+  ---
+  duration_ms: 91.999
+  type: 'test'
+  ...
+# Subtest: original and embedded comment likes and deletes persist with post privacy checks
+ok 120 - original and embedded comment likes and deletes persist with post privacy checks
+  ---
+  duration_ms: 320.2383
+  type: 'test'
+  ...
+# Subtest: saved posts and reels preserve bookmarks without exposing content that became private
+ok 121 - saved posts and reels preserve bookmarks without exposing content that became private
+  ---
+  duration_ms: 150.3131
+  type: 'test'
+  ...
+# Subtest: username availability excludes the current account and validates literal input
+ok 122 - username availability excludes the current account and validates literal input
+  ---
+  duration_ms: 106.1006
+  type: 'test'
+  ...
+# Subtest: search discovers hashtags and overlays without interpreting search syntax
+ok 123 - search discovers hashtags and overlays without interpreting search syntax
+  ---
+  duration_ms: 118.8273
+  type: 'test'
+  ...
+# Subtest: username availability is case-insensitive and duplicate saves retain both identities
+ok 124 - username availability is case-insensitive and duplicate saves retain both identities
+  ---
+  duration_ms: 99.1796
+  type: 'test'
+  ...
+# Subtest: cursor pages are stable, deduplicate append boundaries and never expose private profiles
+ok 125 - cursor pages are stable, deduplicate append boundaries and never expose private profiles
+  ---
+  duration_ms: 2056.038
+  type: 'test'
+  ...
+# Subtest: authorized official publications and all album attachments are visible without following a private admin
+ok 126 - authorized official publications and all album attachments are visible without following a private admin
+  ---
+  duration_ms: 265.9176
+  type: 'test'
+  ...
+# Subtest: album posting checks every attachment owner and cannot combine a video with photos
+ok 127 - album posting checks every attachment owner and cannot combine a video with photos
+  ---
+  duration_ms: 151.6303
+  type: 'test'
+  ...
+# Subtest: summary pages keep exact counts and omit full comment threads while detail endpoints remain intact
+ok 128 - summary pages keep exact counts and omit full comment threads while detail endpoints remain intact
+  ---
+  duration_ms: 122.5091
+  type: 'test'
+  ...
+# Subtest: report queue filters, private context and one-time review notify only the reporter
+ok 129 - report queue filters, private context and one-time review notify only the reporter
+  ---
+  duration_ms: 215.4916
+  type: 'test'
+  ...
+# Subtest: fictional payload benchmark compares the previous two lists against one first page
+ok 130 - fictional payload benchmark compares the previous two lists against one first page
+  ---
+  duration_ms: 617.2555
+  type: 'test'
+  ...
+# Subtest: moderation media filters distinguish legacy photos, text posts and reels
+ok 131 - moderation media filters distinguish legacy photos, text posts and reels
+  ---
+  duration_ms: 137.3256
+  type: 'test'
+  ...
+# Subtest: hidden and inactive authors do not consume a page or appear in subsequent cursors
+ok 132 - hidden and inactive authors do not consume a page or appear in subsequent cursors
+  ---
+  duration_ms: 73.6697
+  type: 'test'
+  ...
+# Subtest: album authorization canonicalizes alternate IDs and moderation restricts every attachment
+ok 133 - album authorization canonicalizes alternate IDs and moderation restricts every attachment
+  ---
+  duration_ms: 160.9134
+  type: 'test'
+  ...
+# Subtest: student post stays unpublished until an authorized review and cannot be approved twice
+ok 134 - student post stays unpublished until an authorized review and cannot be approved twice
+  ---
+  duration_ms: 958.9309
+  type: 'test'
+  ...
+# Subtest: rejection needs a reason, does not publish, and never leaks owner media to another student
+ok 135 - rejection needs a reason, does not publish, and never leaks owner media to another student
+  ---
+  duration_ms: 123.8997
+  type: 'test'
+  ...
+# Subtest: global and per-student posting switches are enforced on the server
+ok 136 - global and per-student posting switches are enforced on the server
+  ---
+  duration_ms: 124.5046
+  type: 'test'
+  ...
+# Subtest: video duration and ownership are rechecked when approving queued content
+ok 137 - video duration and ownership are rechecked when approving queued content
+  ---
+  duration_ms: 107.1071
+  type: 'test'
+  ...
+# Subtest: explicit adult captions and missing duration are rejected before public creation
+ok 138 - explicit adult captions and missing duration are rejected before public creation
+  ---
+  duration_ms: 76.2175
+  type: 'test'
+  ...
+# Subtest: editing a student post keeps the approved caption until the new review is approved
+ok 139 - editing a student post keeps the approved caption until the new review is approved
+  ---
+  duration_ms: 138.2514
+  type: 'test'
+  ...
+# Subtest: recovery after publication is idempotent and rejection cannot contradict an applied publication
+ok 140 - recovery after publication is idempotent and rejection cannot contradict an applied publication
+  ---
+  duration_ms: 114.36
+  type: 'test'
+  ...
+# Subtest: duration limit is enforced at the private file store and rejected files are removed
+ok 141 - duration limit is enforced at the private file store and rejected files are removed
+  ---
+  duration_ms: 68.3038
+  type: 'test'
+  ...
+# Subtest: review outcomes retry from durable pending state without duplicate notifications
+ok 142 - review outcomes retry from durable pending state without duplicate notifications
+  ---
+  duration_ms: 70.2091
+  type: 'test'
+  ...
+# Subtest: student restrictions can locate uppercase verified VTU identities without exposing email or credentials
+ok 143 - student restrictions can locate uppercase verified VTU identities without exposing email or credentials
+  ---
+  duration_ms: 61.6426
+  type: 'test'
+  ...
+# Subtest: concurrent decisions have one winner and an in-flight reviewer cannot be replaced by a timeout
+ok 144 - concurrent decisions have one winner and an in-flight reviewer cannot be replaced by a timeout
+  ---
+  duration_ms: 97.1449
+  type: 'test'
+  ...
+# Subtest: legacy null social link entries do not break discovery or the connection list
+ok 145 - legacy null social link entries do not break discovery or the connection list
+  ---
+  duration_ms: 1327.4722
+  type: 'test'
+  ...
+# Subtest: deactivated members do not appear in existing connections or receive new follows
+ok 146 - deactivated members do not appear in existing connections or receive new follows
+  ---
+  duration_ms: 226.5143
+  type: 'test'
+  ...
+# Subtest: admin reads renew an expired managed student session and audit the access
+ok 147 - admin reads renew an expired managed student session and audit the access
+  ---
+  duration_ms: 873.1664
+  type: 'test'
+  ...
+# Subtest: admin reads recover a managed seal failure without rebinding academic ownership
+ok 148 - admin reads recover a managed seal failure without rebinding academic ownership
+  ---
+  duration_ms: 209.9335
+  type: 'test'
+  ...
+# Subtest: renewal and directory detail fail closed for another owner or insufficient grants
+ok 149 - renewal and directory detail fail closed for another owner or insufficient grants
+  ---
+  duration_ms: 124.581
+  type: 'test'
+  ...
+# Subtest: account detail returns safe app data and requires audit permission for activity
+ok 150 - account detail returns safe app data and requires audit permission for activity
+  ---
+  duration_ms: 236.5777
+  type: 'test'
+  ...
+# Subtest: a verified AMS login link renews without a password and keeps its exact academic identity
+ok 151 - a verified AMS login link renews without a password and keeps its exact academic identity
+  ---
+  duration_ms: 153.579
+  type: 'test'
+  ...
+# Subtest: an unverified legacy link never silently binds an account by email
+ok 152 - an unverified legacy link never silently binds an account by email
+  ---
+  duration_ms: 119.7769
+  type: 'test'
+  ...
+# Subtest: downloads use actual attachment bytes and only allow fixed package identifiers
+ok 153 - downloads use actual attachment bytes and only allow fixed package identifiers
+  ---
+  duration_ms: 164.5115
+  type: 'test'
+  ...
+# Subtest: event start joins the India calendar date and clock, not UTC midnight
+ok 154 - event start joins the India calendar date and clock, not UTC midnight
+  ---
+  duration_ms: 1019.2358
+  type: 'test'
+  ...
+# Subtest: event analytics and edits require the matching organizer scope
+ok 155 - event analytics and edits require the matching organizer scope
+  ---
+  duration_ms: 103.8318
+  type: 'test'
+  ...
+# Subtest: archive preserves tickets, is idempotent and closes registration
+ok 156 - archive preserves tickets, is idempotent and closes registration
+  ---
+  duration_ms: 103.6934
+  type: 'test'
+  ...
+# Subtest: a historical ticket freezes price even after its registration is cancelled
+ok 157 - a historical ticket freezes price even after its registration is cancelled
+  ---
+  duration_ms: 59.4743
+  type: 'test'
+  ...
+# Subtest: waitlist is private and idempotent, and removed after registration
+ok 158 - waitlist is private and idempotent, and removed after registration
+  ---
+  duration_ms: 87.0878
+  type: 'test'
+  ...
+# Subtest: manual check-in is scoped and cannot be replayed
+ok 159 - manual check-in is scoped and cannot be replayed
+  ---
+  duration_ms: 56.8491
+  type: 'test'
+  ...
+# Subtest: analytics counts active registrations, department attendance and revenue without tokens
+ok 160 - analytics counts active registrations, department attendance and revenue without tokens
+  ---
+  duration_ms: 46.4922
+  type: 'test'
+  ...
+# Subtest: durable receipt retries after provider failure and sends once after success
+ok 161 - durable receipt retries after provider failure and sends once after success
+  ---
+  duration_ms: 75.4357
+  type: 'test'
+  ...
+# Subtest: an unconfigured mail service leaves receipts queued
+ok 162 - an unconfigured mail service leaves receipts queued
+  ---
+  duration_ms: 30.3415
+  type: 'test'
+  ...
+# Subtest: reminder jobs deduplicate and exclude archived events and cancelled tickets
+ok 163 - reminder jobs deduplicate and exclude archived events and cancelled tickets
+  ---
+  duration_ms: 75.2457
+  type: 'test'
+  ...
+# Subtest: reservation uses authoritative price when the price changed after the first read
+ok 164 - reservation uses authoritative price when the price changed after the first read
+  ---
+  duration_ms: 31.225
+  type: 'test'
+  ...
+# Subtest: reservation rejects an event archived after the first read
+ok 165 - reservation rejects an event archived after the first read
+  ---
+  duration_ms: 28.6557
+  type: 'test'
+  ...
+# Subtest: receipt worker recovers confirmations interrupted before queue creation
+ok 166 - receipt worker recovers confirmations interrupted before queue creation
+  ---
+  duration_ms: 66.4253
+  type: 'test'
+  ...
+# (node:7764) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a same-day future class-time event can register despite its midnight date
+ok 167 - a same-day future class-time event can register despite its midnight date
+  ---
+  duration_ms: 53.3003
+  type: 'test'
+  ...
+# Subtest: concurrent receipt workers claim a queued delivery once
+ok 168 - concurrent receipt workers claim a queued delivery once
+  ---
+  duration_ms: 539.0941
+  type: 'test'
+  ...
+# Subtest: capacity edits cannot shrink below reservations or move event scope
+ok 169 - capacity edits cannot shrink below reservations or move event scope
+  ---
+  duration_ms: 45.8629
+  type: 'test'
+  ...
+# Subtest: event creation rejects external image and video URLs and unknown bundled paths
+ok 170 - event creation rejects external image and video URLs and unknown bundled paths
+  ---
+  duration_ms: 30.7607
+  type: 'test'
+  ...
+# Subtest: event creation accepts only owned media of the requested kind and canonicalizes IDs
+ok 171 - event creation accepts only owned media of the requested kind and canonicalizes IDs
+  ---
+  duration_ms: 65.8943
+  type: 'test'
+  ...
+# Subtest: event edits reject replacement external URLs and foreign media, preserving unchanged legacy attachments
+ok 172 - event edits reject replacement external URLs and foreign media, preserving unchanged legacy attachments
+  ---
+  duration_ms: 70.7234
+  type: 'test'
+  ...
+# Subtest: college event details persist through create, read and partial edits without losing structured fields
+ok 173 - college event details persist through create, read and partial edits without losing structured fields
+  ---
+  duration_ms: 60.3541
+  type: 'test'
+  ...
+# Subtest: online and hybrid events require a safe HTTPS meeting link on create and edit
+ok 174 - online and hybrid events require a safe HTTPS meeting link on create and edit
+  ---
+  duration_ms: 50.8381
+  type: 'test'
+  ...
+# Subtest: end time and registration deadline stay valid when start time is edited
+ok 175 - end time and registration deadline stay valid when start time is edited
+  ---
+  duration_ms: 63.707
+  type: 'test'
+  ...
+# Subtest: structured event fields reject malformed and oversized data without accepting privileged keys
+ok 176 - structured event fields reject malformed and oversized data without accepting privileged keys
+  ---
+  duration_ms: 123.7076
+  type: 'test'
+  ...
+# Subtest: legacy events can be edited without supplying new college details
+ok 177 - legacy events can be edited without supplying new college details
+  ---
+  duration_ms: 24.7605
+  type: 'test'
+  ...
+# Subtest: meeting links are shared only with managers and confirmed participants, including related event cards
+ok 178 - meeting links are shared only with managers and confirmed participants, including related event cards
+  ---
+  duration_ms: 112.3342
+  type: 'test'
+  ...
+# Subtest: legacy exams require exact registered course and official academic department
+ok 179 - legacy exams require exact registered course and official academic department
+  ---
+  duration_ms: 902.0934
+  type: 'test'
+  ...
+# Subtest: university publication is reviewed, course-matched and restrictions fail closed
+ok 180 - university publication is reviewed, course-matched and restrictions fail closed
+  ---
+  duration_ms: 754.6879
+  type: 'test'
+  ...
+# Subtest: draft edits do not alter published rows and stale revisions cannot publish
+ok 181 - draft edits do not alter published rows and stale revisions cannot publish
+  ---
+  duration_ms: 421.9895
+  type: 'test'
+  ...
+# Subtest: uploaded schedule remains private until publication and withdrawal revokes download
+ok 182 - uploaded schedule remains private until publication and withdrawal revokes download
+  ---
+  duration_ms: 517.9076
+  type: 'test'
+  ...
+# Subtest: limited administrators cannot bypass update/delete limits through POST action endpoints
+ok 183 - limited administrators cannot bypass update/delete limits through POST action endpoints
+  ---
+  duration_ms: 234.8033
+  type: 'test'
+  ...
+# Subtest: publication rejects duplicate overlapping course slots without changing live schedule
+ok 184 - publication rejects duplicate overlapping course slots without changing live schedule
+  ---
+  duration_ms: 127.3271
+  type: 'test'
+  ...
+# Subtest: invalid audience overrides and corrupt dates cannot be published
+ok 185 - invalid audience overrides and corrupt dates cannot be published
+  ---
+  duration_ms: 116.2509
+  type: 'test'
+  ...
+# Subtest: loss of verified identity or registered courses fails closed even with a matching social department
+ok 186 - loss of verified identity or registered courses fails closed even with a matching social department
+  ---
+  duration_ms: 172.4535
+  type: 'test'
+  ...
+# Subtest: create-only administrators cannot use student examination endpoint to bypass view limits
+ok 187 - create-only administrators cannot use student examination endpoint to bypass view limits
+  ---
+  duration_ms: 89.105
+  type: 'test'
+  ...
+# Subtest: equivalent semester and section formats cannot bypass overlapping-session checks
+ok 188 - equivalent semester and section formats cannot bypass overlapping-session checks
+  ---
+  duration_ms: 94.6748
+  type: 'test'
+  ...
+# Subtest: removing a published schedule hides it from students and active registry but retains auditable history
+ok 189 - removing a published schedule hides it from students and active registry but retains auditable history
+  ---
+  duration_ms: 166.0869
+  type: 'test'
+  ...
+# Subtest: editable or imported academic rows cannot establish official exam eligibility
+ok 190 - editable or imported academic rows cannot establish official exam eligibility
+  ---
+  duration_ms: 118.6123
+  type: 'test'
+  ...
+# Subtest: published semester schedules match official department aliases and normalized semester
+ok 191 - published semester schedules match official department aliases and normalized semester
+  ---
+  duration_ms: 123.36
+  type: 'test'
+  ...
+# Subtest: a plan seating roster cannot expose an examination outside the student registered courses
+ok 192 - a plan seating roster cannot expose an examination outside the student registered courses
+  ---
+  duration_ms: 154.4452
+  type: 'test'
+  ...
+# Subtest: separate schedules and legacy publishers cannot duplicate an active course session
+ok 193 - separate schedules and legacy publishers cannot duplicate an active course session
+  ---
+  duration_ms: 180.9474
+  type: 'test'
+  ...
+# Subtest: adjacent times and disjoint sections can be published without a false conflict
+ok 194 - adjacent times and disjoint sections can be published without a false conflict
+  ---
+  duration_ms: 272.2002
+  type: 'test'
+  ...
+# Subtest: historical duplicate rows are collapsed only after official student audience filtering
+ok 195 - historical duplicate rows are collapsed only after official student audience filtering
+  ---
+  duration_ms: 134.4829
+  type: 'test'
+  ...
+# Subtest: concurrent schedule publications cannot both release the same session
+ok 196 - concurrent schedule publications cannot both release the same session
+  ---
+  duration_ms: 225.5757
+  type: 'test'
+  ...
+# Subtest: a document preview fills explicit metadata before a draft exists and preserves edited fields on attachment
+ok 197 - a document preview fills explicit metadata before a draft exists and preserves edited fields on attachment
+  ---
+  duration_ms: 196.0637
+  type: 'test'
+  ...
+# Subtest: attaching an original after draft preview never overwrites staff row corrections
+ok 198 - attaching an original after draft preview never overwrites staff row corrections
+  ---
+  duration_ms: 178.4377
+  type: 'test'
+  ...
+# Subtest: import stays draft until reviewed and students see only their verified VTU seat
+ok 199 - import stays draft until reviewed and students see only their verified VTU seat
+  ---
+  duration_ms: 2162.9555
+  type: 'test'
+  ...
+# Subtest: original whole attachment remains private to authorized staff
+ok 200 - original whole attachment remains private to authorized staff
+  ---
+  duration_ms: 355.7581
+  type: 'test'
+  ...
+# Subtest: withdrawal immediately hides student rows and revokes old file URLs
+ok 201 - withdrawal immediately hides student rows and revokes old file URLs
+  ---
+  duration_ms: 292.5142
+  type: 'test'
+  ...
+# Subtest: duplicate VTU assignments are rejected and students cannot publish seating
+ok 202 - duplicate VTU assignments are rejected and students cannot publish seating
+  ---
+  duration_ms: 175.7192
+  type: 'test'
+  ...
+# Subtest: a staging workflow state cannot hide a previously reviewed published assignment
+ok 203 - a staging workflow state cannot hide a previously reviewed published assignment
+  ---
+  duration_ms: 252.3151
+  type: 'test'
+  ...
+# Subtest: a mutable portal username and old sync marker cannot replace the verified seating identity
+ok 204 - a mutable portal username and old sync marker cannot replace the verified seating identity
+  ---
+  duration_ms: 156.8645
+  type: 'test'
+  ...
+# Subtest: publication rechecks the client revision after acquiring its exam lease
+ok 205 - publication rechecks the client revision after acquiring its exam lease
+  ---
+  duration_ms: 247.1181
+  type: 'test'
+  ...
+# Subtest: withdrawal atomically refuses a publisher that acquired the lease after its initial read
+ok 206 - withdrawal atomically refuses a publisher that acquired the lease after its initial read
+  ---
+  duration_ms: 335.232
+  type: 'test'
+  ...
+# Subtest: bulk generation creates a private draft and only reviewed seats become visible
+ok 207 - bulk generation creates a private draft and only reviewed seats become visible
+  ---
+  duration_ms: 315.3243
+  type: 'test'
+  ...
+# Subtest: bulk generation failures preserve the current published release without partial drafts
+ok 208 - bulk generation failures preserve the current published release without partial drafts
+  ---
+  duration_ms: 362.9869
+  type: 'test'
+  ...
+# Subtest: bulk allocation enforces staff scope and update permission before parsing private rosters
+ok 209 - bulk allocation enforces staff scope and update permission before parsing private rosters
+  ---
+  duration_ms: 314.6664
+  type: 'test'
+  ...
+# Subtest: superseded university schedule rows hide seats and block stale seating publication
+ok 210 - superseded university schedule rows hide seats and block stale seating publication
+  ---
+  duration_ms: 650.308
+  type: 'test'
+  ...
+# Subtest: name imports use verified eligible official records and exclude homonyms
+ok 211 - name imports use verified eligible official records and exclude homonyms
+  ---
+  duration_ms: 1249.9807
+  type: 'test'
+  ...
+# Subtest: forms validate field types, duplicate identifiers, required choices and bounded payloads
+ok 212 - forms validate field types, duplicate identifiers, required choices and bounded payloads
+  ---
+  duration_ms: 2.2142
+  type: 'test'
+  ...
+# Subtest: answer validation rejects undeclared fields, missing required answers and forged choices
+ok 213 - answer validation rejects undeclared fields, missing required answers and forged choices
+  ---
+  duration_ms: 1.521
+  type: 'test'
+  ...
+# Subtest: server location rejects stale, inaccurate, out-of-radius and nonnumeric readings
+ok 214 - server location rejects stale, inaccurate, out-of-radius and nonnumeric readings
+  ---
+  duration_ms: 2.3922
+  type: 'test'
+  ...
+# Subtest: form authority requires faculty account role, department scope and draft privacy
+ok 215 - form authority requires faculty account role, department scope and draft privacy
+  ---
+  duration_ms: 1.214
+  type: 'test'
+  ...
+# Subtest: real session, CSRF and persisted scope protect official form authoring
+ok 216 - real session, CSRF and persisted scope protect official form authoring
+  ---
+  duration_ms: 2563.3714
+  type: 'test'
+  ...
+# Subtest: private proof is owner-bound and never resolves through social media
+ok 217 - private proof is owner-bound and never resolves through social media
+  ---
+  duration_ms: 268.0375
+  type: 'test'
+  ...
+# Subtest: fresh radius challenge and one response per student gate faculty-reviewed event check-in
+ok 218 - fresh radius challenge and one response per student gate faculty-reviewed event check-in
+  ---
+  duration_ms: 394.207
+  type: 'test'
+  ...
+# Subtest: closed windows and post-response question edits are rejected
+ok 219 - closed windows and post-response question edits are rejected
+  ---
+  duration_ms: 153.2235
+  type: 'test'
+  ...
+# Campus API error: {"requestId":"c17072bf-1d18-4ae7-8797-37f4da572b9d","status":500,"name":"Error"}
+# Subtest: retry after a response save failure reconciles only the same approved ticket
+ok 220 - retry after a response save failure reconciles only the same approved ticket
+  ---
+  duration_ms: 510.6299
+  type: 'test'
+  ...
+# Subtest: required camera proof rejects normal uploads, expired, replayed, foreign and mismatched captures
+ok 221 - required camera proof rejects normal uploads, expired, replayed, foreign and mismatched captures
+  ---
+  duration_ms: 395.1089
+  type: 'test'
+  ...
+# Subtest: required submissions reject legacy upload proof and expired capture evidence
+ok 222 - required submissions reject legacy upload proof and expired capture evidence
+  ---
+  duration_ms: 184.821
+  type: 'test'
+  ...
+# Subtest: optional proof also requires fresh camera evidence while proof-free responses remain valid
+ok 223 - optional proof also requires fresh camera evidence while proof-free responses remain valid
+  ---
+  duration_ms: 183.5218
+  type: 'test'
+  ...
+# Subtest: authorized exports include all scoped response rows and only explicit report columns
+ok 224 - authorized exports include all scoped response rows and only explicit report columns
+  ---
+  duration_ms: 251.6674
+  type: 'test'
+  ...
+# Subtest: faculty review never replaces a ticket consumed through another check-in
+ok 225 - faculty review never replaces a ticket consumed through another check-in
+  ---
+  duration_ms: 239.8293
+  type: 'test'
+  ...
+# Subtest: required evidence review rejects legacy uploads but permits later review of a valid submitted capture
+ok 226 - required evidence review rejects legacy uploads but permits later review of a valid submitted capture
+  ---
+  duration_ms: 188.4818
+  type: 'test'
+  ...
+# Subtest: signup delivers a hashed, browser-bound one-use code and grants only the student role
+ok 227 - signup delivers a hashed, browser-bound one-use code and grants only the student role
+  ---
+  duration_ms: 1219.1727
+  type: 'test'
+  ...
+# Subtest: codes cannot be verified in another browser and lock after five incorrect attempts
+ok 228 - codes cannot be verified in another browser and lock after five incorrect attempts
+  ---
+  duration_ms: 321.3507
+  type: 'test'
+  ...
+# Subtest: concurrent verification consumes a signup challenge only once
+ok 229 - concurrent verification consumes a signup challenge only once
+  ---
+  duration_ms: 314.2156
+  type: 'test'
+  ...
+# Subtest: password reset needs an HttpOnly browser proof, revokes all sessions and cannot be replayed
+ok 230 - password reset needs an HttpOnly browser proof, revokes all sessions and cannot be replayed
+  ---
+  duration_ms: 1128.2691
+  type: 'test'
+  ...
+# Subtest: reset responses do not reveal unknown accounts and signup request enforces password byte limits
+ok 231 - reset responses do not reveal unknown accounts and signup request enforces password byte limits
+  ---
+  duration_ms: 56.135
+  type: 'test'
+  ...
+# Subtest: expired challenges fail and repeated email requests enforce a cooldown
+ok 232 - expired challenges fail and repeated email requests enforce a cooldown
+  ---
+  duration_ms: 686.1049
+  type: 'test'
+  ...
+# Subtest: unconfigured delivery fails without exposing a fake code
+ok 233 - unconfigured delivery fails without exposing a fake code
+  ---
+  duration_ms: 9.3637
+  type: 'test'
+  ...
+# Subtest: a newly verified reset invalidates an older browser proof
+ok 234 - a newly verified reset invalidates an older browser proof
+  ---
+  duration_ms: 649.8711
+  type: 'test'
+  ...
+# Subtest: student recovery cannot change a portal password or its binding
+ok 235 - student recovery cannot change a portal password or its binding
+  ---
+  duration_ms: 340.2967
+  type: 'test'
+  ...
+# ◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+# Cloudinary Connected
+# Subtest: legacy manual attendance requires event-specific organizer access
+ok 236 - legacy manual attendance requires event-specific organizer access
+  ---
+  duration_ms: 307.6655
+  type: 'test'
+  ...
+# Subtest: legacy QR endpoint cannot be used by an unrelated logged-in student
+ok 237 - legacy QR endpoint cannot be used by an unrelated logged-in student
+  ---
+  duration_ms: 35.231
+  type: 'test'
+  ...
+# Subtest: legacy analytics and CSV cannot leak another event roster
+ok 238 - legacy analytics and CSV cannot leak another event roster
+  ---
+  duration_ms: 17.9107
+  type: 'test'
+  ...
+# Subtest: legacy deletion cannot erase paid orders or their registration receipts
+ok 239 - legacy deletion cannot erase paid orders or their registration receipts
+  ---
+  duration_ms: 56.9747
+  type: 'test'
+  ...
+# Subtest: email check validates configuration without connecting or printing credentials
+ok 240 - email check validates configuration without connecting or printing credentials
+  ---
+  duration_ms: 557.736
+  type: 'test'
+  ...
+# Subtest: email check rejects production plaintext and hides raw secret-looking options
+ok 241 - email check rejects production plaintext and hides raw secret-looking options
+  ---
+  duration_ms: 1551.5331
+  type: 'test'
+  ...
+# Subtest: real loopback SMTP verifies without sending, then accepts a multipart branded test message
+ok 242 - real loopback SMTP verifies without sending, then accepts a multipart branded test message
+  ---
+  duration_ms: 1097.4609
+  type: 'test'
+  ...
+# Subtest: production rejects plaintext SMTP, invalid ports and incomplete credentials
+ok 243 - production rejects plaintext SMTP, invalid ports and incomplete credentials
+  ---
+  duration_ms: 3.9978
+  type: 'test'
+  ...
+# Subtest: SMTP port 587 requires STARTTLS by default and disables file/URL reads
+ok 244 - SMTP port 587 requires STARTTLS by default and disables file/URL reads
+  ---
+  duration_ms: 3.599
+  type: 'test'
+  ...
+# Subtest: 465 uses direct TLS and local Mailpit stays available only for development
+ok 245 - 465 uses direct TLS and local Mailpit stays available only for development
+  ---
+  duration_ms: 0.6711
+  type: 'test'
+  ...
+# Subtest: SMTP sends both HTML and text with reply-to and checks recipient acceptance
+ok 246 - SMTP sends both HTML and text with reply-to and checks recipient acceptance
+  ---
+  duration_ms: 0.6513
+  type: 'test'
+  ...
+# Subtest: SMTP verification checks the connection without sending email
+ok 247 - SMTP verification checks the connection without sending email
+  ---
+  duration_ms: 0.563
+  type: 'test'
+  ...
+# Subtest: temporary explicit SMTP rejection gets one bounded retry
+ok 248 - temporary explicit SMTP rejection gets one bounded retry
+  ---
+  duration_ms: 212.0053
+  type: 'test'
+  ...
+# Subtest: permanent SMTP authentication failure is sanitized and not retried
+ok 249 - permanent SMTP authentication failure is sanitized and not retried
+  ---
+  duration_ms: 3.0034
+  type: 'test'
+  ...
+# Subtest: uncertain timeout after DATA is not automatically retried
+ok 250 - uncertain timeout after DATA is not automatically retried
+  ---
+  duration_ms: 0.7645
+  type: 'test'
+  ...
+# Subtest: recipient rejection cannot be marked as accepted
+ok 251 - recipient rejection cannot be marked as accepted
+  ---
+  duration_ms: 0.7513
+  type: 'test'
+  ...
+# Subtest: header injection and multiple recipients are rejected before SMTP
+ok 252 - header injection and multiple recipients are rejected before SMTP
+  ---
+  duration_ms: 1.7778
+  type: 'test'
+  ...
+# Subtest: Brevo HTTPS alternative keeps the HTML template and does not silently replace bad SMTP
+ok 253 - Brevo HTTPS alternative keeps the HTML template and does not silently replace bad SMTP
+  ---
+  duration_ms: 2.1694
+  type: 'test'
+  ...
+# Subtest: verification template contains escaped text, single-use instructions and the same OTP in text/HTML
+ok 254 - verification template contains escaped text, single-use instructions and the same OTP in text/HTML
+  ---
+  duration_ms: 1.3596
+  type: 'test'
+  ...
+# Subtest: event template escapes campus content and keeps private ticket data behind sign-in
+ok 255 - event template escapes campus content and keeps private ticket data behind sign-in
+  ---
+  duration_ms: 1.019
+  type: 'test'
+  ...
+# Subtest: email links cannot point to an attacker scheme and previews use no tracking resources
+ok 256 - email links cannot point to an attacker scheme and previews use no tracking resources
+  ---
+  duration_ms: 0.8448
+  type: 'test'
+  ...
+# Subtest: SMTP forwards only bounded in-memory attachments
+ok 257 - SMTP forwards only bounded in-memory attachments
+  ---
+  duration_ms: 1.7174
+  type: 'test'
+  ...
+# Subtest: Brevo encodes private attachment bytes without asking the provider to fetch URLs
+ok 258 - Brevo encodes private attachment bytes without asking the provider to fetch URLs
+  ---
+  duration_ms: 2.1107
+  type: 'test'
+  ...
+# Subtest: text stories persist original styling fields and expire after 24 hours
+ok 259 - text stories persist original styling fields and expire after 24 hours
+  ---
+  duration_ms: 741.2575
+  type: 'test'
+  ...
+# Subtest: image and video stories require an owned upload and reject unsafe style input
+ok 260 - image and video stories require an owned upload and reject unsafe style input
+  ---
+  duration_ms: 100.0368
+  type: 'test'
+  ...
+# Subtest: only accepted followers see private account stories and viewer lists stay author-only
+ok 261 - only accepted followers see private account stories and viewer lists stay author-only
+  ---
+  duration_ms: 87.0768
+  type: 'test'
+  ...
+# Subtest: expiry archives safely before delete, is retry-safe, and never exposes archives to others
+ok 262 - expiry archives safely before delete, is retry-safe, and never exposes archives to others
+  ---
+  duration_ms: 83.7919
+  type: 'test'
+  ...
+# Subtest: archive and delete operations require the author
+ok 263 - archive and delete operations require the author
+  ---
+  duration_ms: 63.2701
+  type: 'test'
+  ...
+# Subtest: reel uploads persist event linkage, overlay metadata and saved state
+ok 264 - reel uploads persist event linkage, overlay metadata and saved state
+  ---
+  duration_ms: 98.3628
+  type: 'test'
+  ...
+# Subtest: reels reject missing, foreign, wrong-kind media and nonexistent or cancelled events
+ok 265 - reels reject missing, foreign, wrong-kind media and nonexistent or cancelled events
+  ---
+  duration_ms: 76.623
+  type: 'test'
+  ...
+# Subtest: reel views count unique playback only and likes are idempotent
+ok 266 - reel views count unique playback only and likes are idempotent
+  ---
+  duration_ms: 129.1656
+  type: 'test'
+  ...
+# Subtest: private reel media, interactions, and recommendations cannot be bypassed using known IDs
+ok 267 - private reel media, interactions, and recommendations cannot be bypassed using known IDs
+  ---
+  duration_ms: 91.6986
+  type: 'test'
+  ...
+# Subtest: reel comments support likes and replies, with comment or reel author deletion only
+ok 268 - reel comments support likes and replies, with comment or reel author deletion only
+  ---
+  duration_ms: 151.3704
+  type: 'test'
+  ...
+# Subtest: only reel authors can edit or archive and deleted references stop exposing media
+ok 269 - only reel authors can edit or archive and deleted references stop exposing media
+  ---
+  duration_ms: 117.1709
+  type: 'test'
+  ...
+# Subtest: startup migrates the original expiry TTL to an archive-safe ordinary index
+ok 270 - startup migrates the original expiry TTL to an archive-safe ordinary index
+  ---
+  duration_ms: 43.5166
+  type: 'test'
+  ...
+# Subtest: current composer gradients, hashtag aliases and mentions persist through archive with owner-only viewers
+ok 271 - current composer gradients, hashtag aliases and mentions persist through archive with owner-only viewers
+  ---
+  duration_ms: 63.2029
+  type: 'test'
+  ...
+# Subtest: published and archived text stories expose the text used by the actual overlay renderer
+ok 272 - published and archived text stories expose the text used by the actual overlay renderer
+  ---
+  duration_ms: 79.5871
+  type: 'test'
+  ...
+# Subtest: hidden recent stories do not crowd an older visible story out of the rail
+ok 273 - hidden recent stories do not crowd an older visible story out of the rail
+  ---
+  duration_ms: 343.5473
+  type: 'test'
+  ...
+# Subtest: story stickers survive publication, private reads and archive without losing placement
+ok 274 - story stickers survive publication, private reads and archive without losing placement
+  ---
+  duration_ms: 78.3902
+  type: 'test'
+  ...
+# Subtest: reel stickers are persisted and API reads preserve the edited layout
+ok 275 - reel stickers are persisted and API reads preserve the edited layout
+  ---
+  duration_ms: 53.2528
+  type: 'test'
+  ...
+# Subtest: sticker validation rejects unknown CSS, duplicate IDs, unbounded layers and unsafe coordinates
+ok 276 - sticker validation rejects unknown CSS, duplicate IDs, unbounded layers and unsafe coordinates
+  ---
+  duration_ms: 44.4365
+  type: 'test'
+  ...
+# Subtest: story viewer pages are author-only, stable, deduplicated and preserved in the archive
+ok 277 - story viewer pages are author-only, stable, deduplicated and preserved in the archive
+  ---
+  duration_ms: 192.651
+  type: 'test'
+  ...
+# Subtest: uploads store checked binary contents privately and unauthenticated calls fail
+ok 278 - uploads store checked binary contents privately and unauthenticated calls fail
+  ---
+  duration_ms: 830.2653
+  type: 'test'
+  ...
+# Subtest: spoofed MIME, SVG, unsupported contents and oversized images are rejected
+ok 279 - spoofed MIME, SVG, unsupported contents and oversized images are rejected
+  ---
+  duration_ms: 201.0221
+  type: 'test'
+  ...
+# Subtest: media follows active post visibility and accepted connections, including privacy changes
+ok 280 - media follows active post visibility and accepted connections, including privacy changes
+  ---
+  duration_ms: 219.6721
+  type: 'test'
+  ...
+# Subtest: range requests support playback, suffixes and reject invalid ranges
+ok 281 - range requests support playback, suffixes and reject invalid ranges
+  ---
+  duration_ms: 58.6069
+  type: 'test'
+  ...
+# Subtest: attachment helpers reject another user media, external URLs and wrong kinds
+ok 282 - attachment helpers reject another user media, external URLs and wrong kinds
+  ---
+  duration_ms: 49.1748
+  type: 'test'
+  ...
+# Subtest: reel thumbnails are protected by the same private item rules as their videos
+ok 283 - reel thumbnails are protected by the same private item rules as their videos
+  ---
+  duration_ms: 107.5983
+  type: 'test'
+  ...
+# Subtest: only supported media signatures determine the served MIME and no user filename reaches disk
+ok 284 - only supported media signatures determine the served MIME and no user filename reaches disk
+  ---
+  duration_ms: 27.6675
+  type: 'test'
+  ...
+# Subtest: uploaded profile photos obey account privacy and disappear when their owner is disabled
+ok 285 - uploaded profile photos obey account privacy and disappear when their owner is disabled
+  ---
+  duration_ms: 141.021
+  type: 'test'
+  ...
+# Subtest: event posters are visible only while attached to an active event owned by the uploader
+ok 286 - event posters are visible only while attached to an active event owned by the uploader
+  ---
+  duration_ms: 56.0478
+  type: 'test'
+  ...
+# Subtest: an authorized same-scope organizer can replace another organizer event poster and students can read it
+ok 287 - an authorized same-scope organizer can replace another organizer event poster and students can read it
+  ---
+  duration_ms: 93.7326
+  type: 'test'
+  ...
+# Subtest: thresholds and exact pinned revisions reject malformed scores and incomplete results
+ok 288 - thresholds and exact pinned revisions reject malformed scores and incomplete results
+  ---
+  duration_ms: 632.3828
+  type: 'test'
+  ...
+# Subtest: moderation endpoint never sends credentials to plain HTTP outside the private allowlist
+ok 289 - moderation endpoint never sends credentials to plain HTTP outside the private allowlist
+  ---
+  duration_ms: 33.4021
+  type: 'test'
+  ...
+# Subtest: clean student and admin content publish automatically exactly once
+ok 290 - clean student and admin content publish automatically exactly once
+  ---
+  duration_ms: 337.9467
+  type: 'test'
+  ...
+# Subtest: every carousel image is sent to screening and pending files cannot leak to other students
+ok 291 - every carousel image is sent to screening and pending files cannot leak to other students
+  ---
+  duration_ms: 122.3084
+  type: 'test'
+  ...
+# Subtest: clean media becomes public only when approved content references it
+ok 292 - clean media becomes public only when approved content references it
+  ---
+  duration_ms: 104.8371
+  type: 'test'
+  ...
+# Subtest: missing scores, model failures and repeated timeouts never publish and end in manual review
+ok 293 - missing scores, model failures and repeated timeouts never publish and end in manual review
+  ---
+  duration_ms: 90.7399
+  type: 'test'
+  ...
+# Subtest: busy worker responses do not consume failure attempts
+ok 294 - busy worker responses do not consume failure attempts
+  ---
+  duration_ms: 64.723
+  type: 'test'
+  ...
+# Subtest: concurrent workers claim a submission once and stale inference is fenced
+ok 295 - concurrent workers claim a submission once and stale inference is fenced
+  ---
+  duration_ms: 154.8651
+  type: 'test'
+  ...
+# Subtest: persisted scan completion resumes safely after a worker restart
+ok 296 - persisted scan completion resumes safely after a worker restart
+  ---
+  duration_ms: 90.8295
+  type: 'test'
+  ...
+# Subtest: posting restrictions are rechecked after inference before publication
+ok 297 - posting restrictions are rechecked after inference before publication
+  ---
+  duration_ms: 77.3096
+  type: 'test'
+  ...
+# Subtest: text comments stay private until clean then publish without losing the parent
+ok 298 - text comments stay private until clean then publish without losing the parent
+  ---
+  duration_ms: 88.8485
+  type: 'test'
+  ...
+# Subtest: comment edits retain approved text until screening and protect against stale overwrites
+ok 299 - comment edits retain approved text until screening and protect against stale overwrites
+  ---
+  duration_ms: 104.9056
+  type: 'test'
+  ...
+# Subtest: story lifetime starts at publication and failed checking does not create a story
+ok 300 - story lifetime starts at publication and failed checking does not create a story
+  ---
+  duration_ms: 152.6041
+  type: 'test'
+  ...
+# Subtest: owner status excludes internal scores and cannot be inspected by another account
+ok 301 - owner status excludes internal scores and cannot be inspected by another account
+  ---
+  duration_ms: 170.7249
+  type: 'test'
+  ...
+# Subtest: rejection appeals return privately to the staff queue and require an owner explanation
+ok 302 - rejection appeals return privately to the staff queue and require an owner explanation
+  ---
+  duration_ms: 207.6037
+  type: 'test'
+  ...
+# Subtest: child safety signals are restricted to explicitly authorized specialist staff
+ok 303 - child safety signals are restricted to explicitly authorized specialist staff
+  ---
+  duration_ms: 107.4216
+  type: 'test'
+  ...
+# Subtest: child safety reports quarantine public content and exclude ordinary reviewers
+ok 304 - child safety reports quarantine public content and exclude ordinary reviewers
+  ---
+  duration_ms: 80.0323
+  type: 'test'
+  ...
+# Subtest: policy updates are authorized and category thresholds are validated server-side
+ok 305 - policy updates are authorized and category thresholds are validated server-side
+  ---
+  duration_ms: 56.1551
+  type: 'test'
+  ...
+# Subtest: publication recovery never recreates content withdrawn by its owner
+ok 306 - publication recovery never recreates content withdrawn by its owner
+  ---
+  duration_ms: 69.6925
+  type: 'test'
+  ...
+# Subtest: clean stories with stickers publish automatically without administrator approval
+ok 307 - clean stories with stickers publish automatically without administrator approval
+  ---
+  duration_ms: 80.9132
+  type: 'test'
+  ...
+# Subtest: flagged sticker content goes to staff review and never becomes a public story
+ok 308 - flagged sticker content goes to staff review and never becomes a public story
+  ---
+  duration_ms: 63.6767
+  type: 'test'
+  ...
+# Subtest: maximum sticker and hashtag counts stay within the moderation request text limit
+ok 309 - maximum sticker and hashtag counts stay within the moderation request text limit
+  ---
+  duration_ms: 79.3982
+  type: 'test'
+  ...
+# Subtest: inbox and read/dismiss actions remain bound to the signed-in owner
+ok 310 - inbox and read/dismiss actions remain bound to the signed-in owner
+  ---
+  duration_ms: 810.022
+  type: 'test'
+  ...
+# Subtest: parallel retries deduplicate without resetting read state and no self notification is emitted
+ok 311 - parallel retries deduplicate without resetting read state and no self notification is emitted
+  ---
+  duration_ms: 76.1768
+  type: 'test'
+  ...
+# Subtest: post likes, comments, replies and visible mentions notify only relevant recipients
+ok 312 - post likes, comments, replies and visible mentions notify only relevant recipients
+  ---
+  duration_ms: 169.2893
+  type: 'test'
+  ...
+# Subtest: authorized notices and real event registrations persist once and dismissals survive refresh
+ok 313 - authorized notices and real event registrations persist once and dismissals survive refresh
+  ---
+  duration_ms: 309.7714
+  type: 'test'
+  ...
+# Subtest: stored private social bodies are excluded and feedback replies use the safe destination
+ok 314 - stored private social bodies are excluded and feedback replies use the safe destination
+  ---
+  duration_ms: 89.8362
+  type: 'test'
+  ...
+# Subtest: connection notifications are idempotent and acceptance informs only the requester
+ok 315 - connection notifications are idempotent and acceptance informs only the requester
+  ---
+  duration_ms: 253.5833
+  type: 'test'
+  ...
+# Subtest: legacy follow hook emits an owner-only notification once
+ok 316 - legacy follow hook emits an owner-only notification once
+  ---
+  duration_ms: 62.4796
+  type: 'test'
+  ...
+# Subtest: blocks suppress new social notifications and hide existing activity in either direction
+ok 317 - blocks suppress new social notifications and hide existing activity in either direction
+  ---
+  duration_ms: 140.0052
+  type: 'test'
+  ...
+# Subtest: deleted comments and removed registrations no longer disclose notification targets
+ok 318 - deleted comments and removed registrations no longer disclose notification targets
+  ---
+  duration_ms: 152.1497
+  type: 'test'
+  ...
+# Subtest: comment likes and reel replies have safe content destinations
+ok 319 - comment likes and reel replies have safe content destinations
+  ---
+  duration_ms: 127.7358
+  type: 'test'
+  ...
+# Subtest: event reminders use real start times and remain limited to active registrations
+ok 320 - event reminders use real start times and remain limited to active registrations
+  ---
+  duration_ms: 122.687
+  type: 'test'
+  ...
+# Subtest: plain-text mentions and comment mentions link to their current source only
+ok 321 - plain-text mentions and comment mentions link to their current source only
+  ---
+  duration_ms: 127.2713
+  type: 'test'
+  ...
+# Subtest: legacy social read and delete endpoints retain owner-scoped behavior
+ok 322 - legacy social read and delete endpoints retain owner-scoped behavior
+  ---
+  duration_ms: 65.7313
+  type: 'test'
+  ...
+# Subtest: postponed events hide superseded reminders until the new start is due
+ok 323 - postponed events hide superseded reminders until the new start is due
+  ---
+  duration_ms: 89.7698
+  type: 'test'
+  ...
+# Subtest: post, reel, story and private archive publish and read the same expanded overlay values
+ok 324 - post, reel, story and private archive publish and read the same expanded overlay values
+  ---
+  duration_ms: 814.5916
+  type: 'test'
+  ...
+# Subtest: new composer fonts, styles and filters survive API validation and DTO output
+ok 325 - new composer fonts, styles and filters survive API validation and DTO output
+  ---
+  duration_ms: 3.7483
+  type: 'test'
+  ...
+# Subtest: overlay validation rejects arbitrary CSS and non-finite placement values
+ok 326 - overlay validation rejects arbitrary CSS and non-finite placement values
+  ---
+  duration_ms: 0.8151
+  type: 'test'
+  ...
+# Subtest: story, archive and reel schemas preserve expanded overlays with the same size limit
+ok 327 - story, archive and reel schemas preserve expanded overlays with the same size limit
+  ---
+  duration_ms: 16.6614
+  type: 'test'
+  ...
+# Subtest: all media schemas use the complete shared persisted overlay contract
+ok 328 - all media schemas use the complete shared persisted overlay contract
+  ---
+  duration_ms: 0.8988
+  type: 'test'
+  ...
+# Subtest: permanent deletion requires owner, exact target and password, and protects owner accounts
+ok 329 - permanent deletion requires owner, exact target and password, and protects owner accounts
+  ---
+  duration_ms: 870.7356
+  type: 'test'
+  ...
+# Subtest: deleting a fictional account removes its sessions, posts and bound academic link while preserving other users
+ok 330 - deleting a fictional account removes its sessions, posts and bound academic link while preserving other users
+  ---
+  duration_ms: 178.154
+  type: 'test'
+  ...
+# Subtest: failed academic cleanup disables access and preserves the identity/link for an explicit retry
+ok 331 - failed academic cleanup disables access and preserves the identity/link for an explicit retry
+  ---
+  duration_ms: 95.3175
+  type: 'test'
+  ...
+# Subtest: direct AMS deletion sends only persisted verified identity and the saved source node
+ok 332 - direct AMS deletion sends only persisted verified identity and the saved source node
+  ---
+  duration_ms: 83.5285
+  type: 'test'
+  ...
+# Subtest: direct AMS proof remains available on retry after an earlier failed deletion disabled the account
+ok 333 - direct AMS proof remains available on retry after an earlier failed deletion disabled the account
+  ---
+  duration_ms: 112.8437
+  type: 'test'
+  ...
+# Subtest: a conflicting academic ID cannot be repaired or purged using a principal or email match
+ok 334 - a conflicting academic ID cannot be repaired or purged using a principal or email match
+  ---
+  duration_ms: 64.946
+  type: 'test'
+  ...
+# Subtest: unverified legacy identity does not become a portal ownership assertion
+ok 335 - unverified legacy identity does not become a portal ownership assertion
+  ---
+  duration_ms: 77.5566
+  type: 'test'
+  ...
+# Subtest: missing academic deletion acknowledgement preserves the account and its content for retry
+ok 336 - missing academic deletion acknowledgement preserves the account and its content for retry
+  ---
+  duration_ms: 62.4026
+  type: 'test'
+  ...
+# Subtest: permanent deletion removes pending moderation records only for the chosen owner
+ok 337 - permanent deletion removes pending moderation records only for the chosen owner
+  ---
+  duration_ms: 90.9565
+  type: 'test'
+  ...
+# Subtest: club organizer manages assigned club, never another club
+ok 338 - club organizer manages assigned club, never another club
+  ---
+  duration_ms: 1.1763
+  type: 'test'
+  ...
+# Subtest: department coordinator cannot manage another department or college events
+ok 339 - department coordinator cannot manage another department or college events
+  ---
+  duration_ms: 0.1974
+  type: 'test'
+  ...
+# Subtest: college event manager cannot manage unrelated department events
+ok 340 - college event manager cannot manage unrelated department events
+  ---
+  duration_ms: 0.1197
+  type: 'test'
+  ...
+# Subtest: student cannot gain organizer access by being a scoped event creator
+ok 341 - student cannot gain organizer access by being a scoped event creator
+  ---
+  duration_ms: 0.2017
+  type: 'test'
+  ...
+# Subtest: faculty may scan their department tickets without receiving event management access
+ok 342 - faculty may scan their department tickets without receiving event management access
+  ---
+  duration_ms: 0.2435
+  type: 'test'
+  ...
+# Subtest: admin can manage scoped events; legacy unscoped creator is preserved
+ok 343 - admin can manage scoped events; legacy unscoped creator is preserved
+  ---
+  duration_ms: 0.207
+  type: 'test'
+  ...
+# Subtest: webhook verifies exact raw body and rejects malformed signatures
+ok 344 - webhook verifies exact raw body and rejects malformed signatures
+  ---
+  duration_ms: 0.7626
+  type: 'test'
+  ...
+# Subtest: academic token encryption is authenticated and bound to configured key
+ok 345 - academic token encryption is authenticated and bound to configured key
+  ---
+  duration_ms: 2.8511
+  type: 'test'
+  ...
+# Subtest: record identifiers reject arrays and objects before database casting
+ok 346 - record identifiers reject arrays and objects before database casting
+  ---
+  duration_ms: 0.8335
+  type: 'test'
+  ...
+# Subtest: outage recovery requires a fresh browser-bound code, then issues bounded app access only
+ok 347 - outage recovery requires a fresh browser-bound code, then issues bounded app access only
+  ---
+  duration_ms: 2212.7744
+  type: 'test'
+  ...
+# Subtest: wrong answers consume recovery verification; attempts cannot be replayed
+ok 348 - wrong answers consume recovery verification; attempts cannot be replayed
+  ---
+  duration_ms: 75.6359
+  type: 'test'
+  ...
+# Subtest: password changes, disabled accounts and expired codes fence recovery
+ok 349 - password changes, disabled accounts and expired codes fence recovery
+  ---
+  duration_ms: 108.2382
+  type: 'test'
+  ...
+# Campus API error: {"requestId":"ff7e0479-323a-4dab-b6b3-a9098e7c259b","status":502,"name":"Error"}
+# Campus API error: {"requestId":"00899860-ea91-47d2-8135-b69dc57a5c48","status":502,"name":"Error"}
+# Campus API error: {"requestId":"fb8aea33-7aec-43b9-9866-60ad0a7ff8e2","status":502,"name":"Error"}
+# Subtest: wrong passwords, unverified students and stale verifiers never gain outage access
+ok 350 - wrong passwords, unverified students and stale verifiers never gain outage access
+  ---
+  duration_ms: 33.6727
+  type: 'test'
+  ...
+# Subtest: university authentication rejection never becomes application recovery
+ok 351 - university authentication rejection never becomes application recovery
+  ---
+  duration_ms: 31.4389
+  type: 'test'
+  ...
+# Subtest: two Campus replicas share and atomically consume recovery verification
+ok 352 - two Campus replicas share and atomically consume recovery verification
+  ---
+  duration_ms: 60.4816
+  type: 'test'
+  ...
+# Subtest: production config checks accept a configured HTTPS/Atlas topology without exposing values
+ok 353 - production config checks accept a configured HTTPS/Atlas topology without exposing values
+  ---
+  duration_ms: 2.2417
+  type: 'test'
+  ...
+# Subtest: unsafe public ports, wildcard trust, independent limits, SMTP and origins are rejected
+ok 354 - unsafe public ports, wildcard trust, independent limits, SMTP and origins are rejected
+  ---
+  duration_ms: 0.5801
+  type: 'test'
+  ...
+# Subtest: MongoDB TLS bypass and extra academic workers are rejected
+ok 355 - MongoDB TLS bypass and extra academic workers are rejected
+  ---
+  duration_ms: 0.4505
+  type: 'test'
+  ...
+# Subtest: self-hosted database must be private, authenticated and persistent with distinct credentials
+ok 356 - self-hosted database must be private, authenticated and persistent with distinct credentials
+  ---
+  duration_ms: 0.483
+  type: 'test'
+  ...
+# Subtest: production email checks reject invalid ports, broken credentials and unsafe mail headers
+ok 357 - production email checks reject invalid ports, broken credentials and unsafe mail headers
+  ---
+  duration_ms: 2.2133
+  type: 'test'
+  ...
+# Subtest: PostgreSQL production topology requires private gateway, paired credentials and durable storage
+ok 358 - PostgreSQL production topology requires private gateway, paired credentials and durable storage
+  ---
+  duration_ms: 0.6472
+  type: 'test'
+  ...
+# Subtest: social department and links persist independently from authorization and official records
+ok 359 - social department and links persist independently from authorization and official records
+  ---
+  duration_ms: 2047.5566
+  type: 'test'
+  ...
+# Subtest: official and privilege fields are explicitly rejected without partial social updates
+ok 360 - official and privilege fields are explicitly rejected without partial social updates
+  ---
+  duration_ms: 221.8033
+  type: 'test'
+  ...
+# Subtest: only the authenticated owner can update a social profile
+ok 361 - only the authenticated owner can update a social profile
+  ---
+  duration_ms: 51.6175
+  type: 'test'
+  ...
+# Subtest: public and own social DTOs exclude official and private student information
+ok 362 - public and own social DTOs exclude official and private student information
+  ---
+  duration_ms: 86.0994
+  type: 'test'
+  ...
+# Subtest: links allow only bounded HTTP or HTTPS addresses and reject unsafe or malformed input
+ok 363 - links allow only bounded HTTP or HTTPS addresses and reject unsafe or malformed input
+  ---
+  duration_ms: 123.7826
+  type: 'test'
+  ...
+# Subtest: public profile filters unsafe links even if stored outside the validated editor
+ok 364 - public profile filters unsafe links even if stored outside the validated editor
+  ---
+  duration_ms: 56.3085
+  type: 'test'
+  ...
+# Subtest: unchanged legacy avatar does not block a social text edit, but arbitrary replacement is rejected
+ok 365 - unchanged legacy avatar does not block a social text edit, but arbitrary replacement is rejected
+  ---
+  duration_ms: 43.5591
+  type: 'test'
+  ...
+# Subtest: publishing an event can also post exactly once and expiry retains history
+ok 366 - publishing an event can also post exactly once and expiry retains history
+  ---
+  duration_ms: 2060.5614
+  type: 'test'
+  ...
+# Subtest: event expiry and style are validated and policy changes require an administrator grant
+ok 367 - event expiry and style are validated and policy changes require an administrator grant
+  ---
+  duration_ms: 201.1347
+  type: 'test'
+  ...
+# Subtest: student applies, staff reviews and only that student sees their stage and notification
+ok 368 - student applies, staff reviews and only that student sees their stage and notification
+  ---
+  duration_ms: 294.7849
+  type: 'test'
+  ...
+# Subtest: closed placement rejects new applications and archive retains existing application records
+ok 369 - closed placement rejects new applications and archive retains existing application records
+  ---
+  duration_ms: 174.2251
+  type: 'test'
+  ...
+# Subtest: case, degree and punctuation aliases preserve distinct departments
+ok 370 - case, degree and punctuation aliases preserve distinct departments
+  ---
+  duration_ms: 2015.8651
+  type: 'test'
+  ...
+# Subtest: unknown and ambiguous names return choices and never fuzzy resolve
+ok 371 - unknown and ambiguous names return choices and never fuzzy resolve
+  ---
+  duration_ms: 115.8352
+  type: 'test'
+  ...
+# Subtest: catalog exposes labels without private account records and requires accounts update
+ok 372 - catalog exposes labels without private account records and requires accounts update
+  ---
+  duration_ms: 387.6695
+  type: 'test'
+  ...
+# Subtest: admin catalog adds known aliases and department-bound clubs without altering official identity
+ok 373 - admin catalog adds known aliases and department-bound clubs without altering official identity
+  ---
+  duration_ms: 297.6774
+  type: 'test'
+  ...
+# Subtest: legacy faculty publishing remains visible and editable only to its owner
+ok 374 - legacy faculty publishing remains visible and editable only to its owner
+  ---
+  duration_ms: 161.1388
+  type: 'test'
+  ...
+# Subtest: query aliases include expanded ampersands and degree punctuation
+ok 375 - query aliases include expanded ampersands and degree punctuation
+  ---
+  duration_ms: 82.9275
+  type: 'test'
+  ...
+# Subtest: club resolution cannot cross departments or grant a campus role
+ok 376 - club resolution cannot cross departments or grant a campus role
+  ---
+  duration_ms: 125.9298
+  type: 'test'
+  ...
+# Subtest: ampersand normalization also works for electrical engineering legacy query labels
+ok 377 - ampersand normalization also works for electrical engineering legacy query labels
+  ---
+  duration_ms: 68.3596
+  type: 'test'
+  ...
+# Subtest: legacy department notices and queued audience plans retain alias visibility
+ok 378 - legacy department notices and queued audience plans retain alias visibility
+  ---
+  duration_ms: 208.2512
+  type: 'test'
+  ...
+# Subtest: a schedule row batch resolves its directory once rather than once per row
+ok 379 - a schedule row batch resolves its directory once rather than once per row
+  ---
+  duration_ms: 94.8702
+  type: 'test'
+  ...
+# Subtest: club display labels retain a legacy assignment only inside its department
+ok 380 - club display labels retain a legacy assignment only inside its department
+  ---
+  duration_ms: 114.7147
+  type: 'test'
+  ...
+# Subtest: scope authority is denied before resolving an unauthorized unknown department
+ok 381 - scope authority is denied before resolving an unauthorized unknown department
+  ---
+  duration_ms: 104.4794
+  type: 'test'
+  ...
+# Subtest: ranking uses persisted connections and interests with understandable reasons
+ok 382 - ranking uses persisted connections and interests with understandable reasons
+  ---
+  duration_ms: 907.0242
+  type: 'test'
+  ...
+# Subtest: author and content diversity prevent one creator occupying every top slot
+ok 383 - author and content diversity prevent one creator occupying every top slot
+  ---
+  duration_ms: 67.1886
+  type: 'test'
+  ...
+# Subtest: engagement is bounded and a future timestamp does not outrank a fresh equal item
+ok 384 - engagement is bounded and a future timestamp does not outrank a fresh equal item
+  ---
+  duration_ms: 41.144
+  type: 'test'
+  ...
+# Subtest: recommendations require authentication and validate bounded filters
+ok 385 - recommendations require authentication and validate bounded filters
+  ---
+  duration_ms: 142.8558
+  type: 'test'
+  ...
+# Subtest: private, archived and orphan content never enters suggestions or their media URLs
+ok 386 - private, archived and orphan content never enters suggestions or their media URLs
+  ---
+  duration_ms: 116.082
+  type: 'test'
+  ...
+# Subtest: accepted follow makes private-account content readable and metadata stays allowlisted
+ok 387 - accepted follow makes private-account content readable and metadata stays allowlisted
+  ---
+  duration_ms: 59.6895
+  type: 'test'
+  ...
+# Subtest: repeat registration is idempotent and does not cancel a free ticket
+ok 388 - repeat registration is idempotent and does not cancel a free ticket
+  ---
+  duration_ms: 929.6884
+  type: 'test'
+  ...
+# Subtest: concurrent registrations cannot oversell capacity
+ok 389 - concurrent registrations cannot oversell capacity
+  ---
+  duration_ms: 68.6879
+  type: 'test'
+  ...
+# Subtest: check-in rejects another club and QR replay
+ok 390 - check-in rejects another club and QR replay
+  ---
+  duration_ms: 62.5249
+  type: 'test'
+  ...
+# Subtest: paid registration has no QR and wrong-amount capture cannot confirm it
+ok 391 - paid registration has no QR and wrong-amount capture cannot confirm it
+  ---
+  duration_ms: 61.0032
+  type: 'test'
+  ...
+# Subtest: provider failure releases capacity and removes the unfinished reservation
+ok 392 - provider failure releases capacity and removes the unfinished reservation
+  ---
+  duration_ms: 37.6313
+  type: 'test'
+  ...
+# Subtest: two simultaneous captures on one order accept only one payment identity
+ok 393 - two simultaneous captures on one order accept only one payment identity
+  ---
+  duration_ms: 61.9143
+  type: 'test'
+  ...
+# Subtest: one captured payment cannot confirm registrations for two different orders
+ok 394 - one captured payment cannot confirm registrations for two different orders
+  ---
+  duration_ms: 74.911
+  type: 'test'
+  ...
+# Subtest: retry during paid order preparation never returns an unusable half-created order
+ok 395 - retry during paid order preparation never returns an unusable half-created order
+  ---
+  duration_ms: 32.4737
+  type: 'test'
+  ...
+# Subtest: concurrent cancellations release a seat once and permit a new free registration
+ok 396 - concurrent cancellations release a seat once and permit a new free registration
+  ---
+  duration_ms: 126.1636
+  type: 'test'
+  ...
+# Subtest: capacity reservation rechecks a deadline that changed after the initial event read
+ok 397 - capacity reservation rechecks a deadline that changed after the initial event read
+  ---
+  duration_ms: 87.4352
+  type: 'test'
+  ...
+# Subtest: legacy QR tickets without explicit expiry use their event date plus one day
+ok 398 - legacy QR tickets without explicit expiry use their event date plus one day
+  ---
+  duration_ms: 103.1996
+  type: 'test'
+  ...
+# Subtest: legacy QR tickets inferred from old events still expire
+ok 399 - legacy QR tickets inferred from old events still expire
+  ---
+  duration_ms: 82.5249
+  type: 'test'
+  ...
+# Subtest: only verified student principals produce official mailbox presentation; internal identity is preserved
+ok 400 - only verified student principals produce official mailbox presentation; internal identity is preserved
+  ---
+  duration_ms: 2844.1843
+  type: 'test'
+  ...
+# Subtest: verified first login creates a readable unique username without merging a preclaimed identity
+ok 401 - verified first login creates a readable unique username without merging a preclaimed identity
+  ---
+  duration_ms: 359.5451
+  type: 'test'
+  ...
+# Subtest: feedback topics are admin controlled and old submissions retain their topic label
+ok 402 - feedback topics are admin controlled and old submissions retain their topic label
+  ---
+  duration_ms: 364.1672
+  type: 'test'
+  ...
+# Subtest: duplicate or malformed feedback topics and unsupported event questions fail validation
+ok 403 - duplicate or malformed feedback topics and unsupported event questions fail validation
+  ---
+  duration_ms: 136.0718
+  type: 'test'
+  ...
+# Subtest: event custom answers validate before seat reservation and remain private registration data
+ok 404 - event custom answers validate before seat reservation and remain private registration data
+  ---
+  duration_ms: 287.293
+  type: 'test'
+  ...
+# Subtest: security response disables embedding and active content objects without exposing server details
+ok 405 - security response disables embedding and active content objects without exposing server details
+  ---
+  duration_ms: 94.9114
+  type: 'test'
+  ...
+# Subtest: member suggestions exclude owner, private and inactive accounts and return no academic identifiers
+ok 406 - member suggestions exclude owner, private and inactive accounts and return no academic identifiers
+  ---
+  duration_ms: 102.8007
+  type: 'test'
+  ...
+# Subtest: changing registration questions during reservation rejects the old form and releases its seat
+ok 407 - changing registration questions during reservation rejects the old form and releases its seat
+  ---
+  duration_ms: 82.5114
+  type: 'test'
+  ...
+# Subtest: secondary source settings require an assigned manager and reject external credential destinations
+ok 408 - secondary source settings require an assigned manager and reject external credential destinations
+  ---
+  duration_ms: 2867.878
+  type: 'test'
+  ...
+# Subtest: expired AMS starts secondary results using only the authenticated student identity and administrator URL
+ok 409 - expired AMS starts secondary results using only the authenticated student identity and administrator URL
+  ---
+  duration_ms: 142.0028
+  type: 'test'
+  ...
+# Subtest: manual secondary checks and source updates enforce CSRF and cannot use another student binding
+ok 410 - manual secondary checks and source updates enforce CSRF and cannot use another student binding
+  ---
+  duration_ms: 127.7851
+  type: 'test'
+  ...
+# Subtest: administrator grading rules validate ranges and require the exact access grant
+ok 411 - administrator grading rules validate ranges and require the exact access grant
+  ---
+  duration_ms: 217.2273
+  type: 'test'
+  ...
+# Subtest: history removal is recoverable and cannot remove an active schedule or cross staff scope
+ok 412 - history removal is recoverable and cannot remove an active schedule or cross staff scope
+  ---
+  duration_ms: 189.2612
+  type: 'test'
+  ...
+# Subtest: phone registration is session-bound, token data stays private, and sign-out revokes delivery
+ok 413 - phone registration is session-bound, token data stays private, and sign-out revokes delivery
+  ---
+  duration_ms: 160.0028
+  type: 'test'
+  ...
+# Subtest: push outbox sends an opaque signal once and cancels deliveries after an account switch
+ok 414 - push outbox sends an opaque signal once and cancels deliveries after an account switch
+  ---
+  duration_ms: 141.1
+  type: 'test'
+  ...
+# Subtest: academic push waits for an owner-authorized cached inbox read
+ok 415 - academic push waits for an owner-authorized cached inbox read
+  ---
+  duration_ms: 129.1048
+  type: 'test'
+  ...
+# Subtest: public push configuration never exposes service credentials
+ok 416 - public push configuration never exposes service credentials
+  ---
+  duration_ms: 60.6192
+  type: 'test'
+  ...
+# Subtest: closed-app refresh requires a live opted-in session, throttles source reads and falls back with its own identity
+ok 417 - closed-app refresh requires a live opted-in session, throttles source reads and falls back with its own identity
+  ---
+  duration_ms: 130.3224
+  type: 'test'
+  ...
+# Subtest: schedule publications appear in the correct department and withdrawal preserves history
+ok 418 - schedule publications appear in the correct department and withdrawal preserves history
+  ---
+  duration_ms: 403.8719
+  type: 'test'
+  ...
+# Subtest: faculty cannot publish another department and limited admins require the matching action
+ok 419 - faculty cannot publish another department and limited admins require the matching action
+  ---
+  duration_ms: 77.8038
+  type: 'test'
+  ...
+# Subtest: release metadata is unavailable until an intact APK and valid metadata are present
+ok 420 - release metadata is unavailable until an intact APK and valid metadata are present
+  ---
+  duration_ms: 94.1247
+  type: 'test'
+  ...
+# Subtest: only the precise known PostgreSQL unique-conflict error is normalized
+ok 421 - only the precise known PostgreSQL unique-conflict error is normalized
+  ---
+  duration_ms: 23.2911
+  type: 'test'
+  ...
+# Subtest: bulk seating sorts exact VTU identities and fills configured rooms deterministically
+ok 422 - bulk seating sorts exact VTU identities and fills configured rooms deterministically
+  ---
+  duration_ms: 10.2715
+  type: 'test'
+  ...
+# Subtest: insufficient room capacity fails without returning partial assignments
+ok 423 - insufficient room capacity fails without returning partial assignments
+  ---
+  duration_ms: 0.7631
+  type: 'test'
+  ...
+# Subtest: duplicate VTUs, room identities and unsafe seat fields are rejected
+ok 424 - duplicate VTUs, room identities and unsafe seat fields are rejected
+  ---
+  duration_ms: 0.9843
+  type: 'test'
+  ...
+# Subtest: room, student and total capacity bounds reject excessive allocations
+ok 425 - room, student and total capacity bounds reject excessive allocations
+  ---
+  duration_ms: 2.3716
+  type: 'test'
+  ...
+# Subtest: 5,000 explicit roster students fit the bounded room configuration
+ok 426 - 5,000 explicit roster students fit the bounded room configuration
+  ---
+  duration_ms: 8.5445
+  type: 'test'
+  ...
+# Subtest: name fallback uses only an unambiguous eligible official name
+ok 427 - name fallback uses only an unambiguous eligible official name
+  ---
+  duration_ms: 4.1002
+  type: 'test'
+  ...
+# Subtest: invalid supplied VTU never falls back to a matching name; duplicate identities fail closed
+ok 428 - invalid supplied VTU never falls back to a matching name; duplicate identities fail closed
+  ---
+  duration_ms: 1.1089
+  type: 'test'
+  ...
+# Subtest: missing or different subjects cannot accidentally map to this examination
+ok 429 - missing or different subjects cannot accidentally map to this examination
+  ---
+  duration_ms: 0.4051
+  type: 'test'
+  ...
+# Subtest: fresh public student login cannot turn off the university challenge with request fields
+ok 430 - fresh public student login cannot turn off the university challenge with request fields
+  ---
+  duration_ms: 1253.7604
+  type: 'test'
+  ...
+# Subtest: the fresh challenge remains bound to the browser before an application session is issued
+ok 431 - the fresh challenge remains bound to the browser before an application session is issued
+  ---
+  duration_ms: 1446.3183
+  type: 'test'
+  ...
+# Subtest: legacy university accounts cannot bypass AMS through the campus password endpoints
+ok 432 - legacy university accounts cannot bypass AMS through the campus password endpoints
+  ---
+  duration_ms: 253.2349
+  type: 'test'
+  ...
+# Subtest: staff sign-in stays local and authenticated cross-site reads are refused
+ok 433 - staff sign-in stays local and authenticated cross-site reads are refused
+  ---
+  duration_ms: 276.6755
+  type: 'test'
+  ...
+# Subtest: assigned operators with university mailboxes keep local staff authentication
+ok 434 - assigned operators with university mailboxes keep local staff authentication
+  ---
+  duration_ms: 116.9891
+  type: 'test'
+  ...
+# Subtest: overview starts all independent permitted count queries concurrently
+ok 435 - overview starts all independent permitted count queries concurrently
+  ---
+  duration_ms: 98.832
+  type: 'test'
+  ...
+# Subtest: legacy post likes persist in the original post collection and remain idempotent
+ok 436 - legacy post likes persist in the original post collection and remain idempotent
+  ---
+  duration_ms: 1839.2439
+  type: 'test'
+  ...
+# Subtest: legacy post bookmarks use the original user savedPosts field
+ok 437 - legacy post bookmarks use the original user savedPosts field
+  ---
+  duration_ms: 121.2748
+  type: 'test'
+  ...
+# Subtest: legacy post comments retain original comment references and appear in the combined feed
+ok 438 - legacy post comments retain original comment references and appear in the combined feed
+  ---
+  duration_ms: 56.9875
+  type: 'test'
+  ...
+# Subtest: legacy comments enforce the original 300-character limit with a useful client error
+ok 439 - legacy comments enforce the original 300-character limit with a useful client error
+  ---
+  duration_ms: 61.6479
+  type: 'test'
+  ...
+# Subtest: archived legacy posts are absent from the feed and reject every interaction
+ok 440 - archived legacy posts are absent from the feed and reject every interaction
+  ---
+  duration_ms: 64.5134
+  type: 'test'
+  ...
+# Subtest: private legacy posts are visible to their author and accepted followers only
+ok 441 - private legacy posts are visible to their author and accepted followers only
+  ---
+  duration_ms: 156.8406
+  type: 'test'
+  ...
+# Subtest: posts whose author was removed are omitted and return 404 for interactions
+ok 442 - posts whose author was removed are omitted and return 404 for interactions
+  ---
+  duration_ms: 93.2978
+  type: 'test'
+  ...
+# Subtest: campus comments keep their 500-character allowance
+ok 443 - campus comments keep their 500-character allowance
+  ---
+  duration_ms: 48.6097
+  type: 'test'
+  ...
+# Subtest: following public members creates the original accepted follow relationship
+ok 444 - following public members creates the original accepted follow relationship
+  ---
+  duration_ms: 64.0412
+  type: 'test'
+  ...
+# Subtest: an accepted private connection can be unfollowed without granting pending followers access
+ok 445 - an accepted private connection can be unfollowed without granting pending followers access
+  ---
+  duration_ms: 55.1537
+  type: 'test'
+  ...
+# Subtest: editing and removing campus and legacy posts require the author
+ok 446 - editing and removing campus and legacy posts require the author
+  ---
+  duration_ms: 217.9198
+  type: 'test'
+  ...
+# Subtest: expired AMS quietly renews the same source owner without issuing a new app session
+ok 447 - expired AMS quietly renews the same source owner without issuing a new app session
+  ---
+  duration_ms: 264.5785
+  type: 'test'
+  ...
+# Subtest: a valid source session performs no remembered-password login
+ok 448 - a valid source session performs no remembered-password login
+  ---
+  duration_ms: 17.9383
+  type: 'test'
+  ...
+# Subtest: a university CAPTCHA stops repeated silent attempts until manual reconnection resets the state
+ok 449 - a university CAPTCHA stops repeated silent attempts until manual reconnection resets the state
+  ---
+  duration_ms: 46.2392
+  type: 'test'
+  ...
+# Subtest: concurrent source expiry admits only one automatic login
+ok 450 - concurrent source expiry admits only one automatic login
+  ---
+  duration_ms: 33.8288
+  type: 'test'
+  ...
+# Subtest: wrong source identity cannot replace the stored token
+ok 451 - wrong source identity cannot replace the stored token
+  ---
+  duration_ms: 27.1272
+  type: 'test'
+  ...
+# Subtest: logout during source authentication prevents committing its response
+ok 452 - logout during source authentication prevents committing its response
+  ---
+  duration_ms: 32.4767
+  type: 'test'
+  ...
+# Subtest: removing remembered credentials during authentication fences a late response
+ok 453 - removing remembered credentials during authentication fences a late response
+  ---
+  duration_ms: 38.1371
+  type: 'test'
+  ...
+# Subtest: outages back off while rejected credentials stop automatic retries
+ok 454 - outages back off while rejected credentials stop automatic retries
+  ---
+  duration_ms: 66.8095
+  type: 'test'
+  ...
+# Subtest: expired app sessions and mismatched credential owners cannot call the university
+ok 455 - expired app sessions and mismatched credential owners cannot call the university
+  ---
+  duration_ms: 14.5406
+  type: 'test'
+  ...
+# Subtest: college calendar persists, updates and archives with stale revision protection
+ok 456 - college calendar persists, updates and archives with stale revision protection
+  ---
+  duration_ms: 2748.2326
+  type: 'test'
+  ...
+# Subtest: students and placement officers cannot edit academic calendars; coordinator cannot cross departments
+ok 457 - students and placement officers cannot edit academic calendars; coordinator cannot cross departments
+  ---
+  duration_ms: 266.3378
+  type: 'test'
+  ...
+# Subtest: calendar pauses regular classes only between explicit dates; per-date exceptions take precedence
+ok 458 - calendar pauses regular classes only between explicit dates; per-date exceptions take precedence
+  ---
+  duration_ms: 451.7128
+  type: 'test'
+  ...
+# Subtest: private training projection matches exact verified ID and returns no other roster rows
+ok 459 - private training projection matches exact verified ID and returns no other roster rows
+  ---
+  duration_ms: 306.591
+  type: 'test'
+  ...
+# Subtest: training accepts batch assignments, rejects duplicate IDs, invalid times and impossible closure dates
+ok 460 - training accepts batch assignments, rejects duplicate IDs, invalid times and impossible closure dates
+  ---
+  duration_ms: 194.0475
+  type: 'test'
+  ...
+# Subtest: planning writes require CSRF and import preview remains private and reviewed
+ok 461 - planning writes require CSRF and import preview remains private and reviewed
+  ---
+  duration_ms: 515.2995
+  type: 'test'
+  ...
+# Subtest: published holiday dates pause a day without a semester closure range
+ok 462 - published holiday dates pause a day without a semester closure range
+  ---
+  duration_ms: 478.4726
+  type: 'test'
+  ...
+# Subtest: student history deletion is private and cannot hide an upcoming or unmatched examination
+ok 463 - student history deletion is private and cannot hide an upcoming or unmatched examination
+  ---
+  duration_ms: 489.4092
+  type: 'test'
+  ...
+# Subtest: administrator room changes persist, update one exact slot and expose only safe provenance
+ok 464 - administrator room changes persist, update one exact slot and expose only safe provenance
+  ---
+  duration_ms: 2726.8665
+  type: 'test'
+  ...
+# Subtest: only active persisted administrators can write, including immediate role revocation
+ok 465 - only active persisted administrators can write, including immediate role revocation
+  ---
+  duration_ms: 598.138
+  type: 'test'
+  ...
+# Subtest: reads use assigned department only and reject target selectors without leaking foreign rooms
+ok 466 - reads use assigned department only and reject target selectors without leaking foreign rooms
+  ---
+  duration_ms: 293.0326
+  type: 'test'
+  ...
+# Subtest: room writes validate exact scope, date, times and source selector and preserve CSRF origin checks
+ok 467 - room writes validate exact scope, date, times and source selector and preserve CSRF origin checks
+  ---
+  duration_ms: 357.2639
+  type: 'test'
+  ...
+# Subtest: different source rooms, dates and days remain separate; deletion restores AMS fallback
+ok 468 - different source rooms, dates and days remain separate; deletion restores AMS fallback
+  ---
+  duration_ms: 308.7442
+  type: 'test'
+  ...
+# Subtest: concurrent changes cannot create competing records for one exact source selector
+ok 469 - concurrent changes cannot create competing records for one exact source selector
+  ---
+  duration_ms: 220.0268
+  type: 'test'
+  ...
+# Subtest: separate app replicas share one allowance and health checks do not consume it
+ok 470 - separate app replicas share one allowance and health checks do not consume it
+  ---
+  duration_ms: 310.3526
+  type: 'test'
+  ...
+# Subtest: concurrent increments from distinct stores preserve every hit and window rollover resets
+ok 471 - concurrent increments from distinct stores preserve every hit and window rollover resets
+  ---
+  duration_ms: 88.5609
+  type: 'test'
+  ...
+# Subtest: MongoDB errors fail closed with 503 rather than granting an independent allowance
+ok 472 - MongoDB errors fail closed with 503 rather than granting an independent allowance
+  ---
+  duration_ms: 22.3248
+  type: 'test'
+  ...
+# Subtest: bucket scopes stay separate and decrement/reset affect only the current bucket
+ok 473 - bucket scopes stay separate and decrement/reset affect only the current bucket
+  ---
+  duration_ms: 33.6398
+  type: 'test'
+  ...
+# Subtest: invalid limit configuration is rejected rather than silently weakening limits
+ok 474 - invalid limit configuration is rejected rather than silently weakening limits
+  ---
+  duration_ms: 4.8462
+  type: 'test'
+  ...
+# Subtest: authenticated students behind the same campus NAT receive independent API allowances
+ok 475 - authenticated students behind the same campus NAT receive independent API allowances
+  ---
+  duration_ms: 90.732
+  type: 'test'
+  ...
+# Subtest: one sign-in resolves provisioned admin and faculty roles without sending staff passwords to AMS
+ok 476 - one sign-in resolves provisioned admin and faculty roles without sending staff passwords to AMS
+  ---
+  duration_ms: 3228.5055
+  type: 'test'
+  ...
+# Subtest: institutional student mailbox resolves to its AMS username on the same sign-in endpoint
+ok 477 - institutional student mailbox resolves to its AMS username on the same sign-in endpoint
+  ---
+  duration_ms: 961.5402
+  type: 'test'
+  ...
+# Subtest: owner creates explicitly limited admins; limited account cannot reach unassigned administrative modules
+ok 478 - owner creates explicitly limited admins; limited account cannot reach unassigned administrative modules
+  ---
+  duration_ms: 1115.5827
+  type: 'test'
+  ...
+# Subtest: delegated admins cannot elevate themselves, reset owners or grant permissions they do not hold
+ok 479 - delegated admins cannot elevate themselves, reset owners or grant permissions they do not hold
+  ---
+  duration_ms: 616.7609
+  type: 'test'
+  ...
+# Subtest: academic read permission does not permit edits; permission changes revoke existing sessions
+ok 480 - academic read permission does not permit edits; permission changes revoke existing sessions
+  ---
+  duration_ms: 319.5377
+  type: 'test'
+  ...
+# Subtest: limited administrator cannot bypass event, forms, room or notice permissions using an admin account role
+ok 481 - limited administrator cannot bypass event, forms, room or notice permissions using an admin account role
+  ---
+  duration_ms: 136.3535
+  type: 'test'
+  ...
+# Subtest: account-only administrators cannot obtain a linked student password through role changes
+ok 482 - account-only administrators cannot obtain a linked student password through role changes
+  ---
+  duration_ms: 189.4492
+  type: 'test'
+  ...
+# Subtest: notice updates and deletion require assigned publishing permission
+ok 483 - notice updates and deletion require assigned publishing permission
+  ---
+  duration_ms: 244.3232
+  type: 'test'
+  ...
+# Subtest: support staff can archive an issue while its submitting student retains the closed history
+ok 484 - support staff can archive an issue while its submitting student retains the closed history
+  ---
+  duration_ms: 149.5372
+  type: 'test'
+  ...
+# Subtest: unified student verification stays bound to the browser that requested it
+ok 485 - unified student verification stays bound to the browser that requested it
+  ---
+  duration_ms: 901.9021
+  type: 'test'
+  ...
+# Subtest: published college forms do not expose response management to an unrelated limited admin
+ok 486 - published college forms do not expose response management to an unrelated limited admin
+  ---
+  duration_ms: 165.5443
+  type: 'test'
+  ...
+# Subtest: owners can revoke limited accounts but protected owner access cannot be deleted
+ok 487 - owners can revoke limited accounts but protected owner access cannot be deleted
+  ---
+  duration_ms: 228.1468
+  type: 'test'
+  ...
+# Subtest: returning login verifies AMS through the same browser-bound CAPTCHA flow
+ok 488 - returning login verifies AMS through the same browser-bound CAPTCHA flow
+  ---
+  duration_ms: 1044.8086
+  type: 'test'
+  ...
+# Subtest: legacy, unverified and overlong credentials never establish a local portal verifier
+ok 489 - legacy, unverified and overlong credentials never establish a local portal verifier
+  ---
+  duration_ms: 952.304
+  type: 'test'
+  ...
+# Campus API error: {"requestId":"84f7e5d5-d507-42f2-85ab-3598e499b119","status":502,"name":"Error"}
+# Subtest: a different upstream principal cannot receive the submitted password or a new campus binding
+ok 490 - a different upstream principal cannot receive the submitted password or a new campus binding
+  ---
+  duration_ms: 64.7556
+  type: 'test'
+  ...
+# Subtest: explicit upstream verification remains browser-bound even after a workspace password exists
+ok 491 - explicit upstream verification remains browser-bound even after a workspace password exists
+  ---
+  duration_ms: 1374.2645
+  type: 'test'
+  ...
+# Campus API error: {"requestId":"ec4e67f6-03a4-43f9-a9d5-28399e0a6aac","status":503,"name":"Error"}
+# Subtest: an outage offers verification to a previously verified student without issuing an unchecked session
+ok 492 - an outage offers verification to a previously verified student without issuing an unchecked session
+  ---
+  duration_ms: 1535.2527
+  type: 'test'
+  ...
+# Subtest: source expiry preserves the app session and its owner-bound saved link
+ok 493 - source expiry preserves the app session and its owner-bound saved link
+  ---
+  duration_ms: 1058.8937
+  type: 'test'
+  ...
+# Subtest: explicit university verification requires a boolean request intent
+ok 494 - explicit university verification requires a boolean request intent
+  ---
+  duration_ms: 987.42
+  type: 'test'
+  ...
+# Subtest: source verification cannot replace a signed-in campus account with another student workspace
+ok 495 - source verification cannot replace a signed-in campus account with another student workspace
+  ---
+  duration_ms: 120.7197
+  type: 'test'
+  ...
+# Subtest: source verification and refresh require the signed-in owner CSRF token
+ok 496 - source verification and refresh require the signed-in owner CSRF token
+  ---
+  duration_ms: 996.0137
+  type: 'test'
+  ...
+# Subtest: logout revokes the app session and the next login verifies university access
+ok 497 - logout revokes the app session and the next login verifies university access
+  ---
+  duration_ms: 919.9995
+  type: 'test'
+  ...
+# Subtest: alternate password endpoints cannot bypass upstream sign-in even with an existing portal verifier
+ok 498 - alternate password endpoints cannot bypass upstream sign-in even with an existing portal verifier
+  ---
+  duration_ms: 1037.7542
+  type: 'test'
+  ...
+# Subtest: a new long upstream password invalidates the previous short application verifier
+ok 499 - a new long upstream password invalidates the previous short application verifier
+  ---
+  duration_ms: 2011.9733
+  type: 'test'
+  ...
+# Subtest: remembered AMS credential is encrypted, owner-bound, optional and never exposed to the client
+ok 500 - remembered AMS credential is encrypted, owner-bound, optional and never exposed to the client
+  ---
+  duration_ms: 1719.9316
+  type: 'test'
+  ...
+# Subtest: remembered AMS ciphertext cannot be copied to a different student binding
+ok 501 - remembered AMS ciphertext cannot be copied to a different student binding
+  ---
+  duration_ms: 962.5847
+  type: 'test'
+  ...
+# Subtest: reconnection and forgetting a credential require the current owner CSRF token
+ok 502 - reconnection and forgetting a credential require the current owner CSRF token
+  ---
+  duration_ms: 960.9771
+  type: 'test'
+  ...
+# Subtest: the readable student username still verifies its exact university principal on a fresh sign-in
+ok 503 - the readable student username still verifies its exact university principal on a fresh sign-in
+  ---
+  duration_ms: 1507.4221
+  type: 'test'
+  ...
+# Subtest: secondary checks use the immutable student link and saved academic server
+ok 504 - secondary checks use the immutable student link and saved academic server
+  ---
+  duration_ms: 556.7917
+  type: 'test'
+  ...
+# Subtest: missing and conflicting links cannot dispatch a source request to the default server
+ok 505 - missing and conflicting links cannot dispatch a source request to the default server
+  ---
+  duration_ms: 84.5841
+  type: 'test'
+  ...
+# Subtest: administrator-disabled result source is respected before any university request
+ok 506 - administrator-disabled result source is respected before any university request
+  ---
+  duration_ms: 92.9876
+  type: 'test'
+  ...
+# Subtest: new comments return an immediately usable owned comment for each supported content type
+ok 507 - new comments return an immediately usable owned comment for each supported content type
+  ---
+  duration_ms: 2012.24
+  type: 'test'
+  ...
+# Subtest: shared post lookup reads an owned accessible item without relying on the current feed window
+ok 508 - shared post lookup reads an owned accessible item without relying on the current feed window
+  ---
+  duration_ms: 268.545
+  type: 'test'
+  ...
+# Subtest: campus comment DTO permits owner edits for five minutes and exposes only social authors
+ok 509 - campus comment DTO permits owner edits for five minutes and exposes only social authors
+  ---
+  duration_ms: 356.7861
+  type: 'test'
+  ...
+# Subtest: campus comment edits reject other authors, invalid text and expired server timestamps
+ok 510 - campus comment edits reject other authors, invalid text and expired server timestamps
+  ---
+  duration_ms: 295.0527
+  type: 'test'
+  ...
+# Subtest: campus canonical comment likes are idempotent and IDs stay scoped to readable content
+ok 511 - campus canonical comment likes are idempotent and IDs stay scoped to readable content
+  ---
+  duration_ms: 481.5135
+  type: 'test'
+  ...
+# Subtest: post comment DTO permits owner edits for five minutes and exposes only social authors
+ok 512 - post comment DTO permits owner edits for five minutes and exposes only social authors
+  ---
+  duration_ms: 373.9238
+  type: 'test'
+  ...
+# Subtest: post comment edits reject other authors, invalid text and expired server timestamps
+ok 513 - post comment edits reject other authors, invalid text and expired server timestamps
+  ---
+  duration_ms: 486.5699
+  type: 'test'
+  ...
+# Subtest: post canonical comment likes are idempotent and IDs stay scoped to readable content
+ok 514 - post canonical comment likes are idempotent and IDs stay scoped to readable content
+  ---
+  duration_ms: 529.5755
+  type: 'test'
+  ...
+# Subtest: reel comment DTO permits owner edits for five minutes and exposes only social authors
+ok 515 - reel comment DTO permits owner edits for five minutes and exposes only social authors
+  ---
+  duration_ms: 609.1311
+  type: 'test'
+  ...
+# Subtest: reel comment edits reject other authors, invalid text and expired server timestamps
+ok 516 - reel comment edits reject other authors, invalid text and expired server timestamps
+  ---
+  duration_ms: 773.396
+  type: 'test'
+  ...
+# Subtest: reel canonical comment likes are idempotent and IDs stay scoped to readable content
+ok 517 - reel canonical comment likes are idempotent and IDs stay scoped to readable content
+  ---
+  duration_ms: 566.5002
+  type: 'test'
+  ...
+# Subtest: reports persist privately without copying content or official identity into responses
+ok 518 - reports persist privately without copying content or official identity into responses
+  ---
+  duration_ms: 369.8896
+  type: 'test'
+  ...
+# Subtest: report validation and private targets cannot be bypassed with known IDs or body privileges
+ok 519 - report validation and private targets cannot be bypassed with known IDs or body privileges
+  ---
+  duration_ms: 286.8904
+  type: 'test'
+  ...
+# Subtest: refresh keys diversify a genuinely mixed feed while preserving private filtering and bounded input
+ok 520 - refresh keys diversify a genuinely mixed feed while preserving private filtering and bounded input
+  ---
+  duration_ms: 518.3146
+  type: 'test'
+  ...
+# Subtest: five-minute policy rejects the exact deadline, invalid timestamps and future timestamps
+ok 521 - five-minute policy rejects the exact deadline, invalid timestamps and future timestamps
+  ---
+  duration_ms: 259.3625
+  type: 'test'
+  ...
+# Subtest: direct post and reel feeds accept bounded refresh keys without exposing hidden items
+ok 522 - direct post and reel feeds accept bounded refresh keys without exposing hidden items
+  ---
+  duration_ms: 405.6673
+  type: 'test'
+  ...
+# Subtest: a stale tab cannot read or mutate another account after its browser cookie changes
+ok 523 - a stale tab cannot read or mutate another account after its browser cookie changes
+  ---
+  duration_ms: 2401.1169
+  type: 'test'
+  ...
+# Subtest: self-registration is disabled by default without sending mail or saving credentials
+ok 524 - self-registration is disabled by default without sending mail or saving credentials
+  ---
+  duration_ms: 57.3789
+  type: 'test'
+  ...
+# Subtest: provisioned login remembers the browser for thirty days and rolling renewal cannot revive logout
+ok 525 - provisioned login remembers the browser for thirty days and rolling renewal cannot revive logout
+  ---
+  duration_ms: 124.1039
+  type: 'test'
+  ...
+# Subtest: AMS credentials alone prepare and complete the upstream flow without a challenge click
+ok 526 - AMS credentials alone prepare and complete the upstream flow without a challenge click
+  ---
+  duration_ms: 414.6305
+  type: 'test'
+  ...
+# Subtest: upstream verification produces no campus session and the answer stays browser bound
+ok 527 - upstream verification produces no campus session and the answer stays browser bound
+  ---
+  duration_ms: 543.9169
+  type: 'test'
+  ...
+# Subtest: only a verified recovery email changes while official email stays immutable
+ok 528 - only a verified recovery email changes while official email stays immutable
+  ---
+  duration_ms: 124.611
+  type: 'test'
+  ...
+# Subtest: staff password recovery accepts its verified recovery email
+ok 529 - staff password recovery accepts its verified recovery email
+  ---
+  duration_ms: 916.0395
+  type: 'test'
+  ...
+# Subtest: AMS refresh uses only the signed-in academic link and logout revokes the upstream session
+ok 530 - AMS refresh uses only the signed-in academic link and logout revokes the upstream session
+  ---
+  duration_ms: 551.226
+  type: 'test'
+  ...
+# Subtest: settings AMS reauthentication cannot switch an authenticated portal principal
+ok 531 - settings AMS reauthentication cannot switch an authenticated portal principal
+  ---
+  duration_ms: 463.995
+  type: 'test'
+  ...
+# Subtest: student institutional reset directs to official AMS without sending a code
+ok 532 - student institutional reset directs to official AMS without sending a code
+  ---
+  duration_ms: 30.7026
+  type: 'test'
+  ...
+# Subtest: separate faculty and admin login endpoints enforce the persisted role before creating a session
+ok 533 - separate faculty and admin login endpoints enforce the persisted role before creating a session
+  ---
+  duration_ms: 112.0746
+  type: 'test'
+  ...
+# Subtest: only a college administrator can configure source-confirmed batch percentage rules
+ok 534 - only a college administrator can configure source-confirmed batch percentage rules
+  ---
+  duration_ms: 148.7701
+  type: 'test'
+  ...
+# Subtest: campus reaction returns authoritative count and reply remains bound to its parent target
+ok 535 - campus reaction returns authoritative count and reply remains bound to its parent target
+  ---
+  duration_ms: 1520.5879
+  type: 'test'
+  ...
+# Subtest: legacy reaction returns authoritative count and reply remains bound to its parent target
+ok 536 - legacy reaction returns authoritative count and reply remains bound to its parent target
+  ---
+  duration_ms: 563.6678
+  type: 'test'
+  ...
+# Subtest: reel reaction returns authoritative count and reply remains bound to its parent target
+ok 537 - reel reaction returns authoritative count and reply remains bound to its parent target
+  ---
+  duration_ms: 334.1289
+  type: 'test'
+  ...
+# Subtest: the owned workspace uses one authenticated private request and no-store
+ok 538 - the owned workspace uses one authenticated private request and no-store
+  ---
+  duration_ms: 2999.1585
+  type: 'test'
+  ...
+# Subtest: each account resolves its own academic token without reusing another workspace
+ok 539 - each account resolves its own academic token without reusing another workspace
+  ---
+  duration_ms: 145.7382
+  type: 'test'
+  ...
+# Subtest: an older private deployment retains legacy workspace compatibility
+ok 540 - an older private deployment retains legacy workspace compatibility
+  ---
+  duration_ms: 81.0275
+  type: 'test'
+  ...
+# Campus API error: {"requestId":"dd638b0e-5db0-4445-926c-8c45101240ea","status":503,"name":"Error"}
+# Subtest: a busy private service does not trigger a second fan-out
+ok 541 - a busy private service does not trigger a second fan-out
+  ---
+  duration_ms: 78.3686
+  type: 'test'
+  ...
+1..541
+# tests 541
+# suites 0
+# pass 541
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 187291.5349

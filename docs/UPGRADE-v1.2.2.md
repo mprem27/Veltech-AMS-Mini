@@ -79,3 +79,7 @@ Rebuild with JDK21, Android SDK platform36/build-tools36.1.0:
 Settings -> Notifications provides eight tones, preview, volume, sound/silent switches and quiet time. Save preferences after selecting a tone. Android uses a separate channel per tone; users can override sounds in Android settings. Background volume is controlled by Android; the in-app volume slider controls foreground previews. Immediate closed-app alerts still need the EXISTING phone-push provider configured. Periodic native inbox jobs are OS-scheduled at approximately fifteen minutes, can be delayed by battery policy, and stop after force-stop until reopening. No one-second closed-app delivery promise is made.
 
 Before student release, validate your staging deployment, representative real AMS records/CAPTCHA, real OCR languages, full media moderation, restricted roles, appeals/removal, physical-phone permission/notification delivery and original production signing. See the verification report for what was actually checked locally.
+
+## Account deletion hotfix
+
+If deletion showed “Academic workspace ownership does not match”, merge the corrected backend files and deploy BOTH services as described in [the account deletion fix](ACCOUNT-DELETION-FIX-v1.2.2.md). No APK update or manual database ownership change is needed.

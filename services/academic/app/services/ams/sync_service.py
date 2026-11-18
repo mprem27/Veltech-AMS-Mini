@@ -48,7 +48,12 @@ async def sync_authenticated_records(db,sid,session,adapter,profile=None):
         return course_count
     previous=db.users.find_one({'_id':ObjectId(sid)}) or {}
     from app.services.ams.content_version import publish_content_version
-    def save_academic_progress(value):
+    last_checkpoint=0.0;checkpoint_kinds=set()
+    def save_academic_progress(value,force=False):
+        nonlocal last_checkpoint
+        now=asyncio.get_running_loop().time();kinds_present={key for key in ('summary','records','results') if value.get(key)}
+        if not force and kinds_present<=checkpoint_kinds and now-last_checkpoint<1.5:return {}
+        last_checkpoint=now;checkpoint_kinds.update(kinds_present)
         accepted=store_academic_rows(db,sid,value,previous=previous)
         kinds={key:key for key in ('attendance','results') if any(module.get('kind')==key and module.get('status')!='not-loaded' for module in value['modules'])}
         report_discovered_modules(db,sid,value['modules'],kinds)
@@ -77,7 +82,7 @@ async def sync_authenticated_records(db,sid,session,adapter,profile=None):
         await asyncio.gather(*tasks,return_exceptions=True)
         if enrich:await asyncio.gather(enrich,return_exceptions=True)
         raise
-    accepted=save_academic_progress(rows);notes.extend(rows['notes'])
+    accepted=save_academic_progress(rows,force=True);notes.extend(rows['notes'])
     if rows.get('gradeScale'):
         db.timetable_metadata.update_one({'studentId':sid},{'$set':{'gradeScale':[{**row,'source':'ams'} for row in rows['gradeScale']]}},upsert=True)
     if rows['results'] and not accepted['results']:
@@ -106,10 +111,13 @@ async def sync_authenticated_records(db,sid,session,adapter,profile=None):
                       error='Data not available: no supported registered course rows were returned.',diagnostics=course_diagnostics)
     publish_content_version(db,sid)
     finish_sync(db,sid)
-    pending=sum(row.get('pendingReports',0) for row in rows.get('modules',[]))
-    if pending:db.timetable_metadata.update_one({'studentId':sid},{'$set':{'amsSync.state':'partial','amsSync.message':'Current records updated. Older report selections continue on the next sync; saved history is retained.'}})
+    pending=sum(row.get('pendingReports',0) for row in rows.get('modules',[]))+rows.get('pendingPages',0)+sum(row.get('status')=='not-loaded' for row in modules.get('modules',[]))
+    if pending:db.timetable_metadata.update_one({'studentId':sid},{'$set':{'amsSync.state':'partial','amsSync.message':'Current records updated. Remaining history is being checked; saved records are retained.'}})
     status=read_sync_status(db,sid)
-    return {'notes':[status['message']] if status['state']!='idle' else [],
+    if rows.get('authenticationExpired'):
+        from .ams_adapter import AmsAuthenticationError
+        raise AmsAuthenticationError('The university source connection expired during refresh.')
+    return {'pendingReports':pending,'notes':[status['message']] if status['state']!='idle' else [],
             'moduleNotes':{module['id']:module['error'] for module in status['modules'] if module.get('error')},
             'updated':{**accepted,
                                    **{kind:len(modules.get(kind,[])) for kind in ('fees','examinations','documents')}}}

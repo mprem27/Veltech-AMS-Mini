@@ -1,0 +1,11 @@
+{
+  "version": "1.2.3",
+  "versionCode": 20327,
+  "packageId": "in.velstudents.veltechams",
+  "previewTestSigned": true,
+  "matchingBundledWebFiles": 184,
+  "apkBytes": 14227232,
+  "apkSha256": "5b3afcac4050155e2f10401510fd5d0368103db8e3b0b32331e7711e02b2bbff",
+  "signerSha256": "58c2ec1e6d895ae974f57dea3a8a64783953717f1f13abcc9c61067e37136945",
+  "originalLogoSha256": "6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154"
+}

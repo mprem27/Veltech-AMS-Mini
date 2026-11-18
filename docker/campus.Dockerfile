@@ -7,14 +7,9 @@ RUN --mount=type=secret,id=proxy_ca \
     npm ci --strict-ssl=true --no-audit --no-fund
 COPY frontend/ ./
 COPY shared/ /shared/
-RUN npm run build \
-    && node -e 'const fs=require("node:fs");const p="/build/dist/app-build.json";const d=JSON.parse(fs.readFileSync(p,"utf8").replace(/^\uFEFF/,""));const pkg=JSON.parse(fs.readFileSync("/build/package.json","utf8").replace(/^\uFEFF/,""));d.version=pkg.version;fs.writeFileSync(p,JSON.stringify(d)+"\n");console.log("Production web version:",d.version);'
-FROM node:24-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
+RUN npm run build
 
-# ffprobe is required for production video validation
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
-    && rm -rf /var/lib/apt/lists/*
+FROM node:24-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
 WORKDIR /app/backend
 COPY services/campus/package.json services/campus/package-lock.json ./
 RUN --mount=type=secret,id=proxy_ca \

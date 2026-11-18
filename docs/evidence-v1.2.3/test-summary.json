@@ -1,0 +1,33 @@
+{
+  "version": "1.2.3",
+  "date": "2026-11-18",
+  "suites": {
+    "frontend": {
+      "passed": 573,
+      "skipped": 0
+    },
+    "campus": {
+      "passed": 541,
+      "skipped": 0
+    },
+    "academic": {
+      "passed": 298,
+      "skipped": 1
+    },
+    "android": {
+      "passed": 28,
+      "skipped": 0
+    },
+    "moderation": {
+      "passed": 22,
+      "skipped": 0
+    }
+  },
+  "totalPassed": 1462,
+  "totalSkipped": 1,
+  "failed": 0,
+  "productionDataModified": false,
+  "realAuthenticatedPortalChecked": false,
+  "physicalDeviceChecked": false,
+  "visualBrowserVerified": false
+}

@@ -109,6 +109,14 @@ async def iter_read_only_reports(session,response,adapter,budget,deadline):
     identity=lambda choice:url+'#'+choice['value']+'#'+choice.get('resultType','')
     if selected:
         response.extensions['ams_report']=selected
+    from .pagination import iter_table_pages
+    # Read every page of the initially selected report before changing its
+    # semester. Each yielded page is parsed/validated by the collector.
+    async for paged in iter_table_pages(session,response,adapter,budget,deadline):
+        yield paged
+        current=paged
+        if paged.extensions.get('ams_report_validated'):response.extensions['ams_report_validated']=True
+    if selected and response.extensions.get('ams_report_validated') and not response.extensions.get('ams_pagination_pending'):
         seen[identity(selected)]=now
     # Unread history is first. Completed historic selections are rechecked after
     # five minutes; the default/current report is fetched fresh on each sync.
@@ -125,15 +133,28 @@ async def iter_read_only_reports(session,response,adapter,budget,deadline):
         try:
             async with asyncio.timeout(remaining):
                 next_view=await fetch_bounded_html(session['client'],url,method='POST',data=payload)
-        except (TimeoutError,Exception) as error:
+        except Exception as error:
             if isinstance(error,AmsAuthenticationError):raise
-            # A single unavailable historic session must not hide later terms.
+            # Recover fresh ASP.NET state after a failed read-only selection.
+            try:current=await fetch_bounded_html(session['client'],url)
+            except AmsAuthenticationError:raise
+            except Exception:pass
             continue
         if _login_or_error(next_view.text,adapter):raise AmsAuthenticationError('AMS report requires authentication.')
-        seen[identity(choice)]=asyncio.get_running_loop().time();state[url]=max(0,state[url]-1)
+        confirmed=selected_report_choice(next_view.text,url)
+        if confirmed and identity(confirmed)!=identity(choice):
+            current=next_view;continue
+        if confirmed is None:next_view.extensions['ams_report_unconfirmed']=True
         next_view.extensions['ams_report']=choice
         current=next_view
         yield next_view
+        from .pagination import iter_table_pages
+        async for paged in iter_table_pages(session,next_view,adapter,budget,deadline):
+            yield paged
+            current=paged
+            if paged.extensions.get('ams_report_validated'):next_view.extensions['ams_report_validated']=True
+        if next_view.extensions.get('ams_report_validated') and not next_view.extensions.get('ams_report_unconfirmed') and not next_view.extensions.get('ams_pagination_pending'):
+            seen[identity(choice)]=asyncio.get_running_loop().time();state[url]=max(0,state[url]-1)
     # This map contains selectors and timestamps only, never report HTML.
     if len(seen)>300:
         for key in sorted(seen,key=seen.get)[:-300]:seen.pop(key,None)

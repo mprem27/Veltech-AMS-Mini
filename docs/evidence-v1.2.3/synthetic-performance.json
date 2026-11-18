@@ -1,0 +1,23 @@
+{
+  "fixture": "Synthetic 50 incremental result chunks; 5 ms injected per database checkpoint, not university timing",
+  "checkpoints": {
+    "before": {
+      "writes": 51,
+      "firstRecords": 1,
+      "finalRecords": 50,
+      "elapsedMs": 534.35
+    },
+    "after": {
+      "writes": 2,
+      "firstRecords": 1,
+      "finalRecords": 50,
+      "elapsedMs": 39.55
+    }
+  },
+  "parallelIdenticalGets": {
+    "callers": 8,
+    "beforeRequests": 8,
+    "afterRequests": 1,
+    "beforeBasis": "Previous implementation did not coalesce in-flight reads; before count inferred from code"
+  }
+}

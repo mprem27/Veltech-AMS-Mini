@@ -1,8 +1,10 @@
+import {stickerField} from './stickerFields.js';
 import mongoose from "mongoose";
 import {OVERLAY_FONTS,OVERLAY_STYLES,MEDIA_FILTERS,OVERLAY_LIMITS} from "../../../shared/social-overlay.mjs";
 
 const storySchema = new mongoose.Schema(
   {
+    textStickers:stickerField,
     reviewSubmissionId:{type:mongoose.Schema.Types.ObjectId},campusAnnouncement:{type:Boolean,default:false},mediaRotation: {type:Number,enum:[0,90,180,270],default:0}, mediaFit: {type:String,enum:['contain','cover'],default:'contain'},
     filterIntensity:{type:Number,min:0,max:1},textAlign:{type:String,enum:['left','center','right']},textWidth:{type:Number,min:30,max:95},mediaAspect:{type:String,enum:['original','square','portrait','landscape']},
     hashtags: [{type:String,maxlength:30}],

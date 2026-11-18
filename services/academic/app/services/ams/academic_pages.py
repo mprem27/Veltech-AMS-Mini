@@ -14,7 +14,7 @@ from urllib.parse import parse_qsl, unquote, urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 import httpx
-from app.services.ams.labeled_tables import labeled_rows
+from app.services.ams.labeled_tables import labeled_rows,own_rows,own_cells
 from app.services.ams.attendance_grid import parse_attendance_grid, COURSE_CODE
 
 
@@ -63,6 +63,11 @@ for _number in range(1,11):
         _key=_prefix+str(_number)
         _HEADERS.setdefault(_key,set()).update(alias+str(_number) for alias in _aliases)
         _HEADERS[_key].update(alias+_roman.lower() for alias in _aliases)
+
+for _key,_values in list(_HEADERS.items()):
+    if _key.startswith(('testMark','midTestMark','assignmentMark','labMark','internalMark')):
+        _HEADERS[_key+'Max']={part for alias in _values for part in (alias+'max',alias+'maximum','max'+alias,'maximum'+alias,alias+'maxmarks')}
+_HEADERS['date'].update({'dateddmmyyyy','attendancedateddmmyyyy'})
 
 
 def _normalized(value: str) -> str:
@@ -148,7 +153,7 @@ def discover_academic_pages(
                 allowed = False
             elif _identifier_key(key):
                 allowed = allowed and value in own_identifiers
-            elif _normalized(key) not in {'semester', 'sem', 'year', 'academicyear', 'exam', 'examtype', 'type', 'view'}:
+            elif _normalized(key) not in {'semester', 'sem', 'year', 'academicyear', 'exam', 'examtype', 'type', 'view', 'page', 'pageno', 'pagenumber', 'pageindex'}:
                 allowed = False
             elif _UNSAFE.search(value) or not re.fullmatch(r'[A-Za-z0-9 _./-]{1,40}', value):
                 allowed = False
@@ -223,6 +228,16 @@ def parse_academic_page(html: str, identifiers=()) -> dict[str, list[dict[str, A
     mapping = {alias: field for field, aliases in _HEADERS.items() for alias in aliases}
     owners = {str(value).strip().casefold() for value in identifiers if value}
     for table in soup.find_all('table'):
+        maxima={};date_pattern=None
+        headers=[cell for header in own_rows(table) if (cells:=own_cells(header)) and (all(cell.name=='th' for cell in cells) or any(_normalized(cell.get_text(' ',strip=True)) in _HEADERS['code'] for cell in cells)) for cell in cells]
+        for cell in headers:
+            text=cell.get_text(' ',strip=True)
+            if re.fullmatch(r'(?:Attendance\s*)?Date\s*\(DD/MM/YYYY\)',text,re.I):date_pattern='%d/%m/%Y'
+            elif re.fullmatch(r'(?:Attendance\s*)?Date\s*\(DD-MM-YYYY\)',text,re.I):date_pattern='%d-%m-%Y'
+            match=re.fullmatch(r'(.+?)\s*\(\s*(?:out of\s*|max(?:imum)?\s*|/\s*)?(\d{1,4}(?:\.\d+)?)\s*\)',text,re.I)
+            field=mapping.get(_normalized(match[1])) if match else None
+            if field and field.startswith(('testMark','midTestMark','assignmentMark','labMark','internalMark')):
+                maxima[field]=match[2];cell.clear();cell.append(match[1].strip())
         for row, _, _ in labeled_rows(table, mapping, {'code'}):
             examined += 1
             if examined > MAX_ROWS:
@@ -245,6 +260,9 @@ def parse_academic_page(html: str, identifiers=()) -> dict[str, list[dict[str, A
                         })
             if {'date', 'period', 'status'} <= row.keys() and row['period']:
                 date = _date(row['date'])
+                if date_pattern:
+                    try:date=datetime.strptime(row['date'],date_pattern).date().isoformat()
+                    except ValueError:date=None
                 if date:
                     _append_unique(output, seen, 'records', {
                         'subjectCode': code, 'subjectName': name, 'date': date,
@@ -267,6 +285,9 @@ def parse_academic_page(html: str, identifiers=()) -> dict[str, list[dict[str, A
                 marks = {field:row[field] for field in fields if row.get(field)}
                 if marks:
                     result = {'courseCode':code,'resultType':label,**marks}
+                    for field in marks:
+                        maximum=row.get(field+'Max',maxima.get(field))
+                        if maximum is not None:result[field+'Max']=maximum
                     if name:result['courseName'] = name
                     if row.get('semester'):result['semester'] = row['semester']
                     _append_unique(output,seen,'results',result)
@@ -313,11 +334,19 @@ async def fetch_session_view(session, url, adapter):
         raise ValueError('Unsafe AMS view.')
     cache = session.setdefault('_ams_view_cache', {})
     if url not in cache:
-        response = await fetch_bounded_html(session['client'], url)
-        if _login_or_error(response.text, adapter):
-            from app.services.ams.ams_adapter import AmsAuthenticationError
-            raise AmsAuthenticationError('AMS view returned an authentication page.')
-        cache[url] = response
+        inflight=session.setdefault('_ams_view_inflight',{})
+        async def load():
+            response=await fetch_bounded_html(session['client'],url)
+            if _login_or_error(response.text,adapter):
+                from .ams_adapter import AmsAuthenticationError
+                raise AmsAuthenticationError('AMS view returned an authentication page.')
+            cache[url]=response
+            return response
+        task=inflight.get(url)
+        if task is None:task=asyncio.create_task(load());inflight[url]=task
+        try:await task
+        finally:
+            if task.done() and inflight.get(url) is task:inflight.pop(url,None)
     return cache[url]
 
 
@@ -337,6 +366,13 @@ async def iter_module_views(session, page, adapter, budget, max_pages=MAX_PAGES)
         budget[0] += 1
         response = await fetch_session_view(session, url, adapter)
         yield response
+        from .pagination import iter_table_pages
+        from .report_views import report_choices
+        # A selector owns its pagination too: posting selectors before this
+        # outer iterator resumes would otherwise reuse obsolete form state.
+        if not (page['kind']=='results' and report_choices(response.text,str(response.url))):
+            async for view in iter_table_pages(session,response,adapter,[0],asyncio.get_running_loop().time()+60):yield view
+        if response.extensions.get('ams_pagination_pending'):page['pendingPages']=True
         if url == page['url']:
             frames = ''.join(str(node) for node in BeautifulSoup(response.text, 'html.parser').find_all(['iframe', 'frame']))
             identifiers = session_identifiers(session)
@@ -428,7 +464,8 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
     
     # Final grades take precedence over assessment reports within the bounded
     # report budget. All requests still originate in discovered dashboard links.
-    fetched_modules.sort(key=lambda page:(page['kind']!='attendance',urlsplit(page['url']).path!='/SemesterMark.aspx'))
+    attempted=session.setdefault('_ams_module_attempted',{})
+    fetched_modules.sort(key=lambda page:(page['url'] in attempted,attempted.get(page['url'],0),page['kind']!='attendance',urlsplit(page['url']).path!='/SemesterMark.aspx'))
     async def collect_module(page):
         report_budget=[0]
         report_deadline=asyncio.get_running_loop().time()+REPORT_SECONDS
@@ -457,13 +494,15 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
                         if scale not in output['gradeScale']:output['gradeScale'].append(scale)
                     part = parse_academic_page(view.text,identifiers)
                     selection = view.extensions.get('ams_report',{})
-                    if selection:
+                    if selection and not view.extensions.get('ams_report_unconfirmed'):
                         for row in part['results']:
                             row.setdefault('semester',selection.get('semester',selection['value']))
                             if selection.get('semester'):row['sourceSelection']=selection['value']
                             row.setdefault('resultType',selection.get('resultType') or selection['kind'])
                             if selection['kind']=='semester-grades':
                                 row['examinationSession'] = selection['value']
+                    if view.extensions.get('ams_report_unconfirmed'):
+                        part['results']=[row for row in part['results'] if row.get('semester')]
                     summaries=[]
                     if page['kind']=='results':
                         from app.services.ams.credits import parse_credit_details
@@ -475,6 +514,7 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
                             if row not in published:published.append(row)
                             if row not in output['resultSummary']:output['resultSummary'].append(row)
                     count = len(part['summary']) + len(part['records']) if page['kind'] == 'attendance' else len(part['results'])+len(summaries)
+                    view.extensions['ams_report_validated']=bool(count) or bool(re.search(r'no (?:records? found|marks (?:available|published)|results? (?:available|published))|results? not published',BeautifulSoup(view.text,'html.parser').get_text(' ',strip=True),re.I))
                     page['diagnostics'] = merge_diagnostics(page.get('diagnostics'), layout_diagnostics(view.text, count))
                     for kind, rows in part.items():
                         for row in rows:
@@ -487,6 +527,7 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
                         page.update(status='available' if count else 'unsupported',layoutSupported=bool(count),rowCount=count,error=None if count else 'Data not available: AMS page has no supported labeled rows.')
                         on_progress(output)
         except AmsAuthenticationError:
+            output['authenticationExpired']=True
             failure='unavailable'
         except httpx.HTTPError:
             failure = 'error'
@@ -498,7 +539,9 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
                     error=None if supported else 'Data not available: AMS page could not be loaded.' if failure
                     else 'Data not available: AMS page has no supported labeled rows.')
         page['pendingReports']=session.get('_ams_report_pending',{}).get(page['url'],0)
-        if page['pendingReports']:page['error']='Older report selections continue in the next sync; saved records remain available.'
+        if page.get('pendingPages'):page['pendingReports']+=1
+        if page['pendingReports']:page['error']='Older reports are still being checked; saved records remain available.'
+        attempted[page['url']]=asyncio.get_running_loop().time()
         if on_progress:
             on_progress(output)
     slots=asyncio.Semaphore(3)
@@ -510,5 +553,6 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
         for task in tasks:task.cancel()
         await asyncio.gather(*tasks,return_exceptions=True)
         raise
+    output['pendingPages']=sum(page.get('status')=='not-loaded' for page in fetched_modules)
     notes.extend(module_notes(output['modules']))
     return output
