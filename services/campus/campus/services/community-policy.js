@@ -53,7 +53,7 @@ export function overlayInput(body={}) {
     const value=body[key] ?? (alias?body[alias]:undefined);if(value===undefined)continue;
     if(!allowed.includes(value))fail(400,`Invalid ${key}`);output[key]=value;
   }
-  for(const [key,alias] of [['textSize','fontSize'],['textX','overlayX'],['textY','overlayY'],['filterIntensity','filterIntensity'],['textWidth','textWidth']]) {
+  for(const [key,alias] of [['mediaScale','mediaScale'],['mediaX','mediaX'],['mediaY','mediaY'],['textSize','fontSize'],['textX','overlayX'],['textY','overlayY'],['filterIntensity','filterIntensity'],['textWidth','textWidth']]) {
     const {min,max}=OVERLAY_LIMITS[key];
     const value=body[key] ?? body[alias];if(value===undefined)continue;
     if(typeof value!=='number' || !Number.isFinite(value) || value<min || value>max)fail(400,`Invalid ${key}`);output[key]=value;
@@ -81,7 +81,7 @@ export function overlayInput(body={}) {
   return output;
 }
 export function overlayView(item) {
-  return {...Object.fromEntries(['mediaRotation','mediaFit','campusAnnouncement','filterIntensity','textAlign','textWidth','mediaAspect','overlayText','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','location','visibility'].map(key=>[key,item[key] ?? (key==='visibility'?'account':'')])),textStickers:item.textStickers||[]};
+  return {...Object.fromEntries(['mediaScale','mediaX','mediaY','mediaRotation','mediaFit','campusAnnouncement','filterIntensity','textAlign','textWidth','mediaAspect','overlayText','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','location','visibility'].map(key=>[key,item[key] ?? (key==='visibility'?'account':'')])),textStickers:item.textStickers||[]};
 }
 export function boundedQuery(value,max=100) {if(value===undefined)return '';if(typeof value!=='string'||value.length>max)fail(400,`Search must be at most ${max} characters`);return value.trim();}
 export const escapeRegex=value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');

@@ -26,5 +26,5 @@ export function mediaStyle(entry={}) {
 // gives quarter turns swapped dimensions so no part escapes its chosen frame.
 export function framedMediaStyle(entry={}) {
  const value=normalizedOverlay(entry),quarter=value.mediaRotation%180!==0;
- return {position:'absolute',left:'50%',top:'50%',width:quarter?'100cqh':'100%',height:quarter?'100cqw':'100%',maxWidth:'none',maxHeight:'none',objectFit:value.mediaFit,transform:`translate(-50%,-50%) rotate(${value.mediaRotation}deg)`,filter:filterStyle(value.filter,value.filterIntensity)};
+ return {position:'absolute',left:`${50+(value.mediaScale-1)*value.mediaX*50}%`,top:`${50+(value.mediaScale-1)*value.mediaY*50}%`,width:quarter?'100cqh':'100%',height:quarter?'100cqw':'100%',maxWidth:'none',maxHeight:'none',objectFit:value.mediaFit,transform:`translate(-50%,-50%) rotate(${value.mediaRotation}deg) scale(${value.mediaScale})`,filter:filterStyle(value.filter,value.filterIntensity)};
 }

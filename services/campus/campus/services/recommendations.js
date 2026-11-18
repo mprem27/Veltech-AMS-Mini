@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {fail} from '../security.js';
-export const RECOMMENDATION_MODEL='campus-weighted-v1';
+export const RECOMMENDATION_MODEL='campus-weighted-v2';
 export const RECOMMENDATION_DESCRIPTION='Transparent ranking using accepted connections, your recent likes and saves, social profile department, recency, engagement, author/content diversity, and bounded refresh variation. This is a rules-based model, not a trained neural network.';
 export function refreshKeyInput(value) {
   if(value===undefined)return '';
@@ -21,6 +21,9 @@ export function refreshWeight(key,id) {
 export function contentTokens(text='') {
   if(typeof text!=='string')return [];
   return [...new Set((text.toLowerCase().match(/#?[a-z][a-z0-9_-]{2,29}/g) || []).map(word=>word.replace(/^#/,'')))].filter(word=>!new Set(['the','and','for','with','this','that','from','have','your','will','are','was','our','you','campus']).has(word));
+}
+export function rankMembers(people,{department='',refreshKey='',limit=8}={}){
+ return people.map(person=>({person,score:(department&&person.socialDepartment===department?16:0)+refreshWeight(refreshKey,person._id??person.id)*18})).sort((a,b)=>b.score-a.score||String(a.person._id??a.person.id).localeCompare(String(b.person._id??b.person.id))).slice(0,limit).map(({person})=>person);
 }
 export function rankCandidates(candidates,{userId,following=new Set(),interests=new Set(),department='',now=new Date(),limit=30,refreshKey=''}={}) {
   const clock=new Date(now).getTime();

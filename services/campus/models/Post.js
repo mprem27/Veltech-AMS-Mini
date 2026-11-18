@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 
 const postSchema = new mongoose.Schema(
   {
-    textStickers:stickerField,
+    textStickers:stickerField,mediaScale:{type:Number,min:1,max:4,default:1},mediaX:{type:Number,min:-1,max:1,default:0},mediaY:{type:Number,min:-1,max:1,default:0},
     // =========================
     // USER
     // =========================

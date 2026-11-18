@@ -35,7 +35,7 @@ export default function EventEditor(){
  function next(){if(!formRef.current?.reportValidity())return;const errors=validateEventDraft(draft,{isNew:!id}).filter(item=>item.step===step);if(errors.length){setError(errors[0].message);return;}go(Math.min(4,step+1));}
  async function upload(file,kind){
   if(!file)return;setBusy(kind);setError('');
-  try{if(mode!=='connected')throw new Error('Sign in to upload event media.');const body=new FormData();body.append('file',file);const media=await request('/media/upload',{method:'POST',body});if(media.kind!==kind)throw new Error('Choose the correct media type.');set(kind==='image'?'image':'video',media.url);}
+  try{if(mode!=='connected')throw new Error('Sign in to upload event media.');const body=new FormData();body.append('file',file);body.append('purpose','event');const media=await request('/media/upload',{method:'POST',body});if(media.kind!==kind)throw new Error('Choose the correct media type.');set(kind==='image'?'image':'video',media.url);}
   catch(err){setError(err.message);}finally{setBusy('');}
  }
  async function publish(event){

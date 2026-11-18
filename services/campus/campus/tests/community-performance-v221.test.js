@@ -78,3 +78,10 @@ test('album authorization canonicalizes alternate IDs and moderation restricts e
  assert.equal(await CampusMedia.countDocuments({orphanedAt:{$type:'date'}}),2);
  assert.equal(await canAccessMedia(privateAuthor.user,assets[1]),false);
 });
+
+test('personalized page order never skips or duplicates the chronological window',async()=>{
+ const at=new Date('2026-01-01T12:00:00Z');await CampusPost.insertMany(Array.from({length:31},(_,i)=>({user:student.user._id,text:'Engineering '+i,createdAt:new Date(+at-i*1000),updatedAt:at})));
+ const ids=[];let cursor;
+ do{const value=await call('/community/feed-page?limit=7'+(cursor?'&cursor='+cursor:'&refreshKey=seed-for-v124'));assert.equal(value.status,200);ids.push(...value.body.items.map(row=>row.item.id));cursor=value.body.nextCursor;}while(cursor);
+ assert.equal(ids.length,31);assert.equal(new Set(ids).size,31);
+});

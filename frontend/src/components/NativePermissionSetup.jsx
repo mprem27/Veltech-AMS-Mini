@@ -1,0 +1,14 @@
+import {useEffect,useRef,useState} from 'react';
+import {Bell,Camera,Mic,MapPin} from 'lucide-react';
+import {isNativeShell} from '../lib/native-app.js';
+import {permissionSetupSeen,rememberPermissionSetup,requestSetupPermissions} from '../lib/permission-setup.js';
+import {Dialog,Button} from './UI';
+export default function NativePermissionSetup(){
+ const [ready,setReady]=useState(false),[open,setOpen]=useState(()=>isNativeShell()&&!permissionSetupSeen()),[selected,setSelected]=useState({notifications:true,camera:true,microphone:true,location:false}),[busy,setBusy]=useState(false),[done,setDone]=useState(false),[status,setStatus]=useState({});
+ const active=useRef(true),running=useRef(false);
+ useEffect(()=>{active.current=true;const launch=()=>setReady(true);window.addEventListener('campus:launch-ready',launch);if(!document.querySelector('.app-launch'))setReady(true);return()=>{active.current=false;window.removeEventListener('campus:launch-ready',launch);};},[]);
+ const close=()=>{rememberPermissionSetup();active.current=false;setOpen(false);};
+ async function allow(){if(running.current)return;running.current=true;rememberPermissionSetup();setBusy(true);try{await requestSetupPermissions(selected,{isCurrent:()=>active.current,onResult:(key,value)=>setStatus(old=>({...old,[key]:value}))});if(active.current)setDone(true);}finally{running.current=false;if(active.current)setBusy(false);}}
+ if(!open||!ready)return null;
+ return <Dialog title={done?'You’re ready':'Set up your app'} onClose={close}><div className="native-permission-setup"><p>Choose the device features you want to use. Android will ask for access. You can change these later in Settings.</p>{[['notifications','Campus notifications','Receive alerts on this phone.',Bell],['camera','Camera','Capture stories and scan event codes.',Camera],['microphone','Microphone','Add sound when recording a story.',Mic],['location','Location · optional','For events that require an attendance location.',MapPin]].map(([key,title,description,Icon])=><label className="permission-setup-row" key={key}><Icon size={22}/><span><strong>{title}</strong><small>{description}</small>{status[key]?<small role="status">{status[key]}</small>:null}</span><input type="checkbox" role="switch" aria-label={title} checked={selected[key]} disabled={busy||done} onChange={event=>setSelected(old=>({...old,[key]:event.target.checked}))}/></label>)}<p className="page-footnote">Camera and microphone access stops after this permission check. Location is not saved by setup. Notification delivery is configured separately in Notification settings.</p><div className="dialog-actions">{done?<Button onClick={close}>Continue to app</Button>:<><Button variant="secondary" disabled={busy} onClick={close}>Not now</Button><Button busy={busy} onClick={()=>void allow()}>Allow selected</Button></>}</div></div></Dialog>;
+}

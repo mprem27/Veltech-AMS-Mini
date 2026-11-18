@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {CommunitySubmission,communityPolicy,finalizeSubmission} from './community-review.js';
+import {CommunitySubmission,communityPolicy,finalizeSubmission,validatePublicationMedia,approveDirectMedia} from './community-review.js';
+import User from '../../models/User.js';
 import {CampusMedia} from './media-store.js';
 import {checkedScanReport,moderationDecision} from '../../../../shared/moderation-policy.mjs';
 import {createNotification} from './notifications.js';
@@ -37,6 +38,15 @@ async function assetsFor(row,config){
  return assets.sort((a,b)=>a.key.localeCompare(b.key));
 }
 export async function processModerationJobs(config){
+ const currentPolicy=await communityPolicy();
+ const direct=await CommunitySubmission.findOne({state:'pending',restricted:{$ne:true},kind:{$in:currentPolicy.screeningEnabled===false?['story','post','reel','asset']:['story']},scanState:{$in:['queued','failed','legacy','complete']},$and:[{$or:[{kind:'story'},{reviewReady:{$ne:true}},{scanState:'failed'}]},{$or:[{scanNextAt:{$exists:false}},{scanNextAt:{$lte:new Date()}}]}]}).sort({scanNextAt:1,_id:1}).select('+payload');
+ if(direct){
+  const lease=crypto.randomBytes(16).toString('hex'),row=await CommunitySubmission.findOneAndUpdate({_id:direct._id,state:'pending',scanState:direct.scanState,restricted:{$ne:true}},{$set:{state:'approving',lease}},{returnDocument:'after'}).select('+payload');
+  if(!row)return 0;
+  try{await assetsFor(row,config);const owner=await User.findOne({_id:row.owner,isActive:{$ne:false}});if(!owner)throw new Error('owner_unavailable');const {assets,ids,policy}=await validatePublicationMedia(owner,row.kind,row.payload);if(row.kind!=='story'&&policy.screeningEnabled!==false)throw new Error('policy_changed');await approveDirectMedia(owner,assets,ids);await finalizeSubmission(row,null,{approve:true,reason:row.kind==='story'?'Story published directly.':'Published under administrator-disabled screening.'});}
+  catch{await CommunitySubmission.updateOne({_id:row._id,state:'approving',lease},{$set:{state:'pending',scanState:'failed',reviewReady:false,scanNextAt:new Date(Date.now()+300000)},$unset:{lease:1}});}
+  return 1;
+ }
  if(!config.moderationUrl || typeof config.moderationKey!=='string' || config.moderationKey.length<32)return 0;
  // Resume a crash between persisted scan results and publication. Never reclaim an active publication.
  const completed=await CommunitySubmission.findOne({state:'pending',scanState:'complete',reviewReady:false}).select('+payload +moderationDetails');
@@ -47,9 +57,9 @@ export async function processModerationJobs(config){
   try{
    const report=checkedScanReport(ready.moderationDetails),decision=moderationDecision(report,await communityPolicy());
    await assetsFor(ready,config);
-   if(decision.decision==='review')await CommunitySubmission.updateOne({_id:ready._id,state:'approving',lease:publicationLease},{$set:{state:'pending',reviewReady:true,restricted:decision.restricted},$unset:{lease:1}});
+   if(decision.decision==='review'||decision.decision==='deferred')await CommunitySubmission.updateOne({_id:ready._id,state:'approving',lease:publicationLease},{$set:{state:'pending',reviewReady:decision.decision==='review',restricted:decision.restricted,...(decision.decision==='deferred'?{scanState:'failed'}:{})},$unset:{lease:1}});
    else await finalizeSubmission(ready,null,{approve:decision.decision==='approved',reason:decision.decision==='approved'?'Approved by local campus screening.':'Content did not meet the configured community guidelines.'});
-  }catch{await CommunitySubmission.updateOne({_id:ready._id,state:'approving',lease:publicationLease},{$set:{state:'pending',reviewReady:true,scanState:'failed'},$unset:{lease:1}});}
+  }catch{await CommunitySubmission.updateOne({_id:ready._id,state:'approving',lease:publicationLease},{$set:{state:'pending',reviewReady:false,scanState:'failed'},$unset:{lease:1}});}
   return 1;
  }
  const now=new Date(),lease=crypto.randomBytes(20).toString('hex');
@@ -67,18 +77,18 @@ export async function processModerationJobs(config){
   const policy=await communityPolicy(),decision=moderationDecision(report,policy);
   // Recheck immutable files after the potentially long model operation.
   const after=await assetsFor(row,config);if(JSON.stringify(after)!==JSON.stringify(assets))throw new Error('media_changed');
-  const updated=await CommunitySubmission.findOneAndUpdate(fence,{$set:{scanState:'complete',reviewReady:decision.decision==='review',restricted:decision.restricted,moderationDetails:{...report,...decision,checkedAt:new Date(),policy:policy.thresholds}},$unset:{scanLease:1,scanLeaseUntil:1}},{returnDocument:'after'}).select('+payload');
+  const updated=await CommunitySubmission.findOneAndUpdate(fence,{$set:{scanState:decision.decision==='deferred'?'failed':'complete',reviewReady:decision.decision==='review',restricted:decision.restricted,moderationDetails:{...report,...decision,checkedAt:new Date(),policy:policy.thresholds}},$unset:{scanLease:1,scanLeaseUntil:1}},{returnDocument:'after'}).select('+payload');
   if(!updated)return 0;
   if(decision.restricted)await CampusMedia.updateMany({_id:{$in:row.mediaIds},owner:row.owner},{$set:{moderationRestricted:true}});
   await Audit.create({action:'community.scan.complete',target:row.id,details:JSON.stringify({decision:decision.decision,categories:decision.categories,restricted:decision.restricted})});
-  if(decision.decision==='review')return 1;
+  if(decision.decision==='review'||decision.decision==='deferred')return 1;
   const publicationLease=crypto.randomBytes(16).toString('hex');
   const ready=await CommunitySubmission.findOneAndUpdate({_id:row._id,state:'pending',scanState:'complete',reviewReady:false},{$set:{state:'approving',lease:publicationLease}},{returnDocument:'after'}).select('+payload');
   if(ready)await finalizeSubmission(ready,null,{approve:decision.decision==='approved',reason:decision.decision==='approved'?'Approved by local campus screening.':'Content did not meet the configured community guidelines.'});
   return 1;
  }catch(error){
   const attempts=error.busy?Math.max(0,(row.scanAttempts || 1)-1):row.scanAttempts || 1,failed=!error.busy && attempts>=3;
-  await CommunitySubmission.updateOne(fence,{$set:{scanAttempts:attempts,scanState:failed?'failed':'queued',reviewReady:failed,scanNextAt:new Date(Date.now()+Math.min(300000,15000*2**attempts)),moderationDetails:{flags:['screening_failed'],errorCode:'local_screening_failed',checkedAt:new Date()}},$unset:{scanLease:1,scanLeaseUntil:1}});
-  await Audit.create({action:'community.scan.retry',target:row.id,details:JSON.stringify({attempts,heldForReview:failed})});return 1;
+  await CommunitySubmission.updateOne(fence,{$set:{scanAttempts:attempts,scanState:failed?'failed':'queued',reviewReady:false,scanNextAt:new Date(Date.now()+Math.min(300000,15000*2**attempts)),moderationDetails:{flags:['screening_failed'],errorCode:'local_screening_failed',checkedAt:new Date()}},$unset:{scanLease:1,scanLeaseUntil:1}});
+  await Audit.create({action:'community.scan.retry',target:row.id,details:JSON.stringify({attempts,heldForReview:false,awaitingScreeningRecovery:failed})});return 1;
  }
 }

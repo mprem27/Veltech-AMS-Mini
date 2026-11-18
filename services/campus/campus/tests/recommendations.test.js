@@ -38,7 +38,7 @@ test('private, archived and orphan content never enters suggestions or their med
   await Reel.create({user:author._id,video:'/mine.mp4',caption:'Only me',visibility:'private'});
   await Follow.create({from:user._id,to:hidden._id,status:'requested'});
   const result=await app.call('/recommendations',{user});assert.equal(result.status,200);assert.equal(result.body.items.length,0);assert.doesNotMatch(JSON.stringify(result.body),/secret\.jpg|secret\.mp4|mine\.mp4/);
-  assert.equal(result.body.model,'campus-weighted-v1');assert.match(result.body.description,/rules-based/);
+  assert.equal(result.body.model,'campus-weighted-v2');assert.match(result.body.description,/rules-based/);
 });
 test('accepted follow makes private-account content readable and metadata stays allowlisted',async()=>{
   author.isPrivate=true;author.email='private@example.test';author.phone='9999999999';author.studentId='DO-NOT-LEAK';await author.save();

@@ -5,7 +5,7 @@ import {OVERLAY_FONTS,OVERLAY_STYLES,MEDIA_FILTERS,OVERLAY_LIMITS} from "../../.
 
 const storyArchiveSchema = new mongoose.Schema(
   {
-    textStickers:stickerField,
+    textStickers:stickerField,mediaScale:{type:Number,min:1,max:4,default:1},mediaX:{type:Number,min:-1,max:1,default:0},mediaY:{type:Number,min:-1,max:1,default:0},
  mediaRotation: {type:Number,enum:[0,90,180,270],default:0}, mediaFit: {type:String,enum:['contain','cover'],default:'contain'},
     filterIntensity:Number,textAlign:String,textWidth:Number,mediaAspect:String,
     originalStory: {type:mongoose.Schema.Types.ObjectId,ref:"Story"},

@@ -16,6 +16,7 @@ from bs4 import BeautifulSoup
 import httpx
 from app.services.ams.labeled_tables import labeled_rows,own_rows,own_cells
 from app.services.ams.attendance_grid import parse_attendance_grid, COURSE_CODE
+from app.services.ams.record_limits import COLLECTED_ROW_LIMITS
 
 
 AMS_ORIGIN = 'https://ams.veltech.edu.in'
@@ -66,6 +67,7 @@ for _number in range(1,11):
 
 for _key,_values in list(_HEADERS.items()):
     if _key.startswith(('testMark','midTestMark','assignmentMark','labMark','internalMark')):
+        _values.update({part for alias in list(_values) for part in (alias+'obtained',alias+'marksobtained',alias+'secured',alias+'score')})
         _HEADERS[_key+'Max']={part for alias in _values for part in (alias+'max',alias+'maximum','max'+alias,'maximum'+alias,alias+'maxmarks')}
 _HEADERS['date'].update({'dateddmmyyyy','attendancedateddmmyyyy'})
 
@@ -167,8 +169,13 @@ def discover_academic_pages(
     return found
 
 
+class AcademicRows(dict):
+    def __init__(self):
+        super().__init__(summary=[],records=[],results=[])
+        self.truncated_kinds=set()
+
 def _empty() -> dict[str, list]:
-    return {'summary': [], 'records': [], 'results': []}
+    return AcademicRows()
 
 
 def _date(value: str) -> str | None:
@@ -205,9 +212,16 @@ def _status(value: str) -> str:
 
 def _append_unique(output: dict, seen: dict, kind: str, row: dict) -> None:
     key = tuple(sorted(row.items()))
-    if key not in seen[kind] and sum(len(output[k]) for k in seen) < MAX_ROWS:
+    # A long attendance history must not consume the marks/results allocation.
+    limit=MAX_ROWS if isinstance(output,AcademicRows) else COLLECTED_ROW_LIMITS[kind]
+    if key not in seen[kind] and len(output[kind]) < limit:
         output[kind].append(row)
         seen[kind].add(key)
+    elif key not in seen[kind]:
+        if isinstance(output,AcademicRows):output.truncated_kinds.add(kind)
+        else:
+            truncated=output.setdefault('truncatedKinds',[])
+            if kind not in truncated:truncated.append(kind)
 
 
 def parse_academic_page(html: str, identifiers=()) -> dict[str, list[dict[str, Any]]]:
@@ -228,6 +242,7 @@ def parse_academic_page(html: str, identifiers=()) -> dict[str, list[dict[str, A
     mapping = {alias: field for field, aliases in _HEADERS.items() for alias in aliases}
     owners = {str(value).strip().casefold() for value in identifiers if value}
     for table in soup.find_all('table'):
+        examined=0
         maxima={};date_pattern=None
         headers=[cell for header in own_rows(table) if (cells:=own_cells(header)) and (all(cell.name=='th' for cell in cells) or any(_normalized(cell.get_text(' ',strip=True)) in _HEADERS['code'] for cell in cells)) for cell in cells]
         for cell in headers:
@@ -241,7 +256,8 @@ def parse_academic_page(html: str, identifiers=()) -> dict[str, list[dict[str, A
         for row, _, _ in labeled_rows(table, mapping, {'code'}):
             examined += 1
             if examined > MAX_ROWS:
-                return output
+                output.truncated_kinds.add('records' if 'date' in row else 'results' if any(key.startswith(('testMark','midTestMark','labMark','assignmentMark','internalMark','grade')) for key in row) else 'summary')
+                break
             code = row['code']
             if not _CODE.fullmatch(code):
                 continue
@@ -287,6 +303,9 @@ def parse_academic_page(html: str, identifiers=()) -> dict[str, list[dict[str, A
                     result = {'courseCode':code,'resultType':label,**marks}
                     for field in marks:
                         maximum=row.get(field+'Max',maxima.get(field))
+                        fraction=re.fullmatch(r'(\d{1,4}(?:\.\d{1,4})?)\s*(?:/|out\s+of)\s*(\d{1,4}(?:\.\d{1,4})?)',str(marks[field]),re.I)
+                        if fraction and 0<=float(fraction[1])<=float(fraction[2]) and float(fraction[2])>0 and (maximum is None or re.fullmatch(r'\d{1,4}(?:\.\d{1,4})?',str(maximum)) and float(maximum)==float(fraction[2])):
+                            result[field]=fraction[1];maximum=fraction[2]
                         if maximum is not None:result[field+'Max']=maximum
                     if name:result['courseName'] = name
                     if row.get('semester'):result['semester'] = row['semester']
@@ -440,13 +459,16 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
     seen = {key: set() for key in ('summary', 'records', 'results')}
     identifiers = session_identifiers(session)
     inline = parse_academic_page(dashboard,identifiers)
+    if inline.truncated_kinds:output['truncatedKinds']=sorted(inline.truncated_kinds)
     for kind, rows in inline.items():
         for row in rows:
             _append_unique(output, seen, kind, row)
     for kind, count in (('attendance', len(inline['summary']) + len(inline['records'])), ('results', len(inline['results']))):
         if count:
+            truncated=any(key in inline.truncated_kinds for key in (('summary','records') if kind=='attendance' else ('results',)))
             output['modules'].append({'url': base, 'kind': kind, 'status': 'available', 'layoutSupported': True,
-                                      'rowCount': count, 'error': None, 'checkedAt': datetime.now().astimezone().isoformat(),
+                                      'rowCount': count, 'error': 'This source table exceeded the read limit; saved records remain available.' if truncated else None,
+                                      'pendingReports':int(truncated),'rowLimitReached':truncated,'checkedAt': datetime.now().astimezone().isoformat(),
                                       'diagnostics': layout_diagnostics(dashboard, count)})
     if on_progress and any(inline.values()):
         on_progress(output)
@@ -473,6 +495,7 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
             return
         page.update(status='unavailable', error='Data not available: AMS page could not be loaded.', checkedAt=datetime.now().astimezone().isoformat())
         parsed = _empty()
+        parsed_keys={kind:set() for kind in parsed}
         published = []
         failure = None
         try:
@@ -493,6 +516,7 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
                     for scale in parse_grade_scale(view.text):
                         if scale not in output['gradeScale']:output['gradeScale'].append(scale)
                     part = parse_academic_page(view.text,identifiers)
+                    if getattr(part,'truncated_kinds',None):page['rowLimitReached']=True
                     selection = view.extensions.get('ams_report',{})
                     if selection and not view.extensions.get('ams_report_unconfirmed'):
                         for row in part['results']:
@@ -518,8 +542,10 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
                     page['diagnostics'] = merge_diagnostics(page.get('diagnostics'), layout_diagnostics(view.text, count))
                     for kind, rows in part.items():
                         for row in rows:
-                            if row not in parsed[kind]:
+                            row_key=tuple(sorted(row.items()))
+                            if row_key not in parsed_keys[kind]:
                                 parsed[kind].append(row)
+                                parsed_keys[kind].add(row_key)
                             _append_unique(output, seen, kind, row)
                     output['pagesLoaded'] += 1
                     if on_progress and (any(part.values()) or summaries):
@@ -540,6 +566,7 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
                     else 'Data not available: AMS page has no supported labeled rows.')
         page['pendingReports']=session.get('_ams_report_pending',{}).get(page['url'],0)
         if page.get('pendingPages'):page['pendingReports']+=1
+        if page.get('rowLimitReached') or any(kind in output.get('truncatedKinds',[]) for kind in (('summary','records') if page['kind']=='attendance' else ('results',))):page['pendingReports']+=1
         if page['pendingReports']:page['error']='Older reports are still being checked; saved records remain available.'
         attempted[page['url']]=asyncio.get_running_loop().time()
         if on_progress:

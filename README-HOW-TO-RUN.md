@@ -1,6 +1,6 @@
-# v1.2.3 update
+# v1.2.4 update
 
-Current delivery: **v1.2.3 / Android test preview 20327**. Start with [the v1.2.3 merge/run guide](docs/UPGRADE-v1.2.3.md), [release notes](docs/RELEASE-v1.2.3.md) and [current verification](docs/VERIFICATION.md). Keep your original private configuration, database and production signing key. Older release notes below are historical.
+Current delivery: **v1.2.4 / Android test preview 20328**. Start with [the merge/run guide](docs/UPGRADE-v1.2.4.md), [release notes](docs/RELEASE-v1.2.4.md), [code review](docs/CODE-REVIEW-v1.2.4.md) and [current verification](docs/VERIFICATION.md). Stories publish directly; only flagged post/reel checks enter review. Failed checks remain private for retry. Preserve your existing database, private configuration and production signing key. Older version notes below are historical.
 
 # v1.2.2 update
 

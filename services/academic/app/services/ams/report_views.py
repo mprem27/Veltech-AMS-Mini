@@ -12,14 +12,14 @@ MAX_REPORT_VIEWS = 72
 REPORT_SECONDS = 35
 _STATE = re.compile(r'__(?:VIEWSTATE\d*|VIEWSTATEFIELDCOUNT|VIEWSTATEGENERATOR|EVENTVALIDATION|EVENTTARGET|EVENTARGUMENT|LASTFOCUS)\Z')
 _FORMS = {
-    '/SemesterMark.aspx':('ctl00$MainContent$YoPList',None,None,r'(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.20\d{2}','semester-grades'),
-    '/InternalMark.aspx':('ctl00$MainContent$Semlist','ctl00$MainContent$Button1','Get Internal Marks',r'(?:(?:SS|WS|SW)\d{4}|[1-9]|1[0-6])','internal-marks'),
-    '/Marks.aspx':('ctl00$MainContent$Semlist','ctl00$MainContent$Button1','Get Marks',r'(?:(?:SS|WS|SW)\d{4}|[1-9]|1[0-6])','assessment-marks'),
+    '/semestermark.aspx':('ctl00$MainContent$YoPList',None,None,r'(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.20\d{2}','semester-grades'),
+    '/internalmark.aspx':('ctl00$MainContent$Semlist','ctl00$MainContent$Button1','Get Internal Marks',r'(?:(?:SS|WS|SW)\d{4}|[1-9]|1[0-6])','internal-marks'),
+    '/marks.aspx':('ctl00$MainContent$Semlist','ctl00$MainContent$Button1','Get Marks',r'(?:(?:SS|WS|SW)\d{4}|[1-9]|1[0-6])','assessment-marks'),
 }
 
 
 def report_choices(html,url):
-    spec = _FORMS.get(urlsplit(url).path)
+    spec = _FORMS.get(urlsplit(url).path.lower())
     if not spec or urlsplit(url).query:
         return []
     name,button,label,pattern,kind = spec
@@ -30,10 +30,11 @@ def report_choices(html,url):
     form = selects[0].find_parent('form')
     if not form or str(form.get('method','')).lower() != 'post' or urljoin(url,form.get('action','')) != url:
         return []
+    if form.find('input',attrs={'type':'password'}):return []
     if button:
-        inputs = form.find_all('input',attrs={'type':'submit','name':button,'value':label})
-        if len(inputs) != 1:
-            return []
+        labels={'Get Marks':{'get marks','get test marks','view marks'},'Get Internal Marks':{'get internal marks','view internal marks'}}[label]
+        inputs=[node for node in form.find_all(['input','button'],attrs={'type':'submit','name':button}) if ' '.join(str(node.get('value') or node.get_text(' ',strip=True)).split()).casefold() in labels]
+        if len(inputs) != 1:return []
     elif not re.fullmatch(r"javascript:setTimeout\('__doPostBack\(\\'ctl00\$MainContent\$YoPList\\',\\'\\'\)', 0\)",str(selects[0].get('onchange',''))):
         return []
     values=[];terms={}
@@ -69,7 +70,7 @@ def report_payload(html,url,value,result_type=None):
                    (result_type is None or choice.get('resultType') == result_type)),None)
     if not choice:
         return None
-    name,button,label,_,_ = _FORMS[urlsplit(url).path]
+    name,button,label,_,_ = _FORMS[urlsplit(url).path.lower()]
     soup = BeautifulSoup(html,'html.parser')
     form = soup.find('select',attrs={'name':name}).find_parent('form')
     fields = {}
@@ -83,7 +84,8 @@ def report_payload(html,url,value,result_type=None):
         return None
     fields.update({name:value,'__EVENTTARGET':name if not button else '','__EVENTARGUMENT':''})
     if button:
-        fields[button] = label
+        node=form.find(['input','button'],attrs={'type':'submit','name':button})
+        fields[button]=str(node.get('value',node.get_text(' ',strip=True)))
     if choice.get('radioValue'):
         fields['ctl00$MainContent$group1'] = choice['radioValue']
         fields['__EVENTTARGET'] = choice['eventTarget']
@@ -93,7 +95,7 @@ def report_payload(html,url,value,result_type=None):
 def selected_report_choice(html,url):
     choices=report_choices(html,url)
     if not choices:return None
-    name=_FORMS[urlsplit(url).path][0];soup=BeautifulSoup(html,'html.parser');select=soup.find('select',attrs={'name':name})
+    name=_FORMS[urlsplit(url).path.lower()][0];soup=BeautifulSoup(html,'html.parser');select=soup.find('select',attrs={'name':name})
     selected=select.find('option',selected=True) or select.find('option')
     value=str(selected.get('value','')) if selected else ''
     radio=soup.select_one('input[type="radio"][name="ctl00$MainContent$group1"]:checked')

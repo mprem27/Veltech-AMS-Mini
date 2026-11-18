@@ -111,12 +111,14 @@ class ParsingTests(unittest.TestCase):
         self.assertEqual(len(parse_academic_page(html)['records']), 4000)
 
 
-    def test_cap_counts_rows_across_output_kinds(self):
+    def test_each_output_kind_has_its_own_bounded_allocation(self):
         html = table(['Course Code', 'Total', 'Present', 'Percentage', 'Grade'], [
             [f'CS{i}', '10', '8', '80', 'A'] for i in range(1, 3001)
         ])
         parsed = parse_academic_page(html)
-        self.assertEqual(sum(len(rows) for rows in parsed.values()), 4000)
+        self.assertEqual(len(parsed['summary']),3000)
+        self.assertEqual(len(parsed['results']),3000)
+        self.assertTrue(all(len(rows)<=4000 for rows in parsed.values()))
 
     def test_ambiguous_numeric_dates_are_not_assumed(self):
         html = table(['Course Code', 'Date', 'Period', 'Status'], [

@@ -14,9 +14,9 @@ import '../community-v220.css';
 export {ReelCard} from '../components/ReelViewer';
 
 export default function Reels() {
- const [search]=useSearchParams(),focus=search.get('reel'),navigate=useNavigate(),{data,mode}=useCampus(),[items,setItems]=useState([]),[error,setError]=useState(''),[loading,setLoading]=useState(false),[revision,setRevision]=useState(0),[tab,setTab]=useState('all'),[viewer,setViewer]=useState(null),opened=useRef(false);
+ const [search]=useSearchParams(),focus=search.get('reel'),navigate=useNavigate(),{data,mode}=useCampus(),[items,setItems]=useState([]),[error,setError]=useState(''),[loading,setLoading]=useState(false),[revision,setRevision]=useState(0),[feedSeed]=useState(()=>crypto.randomUUID()),[tab,setTab]=useState('all'),[viewer,setViewer]=useState(null),opened=useRef(false);
  useEffect(()=>{opened.current=false;setViewer(null);},[mode,data.profile.id,focus]);
- const page=useCommunityPage('reels',tab==='saved'?'saved':'all',String(revision));
+ const page=useCommunityPage('reels',tab==='saved'?'saved':'all',feedSeed+'-'+revision);
  useEffect(()=>{if(mode==='demo'){setItems(data.reels || []);return;}setItems(page.items.map(x=>x.item));setError(page.error);setLoading(page.loading);},[mode,data.reels,page.items,page.error,page.loading]);
  useEffect(()=>{if(!items.length || opened.current)return;const target=focus?items.find(x=>entityId(x)===focus):items[0];if(target){setViewer(entityId(target));opened.current=true;}},[items,focus]);
  const visible=items.filter(x=>tab!=='saved' || x.saved),update=next=>setItems(old=>old.map(x=>entityId(x)===entityId(next)?next:x)),remove=id=>setItems(old=>old.filter(x=>entityId(x)!==id));

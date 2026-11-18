@@ -13,12 +13,13 @@ import {createNotification} from './notifications.js';
 const {Schema}=mongoose,run=promisify(execFile);
 let activeProbes=0;
 const model=(name,schema)=>mongoose.models[name] || mongoose.model(name,schema);
-export const CommunityPolicy=model('CampusCommunityPolicy',new Schema({key:{type:String,unique:true},postsEnabled:{type:Boolean,default:true},reelsEnabled:{type:Boolean,default:true},maxReelSeconds:{type:Number,default:90,min:15,max:180},thresholds:{type:Schema.Types.Mixed,default:()=>structuredClone(defaultModerationThresholds)},autoReject:{type:Boolean,default:false},updatedBy:Schema.Types.ObjectId},{timestamps:true}));
+export const CommunityPolicy=model('CampusCommunityPolicy',new Schema({key:{type:String,unique:true},screeningEnabled:{type:Boolean,default:true},postsEnabled:{type:Boolean,default:true},reelsEnabled:{type:Boolean,default:true},maxReelSeconds:{type:Number,default:90,min:15,max:180},thresholds:{type:Schema.Types.Mixed,default:()=>structuredClone(defaultModerationThresholds)},autoReject:{type:Boolean,default:false},updatedBy:Schema.Types.ObjectId},{timestamps:true}));
 export const CommunityRestriction=model('CampusCommunityRestriction',new Schema({user:{type:Schema.Types.ObjectId,unique:true},postsBlocked:Boolean,reelsBlocked:Boolean,reason:String,updatedBy:Schema.Types.ObjectId},{timestamps:true}));
 export const CommunitySubmission=model('CampusCommunitySubmission',new Schema({owner:{type:Schema.Types.ObjectId,ref:'User',index:true},kind:{type:String,enum:['post','reel','comment','asset','story']},operation:{type:String,enum:['create','edit'],default:'create'},target:Schema.Types.ObjectId,payload:{type:Schema.Types.Mixed,select:false},mediaIds:[Schema.Types.ObjectId],state:{type:String,enum:['pending','approving','approved','rejected'],default:'pending',index:true},reviewedBy:Schema.Types.ObjectId,reason:String,notificationPending:{type:Boolean,default:false},withdrawnAt:Date,scanState:{type:String,default:'legacy'},scanAttempts:{type:Number,default:0},scanNextAt:Date,scanLease:String,scanLeaseUntil:Date,moderationDetails:{type:Schema.Types.Mixed,select:false},reviewReady:{type:Boolean,default:true},restricted:{type:Boolean,default:false},appeal:{type:Schema.Types.Mixed},lease:String,leaseUntil:Date},{timestamps:true}));
 CommunitySubmission.schema.index({state:1,scanState:1,scanNextAt:1});
+CommunitySubmission.schema.index({state:1,kind:1,scanState:1});
 CommunitySubmission.schema.index({owner:1,kind:1,state:1});
-export async function communityPolicy(){const row=await CommunityPolicy.findOne({key:'global'}).lean();return {postsEnabled:row?.postsEnabled!==false,reelsEnabled:row?.reelsEnabled!==false,maxReelSeconds:row?.maxReelSeconds || 90,thresholds:row?.thresholds || structuredClone(defaultModerationThresholds),autoReject:row?.autoReject===true};}
+export async function communityPolicy(){const row=await CommunityPolicy.findOne({key:'global'}).lean();return {screeningEnabled:row?.screeningEnabled!==false,storiesRequireReview:false,postsEnabled:row?.postsEnabled!==false,reelsEnabled:row?.reelsEnabled!==false,maxReelSeconds:row?.maxReelSeconds || 90,thresholds:row?.thresholds || structuredClone(defaultModerationThresholds),autoReject:row?.autoReject===true};}
 export async function postingAllowed(user,kind){
  const policy=await communityPolicy();
  if(user?.role==='student' && !['asset','comment'].includes(kind)){
@@ -40,10 +41,6 @@ export async function probeVideo(filename,config={}){
  }catch(error){if(error.status)throw error;if(error.code==='ENOENT')fail(503,'Video checking is unavailable. Ask the administrator to enable the video validator.');fail(400,'This video could not be checked. Export it as a standard MP4 and try again.');}
  finally{activeProbes--;}
 }
-function textAllowed(payload){
- const text=[payload.text,payload.caption,payload.overlayText,...(payload.textStickers||[]).map(row=>row.text),...(payload.hashtags || [])].filter(Boolean).join(' ').normalize('NFKC');
- if(/\b(?:porn(?:ography)?|xxx|nudes?|onlyfans|sex\s*tape|hardcore\s*sex)\b|\b18\s*\+(?!\w)/i.test(text))fail(422,'This content is not suitable for the campus community.');
-}
 export async function validatePublicationMedia(user,kind,payload){
  const policy=await postingAllowed(user,kind);
  const {CampusMedia,mediaId}=await import('./media-store.js');
@@ -54,7 +51,12 @@ export async function validatePublicationMedia(user,kind,payload){
   if(!Number.isFinite(asset.durationSeconds) || asset.durationSeconds<=0)fail(409,'Re-upload this video so its duration can be checked.');
   if(asset.durationSeconds>policy.maxReelSeconds)fail(413,`Videos are limited to ${policy.maxReelSeconds} seconds.`);
  }
- return {assets,ids};
+ return {assets,ids,policy};
+}
+export async function approveDirectMedia(user,assets,ids){
+ const {CampusMedia}=await import('./media-store.js');
+ if(assets.some(item=>item.moderationRestricted)||await CommunitySubmission.exists({mediaIds:{$in:ids},restricted:true,state:{$in:['pending','approving','rejected']}}))fail(403,'This file is restricted and cannot be published.');
+ if(ids.length)await CampusMedia.updateMany({_id:{$in:ids},owner:user._id,moderationRestricted:{$ne:true}},{$set:{screeningState:'approved',screenedAt:new Date()}});
 }
 export async function reviewPublication(user,kind,payload,config,{editTarget,legacy=false,targetId}={}){
  if(editTarget && !legacy){
@@ -63,18 +65,20 @@ export async function reviewPublication(user,kind,payload,config,{editTarget,leg
   if(!original)fail(409,'The original content is no longer available for editing.');
   payload={...Object.fromEntries(['image','images','video','thumbnail'].filter(key=>original[key]).map(key=>[key,original[key]])),...payload};
  }
- const {assets,ids}=await validatePublicationMedia(user,kind,payload);
+ const {assets,ids,policy}=await validatePublicationMedia(user,kind,payload);
+ // Stories are immediate. Only the persisted admin policy can disable post/reel screening.
+ if(kind==='story' || policy.screeningEnabled===false){await approveDirectMedia(user,assets,ids);return null;}
  // An explicit server-constructor hook remains available for trusted integration tests.
  const verdict=config.reviewPublication?await config.reviewPublication({user,kind,payload,assets}):null;
  if(verdict?.decision==='rejected')fail(422,'This content was rejected by campus content screening.');
  if(verdict?.decision==='approved')return null;
- if(!config.moderationUrl)textAllowed(payload);
+ // Missing model configuration is a private failed check, not proof of bad content.
  if(legacy)fail(409,'This older post cannot be edited through campus review. Create a new post for review instead.');
  if(await CommunitySubmission.countDocuments({owner:user._id,kind:{$ne:'asset'},state:{$in:['pending','approving']}})>=20)fail(429,'You have twenty submissions being checked. Wait for checking to finish before adding more.');
  const configured=!!config.moderationUrl && typeof config.moderationKey==='string' && config.moderationKey.length>=32;
  const restricted=assets.some(item=>item.moderationRestricted);
- const row=await CommunitySubmission.create({restricted,owner:user._id,kind,operation:editTarget?'edit':'create',target:targetId || editTarget || new mongoose.Types.ObjectId(),payload,mediaIds:ids,scanState:restricted?'complete':configured?'queued':'failed',scanNextAt:new Date(),reviewReady:restricted || !configured,moderationDetails:restricted?{flags:['child_safety_concern']}:configured?undefined:{flags:['screening_not_configured']}});
- return {pendingReview:true,id:String(row._id),status:configured && !restricted?'checking':'review',message:configured && !restricted?'Your content is being checked before publishing.':'Your content is under review.'};
+ const row=await CommunitySubmission.create({restricted,owner:user._id,kind,operation:editTarget?'edit':'create',target:targetId || editTarget || new mongoose.Types.ObjectId(),payload,mediaIds:ids,scanState:restricted?'complete':configured?'queued':'failed',scanNextAt:new Date(),reviewReady:restricted,moderationDetails:restricted?{flags:['child_safety_concern']}:configured?undefined:{flags:['screening_not_configured']}});
+ return {pendingReview:true,id:String(row._id),status:restricted?'review':configured?'checking':'failed',message:restricted?'This content needs campus review.':configured?'Your content is being checked before publishing.':'Content checking is unavailable. Your submission is saved privately for retry.'};
 }
 export async function queueComment(user,payload,config,{editTarget}={}){
  const verdict=config.reviewPublication?await config.reviewPublication({user,kind:'comment',payload,assets:[]}):null;
@@ -110,11 +114,11 @@ export async function deliverReviewNotifications(owner){
  }
 }
 export function registerCommunityReview(router,config){
- router.get('/community/publishing-policy',config.auth,async(req,res)=>{const policy=await communityPolicy(),block=await CommunityRestriction.findOne({user:req.user._id}).lean();res.json({...policy,postsBlocked:!!block?.postsBlocked,reelsBlocked:!!block?.reelsBlocked,reviewRequired:true,automaticChecking:!!config.moderationUrl && typeof config.moderationKey==='string' && config.moderationKey.length>=32});});
+ router.get('/community/publishing-policy',config.auth,async(req,res)=>{const policy=await communityPolicy(),block=await CommunityRestriction.findOne({user:req.user._id}).lean();res.json({...policy,postsBlocked:!!block?.postsBlocked,reelsBlocked:!!block?.reelsBlocked,reviewRequired:policy.screeningEnabled,automaticChecking:policy.screeningEnabled && !!config.moderationUrl && typeof config.moderationKey==='string' && config.moderationKey.length>=32});});
  router.get('/community/submissions',config.auth,async(req,res)=>{const rows=await CommunitySubmission.find({owner:req.user._id,kind:{$ne:'asset'}}).sort({createdAt:-1}).limit(50).select('kind state scanState reason appeal createdAt updatedAt').lean();res.json({items:rows.map(row=>({...row,status:submissionStatus(row)}))});});
  router.get('/community/submissions/:id',config.auth,async(req,res)=>{if(!mongoose.isValidObjectId(req.params.id))fail(404,'Submission not found.');const row=await CommunitySubmission.findOne({_id:req.params.id,owner:req.user._id}).select('kind state scanState reason appeal createdAt updatedAt').lean();if(!row)fail(404,'Submission not found.');res.json({...row,status:submissionStatus(row)});});
  router.post('/community/submissions/:id/appeal',config.auth,async(req,res)=>{if(!mongoose.isValidObjectId(req.params.id))fail(404,'Submission not found.');const reason=req.body?.reason;if(typeof reason!=='string' || reason.trim().length<10 || reason.length>1000)fail(400,'Explain your appeal in 10 to 1,000 characters.');const row=await CommunitySubmission.findOneAndUpdate({_id:req.params.id,owner:req.user._id,state:'rejected','appeal.status':{$ne:'open'}},{$set:{state:'pending',reviewReady:true,appeal:{status:'open',reason:reason.trim(),createdAt:new Date()}}},{returnDocument:'after'});if(!row)fail(409,'This submission cannot be appealed right now.');await Audit.create({actor:req.user._id,action:'community.appeal',target:row.id});res.json({received:true,status:'review'});});
- router.put('/admin/moderation-policy',config.auth,async(req,res)=>{requireAdminAction(req.user,'moderation','update');let thresholds;try{thresholds=checkedThresholds(req.body?.thresholds);}catch(e){fail(400,e.message);}if(typeof req.body?.autoReject!=='boolean')fail(400,'Choose the automatic rejection setting.');await CommunityPolicy.findOneAndUpdate({key:'global'},{$set:{thresholds,autoReject:req.body.autoReject,updatedBy:req.user._id}},{upsert:true});await Audit.create({actor:req.user._id,action:'community.screening-policy'});res.json(await communityPolicy());});
+ router.put('/admin/moderation-policy',config.auth,async(req,res)=>{requireAdminAction(req.user,'moderation','update');let thresholds;try{thresholds=checkedThresholds(req.body?.thresholds);}catch(e){fail(400,e.message);}if(typeof req.body?.autoReject!=='boolean')fail(400,'Choose the automatic rejection setting.');if(req.body.screeningEnabled!==undefined&&typeof req.body.screeningEnabled!=='boolean')fail(400,'Choose the screening switch.');await CommunityPolicy.findOneAndUpdate({key:'global'},{$set:{thresholds,autoReject:req.body.autoReject,...(req.body.screeningEnabled!==undefined?{screeningEnabled:req.body.screeningEnabled}:{}),updatedBy:req.user._id}},{upsert:true});await Audit.create({actor:req.user._id,action:'community.screening-policy',details:JSON.stringify({screeningEnabled:req.body.screeningEnabled,autoReject:req.body.autoReject})});res.json(await communityPolicy());});
 
  router.get('/admin/community-policy',config.auth,async(req,res)=>{requireAdminAction(req.user,'moderation','view');res.json(await communityPolicy());});
  router.put('/admin/community-policy',config.auth,async(req,res)=>{
@@ -141,13 +145,18 @@ export function registerCommunityReview(router,config){
   if(state==='restricted')requireAdminAction(req.user,'moderation.sensitive','view');else query.restricted={$ne:true};
   const rows=await CommunitySubmission.find(query).select('+payload +moderationDetails').sort({createdAt:1}).limit(100).populate('owner','name username');res.json({items:rows});
  });
+ for(const [scope,base] of [['community','/community/submissions'],['admin','/admin/community-submissions']])router.post(base+'/:id/retry',config.auth,async(req,res)=>{
+  if(scope==='admin')requireAdminAction(req.user,'moderation','update');if(!mongoose.isValidObjectId(req.params.id))fail(404,'Submission not found.');const policy=await communityPolicy();if(policy.screeningEnabled!==false&&(!config.moderationUrl||typeof config.moderationKey!=='string'||config.moderationKey.length<32))fail(503,'Content checking is unavailable. Your saved submission stays private. Contact campus support.');
+  const row=await CommunitySubmission.findOneAndUpdate({_id:req.params.id,...(scope==='community'?{owner:req.user._id}:{}),state:'pending',scanState:'failed',restricted:{$ne:true}},{$set:{scanState:'queued',scanAttempts:0,scanNextAt:new Date(),reviewReady:false}},{returnDocument:'after'});
+  if(!row)fail(409,'This failed check cannot be retried now.');await Audit.create({actor:req.user._id,action:'community.scan.retry-requested',target:row.id});res.json({queued:true,status:'checking'});
+ });
  router.post('/admin/community-submissions/:id/:action',config.auth,async(req,res)=>{
   requireAdminAction(req.user,'moderation','update');if(!mongoose.isValidObjectId(req.params.id) || !['approve','reject'].includes(req.params.action))fail(400,'Choose a review action.');
   const reason=typeof req.body?.reason==='string'?req.body.reason.trim().slice(0,500):'';if(req.params.action==='reject' && reason.length<8)fail(400,'Explain why this content is unsuitable.');
   const current=await CommunitySubmission.findById(req.params.id);if(current?.restricted)requireAdminAction(req.user,'moderation.sensitive','update');
   if(current && current.scanState!=='legacy' && reason.length<8)fail(400,'Give a review reason of at least eight characters.');
   const lease=crypto.randomBytes(16).toString('hex');
-  const row=await CommunitySubmission.findOneAndUpdate({_id:req.params.id,state:'pending',reviewReady:{$ne:false}},{$set:{state:'approving',lease,leaseUntil:new Date(Date.now()+60000)}},{returnDocument:'after'}).select('+payload');
+  const row=await CommunitySubmission.findOneAndUpdate({_id:req.params.id,state:'pending',reviewReady:{$ne:false},$or:[{scanState:{$ne:'failed'}},{restricted:true}]},{$set:{state:'approving',lease,leaseUntil:new Date(Date.now()+60000)}},{returnDocument:'after'}).select('+payload');
   if(!row)fail(409,'This submission was already reviewed or is still being checked.');
   if(req.params.action==='reject'){
    if(await submissionApplied(row)){
