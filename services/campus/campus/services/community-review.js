@@ -41,7 +41,7 @@ export async function probeVideo(filename,config={}){
  finally{activeProbes--;}
 }
 function textAllowed(payload){
- const text=[payload.text,payload.caption,payload.overlayText,...(payload.hashtags || [])].filter(Boolean).join(' ').normalize('NFKC');
+ const text=[payload.text,payload.caption,payload.overlayText,...(payload.textStickers||[]).map(row=>row.text),...(payload.hashtags || [])].filter(Boolean).join(' ').normalize('NFKC');
  if(/\b(?:porn(?:ography)?|xxx|nudes?|onlyfans|sex\s*tape|hardcore\s*sex)\b|\b18\s*\+(?!\w)/i.test(text))fail(422,'This content is not suitable for the campus community.');
 }
 export async function validatePublicationMedia(user,kind,payload){

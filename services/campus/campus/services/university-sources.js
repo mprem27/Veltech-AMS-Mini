@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import {AcademicLink} from '../models.js';
 import {fail} from '../security.js';
 import {hasAdminAction} from '../../../../shared/admin-access.mjs';
 import {campusRole} from '../policy.js';
@@ -10,5 +11,7 @@ export const canManageSources=user=>hasAdminAction(user,'academics.rules','updat
 export async function secondarySource(){const row=await UniversitySource.findOne({key:'secondary-results'}).lean();return {url:row?.url || DEFAULT_RESULTS_URL,enabled:row?.enabled!==false,updatedAt:row?.updatedAt};}
 export async function queueSecondary(user,config){
  const source=await secondarySource();if(!source.enabled)fail(409,'Published result checks are disabled by your administrator.');
- return config.academic.internal('/campus/bridge/secondary-results',{academicId:user.portalAcademicId,principal:user.portalPrincipal,loginUrl:source.url});
+ const link=await AcademicLink.findOne({user:user._id}).lean();
+ if(!link || link.academicId!==user.portalAcademicId)fail(409,'Verify this account’s academic connection before checking results.');
+ return config.academic.internal('/campus/bridge/secondary-results',{academicId:user.portalAcademicId,principal:user.portalPrincipal,loginUrl:source.url},{nodeId:link.sourceNode});
 }

@@ -63,3 +63,18 @@ test('child safety reports quarantine public content and exclude ordinary review
 test('policy updates are authorized and category thresholds are validated server-side',async()=>{assert.equal((await call('/admin/moderation-policy',student,'PUT',{thresholds:defaultModerationThresholds,autoReject:false})).status,403);assert.equal((await call('/admin/moderation-policy',admin,'PUT',{thresholds:{},autoReject:false})).status,400);assert.equal((await call('/admin/moderation-policy',admin,'PUT',{thresholds:defaultModerationThresholds,autoReject:false})).status,200);});
 
 test('publication recovery never recreates content withdrawn by its owner',async()=>{const q=await submit();await CommunitySubmission.updateOne({_id:q.id},{$set:{scanState:'complete',reviewReady:false,moderationDetails:report()}});const row=await CommunitySubmission.findById(q.id);await withdrawSubmissions(row.target,student._id);await processModerationJobs(config);assert.equal(await CampusPost.countDocuments(),0);assert.equal((await CommunitySubmission.findById(q.id)).notificationPending,false);});
+
+test('clean stories with stickers publish automatically without administrator approval',async()=>{
+ const textStickers=[{id:'greeting',text:'Welcome students 🎓',textX:.25,textY:.7}];const queued=await submit({type:'text',text:'Campus day',textStickers},'story');
+ nextScan=async input=>{assert.ok(input.texts.includes('Welcome students 🎓'));return report();};await processModerationJobs(config);
+ const submission=await CommunitySubmission.findById(queued.id),story=await Story.findOne();assert.equal(submission.state,'approved');assert.equal(submission.reviewReady,false);assert.equal(story.textStickers[0].textY,.7);assert.equal(submission.reviewedBy,undefined);
+});
+test('flagged sticker content goes to staff review and never becomes a public story',async()=>{
+ const queued=await submit({type:'text',text:'Campus',textStickers:[{id:'overlay',text:'Synthetic flagged overlay'}]},'story');nextScan=async input=>{assert.ok(input.texts.includes('Synthetic flagged overlay'));return report({scores:{...report().scores,toxicity:.9}});};await processModerationJobs(config);
+ assert.equal(await Story.countDocuments(),0);assert.equal((await CommunitySubmission.findById(queued.id)).reviewReady,true);
+});
+
+test('maximum sticker and hashtag counts stay within the moderation request text limit',async()=>{
+ const textStickers=Array.from({length:8},(_,i)=>({id:'s'+i,text:'Campus '+i}));await submit({type:'text',text:'Campus day',overlayText:'Welcome',textStickers,hashtags:Array.from({length:20},(_,i)=>'campus'+i)},'story');
+ nextScan=async input=>{assert.ok(input.texts.length<=24);for(let i=0;i<8;i++)assert.ok(input.texts.some(text=>text.includes('Campus '+i)));return report();};await processModerationJobs(config);assert.equal(await Story.countDocuments(),1);
+});

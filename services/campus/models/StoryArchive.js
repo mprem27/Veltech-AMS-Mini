@@ -1,9 +1,11 @@
+import {stickerField} from './stickerFields.js';
 
 import mongoose from "mongoose";
 import {OVERLAY_FONTS,OVERLAY_STYLES,MEDIA_FILTERS,OVERLAY_LIMITS} from "../../../shared/social-overlay.mjs";
 
 const storyArchiveSchema = new mongoose.Schema(
   {
+    textStickers:stickerField,
  mediaRotation: {type:Number,enum:[0,90,180,270],default:0}, mediaFit: {type:String,enum:['contain','cover'],default:'contain'},
     filterIntensity:Number,textAlign:String,textWidth:Number,mediaAspect:String,
     originalStory: {type:mongoose.Schema.Types.ObjectId,ref:"Story"},

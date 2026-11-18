@@ -3,6 +3,7 @@
 Readers support inspected registered courses and conservative labeled fixtures.
 Fee statements, documents and schedules remain unavailable without source rows.
 """
+import asyncio
 import re
 from urllib.parse import urljoin,urlsplit,parse_qsl,unquote
 from bs4 import BeautifulSoup
@@ -16,7 +17,7 @@ from app.services.ams.academic_pages import (
 from app.utils.dates import utc_now
 from app.services.ams.labeled_tables import labeled_rows
 
-MAX_SOURCE_PAGES=8
+MAX_SOURCE_PAGES=24
 MAX_FILES=4
 MAX_FILE_BYTES=2_000_000
 MAX_CACHED_FILES=MAX_FILES*2
@@ -210,6 +211,9 @@ async def collect_source_modules(session, adapter, *, on_progress=None):
     html = session.get('dashboard_html', '')
     output = {'modules': [], 'fees': [], 'documents': [], 'files': [], 'examinations': [], 'registeredCourses': [],
               'offerings': [], 'warnings': [], 'notes': [],'credits':[],'creditSummary':[]}
+    prior=session.get('_ams_source_partial') or {}
+    for field in output:
+        if field not in {'modules','notes'} and isinstance(prior.get(field),list):output[field]=list(prior[field])
     checker = getattr(adapter, '_looks_like_student_page', None)
     if (not session.get('client') or not html or len(html.encode('utf-8')) > MAX_PAGE_BYTES
             or not _same_origin(base) or _UNSAFE.search(unquote(urlsplit(base).path)) or _login_or_error(html, adapter) or (checker and not checker(html))):
@@ -244,11 +248,14 @@ async def collect_source_modules(session, adapter, *, on_progress=None):
                                       'rowCount': count, 'error': None, 'checkedAt': utc_now().isoformat(),
                                       'diagnostics': layout_diagnostics(html, count)})
     modules = [module for module in discover_academic_pages(html, base, identifiers, include_modules=True) if module['kind'] in kinds]
-    fetched_modules = [{**module, 'layoutSupported': False, 'status': 'not-loaded'} for module in modules]
+    previous_modules={(row.get('url'),row.get('kind')):row for row in prior.get('modules',[])}
+    fetched_modules = [dict(previous_modules.get((module['url'],module['kind']),{**module,'layoutSupported':False,'status':'not-loaded'})) for module in modules]
     output['modules'].extend(fetched_modules)
     if on_progress and any(output[field] for field in ('fees','documents','examinations','registeredCourses','offerings','credits','creditSummary')):
         on_progress(output)
     budget = [0]
+    attempted=session.setdefault('_ams_source_attempted',{})
+    fetched_modules.sort(key=lambda page:(page['url'] in attempted,attempted.get(page['url'],0)))
     for module in fetched_modules:
         if budget[0] >= MAX_SOURCE_PAGES:
             break
@@ -271,6 +278,7 @@ async def collect_source_modules(session, adapter, *, on_progress=None):
             failure = 'error'
         except ValueError:
             failure = 'unavailable'
+        attempted[module['url']]=asyncio.get_running_loop().time()
         module.update(layoutSupported=bool(count), rowCount=count,
                       status='available' if count else failure or 'unsupported',
                       error=None if count else 'Data not available: AMS page could not be loaded.' if failure
@@ -281,16 +289,20 @@ async def collect_source_modules(session, adapter, *, on_progress=None):
         if on_progress:
             on_progress(output)
     output['notes'] = module_notes(output['modules'])
+    if any(row.get('status')=='not-loaded' for row in fetched_modules):session['_ams_source_partial']=output
+    else:session.pop('_ams_source_partial',None)
     await _cache_linked_files(output,session)
     return output
 
 
 def store_source_modules(db, student_id, source):
+    if not db.users.find_one({'_id':ObjectId(student_id),'active':{'$ne':False}}):return
     now = utc_now()
     metadata = {'sourceModules': source.get('modules', []), 'sourceModulesCheckedAt': now}
     # Empty/unknown layouts do not erase earlier successful or imported sections.
     for incoming, field in (('registeredCourses', 'courses'), ('offerings', 'offerings'), ('warnings', 'registrationWarnings')):
-        if source.get(incoming):
+        relevant=[row for row in source.get('modules',[]) if row.get('kind')=='course-registration']
+        if source.get(incoming) and not any(row.get('pendingPages') or row.get('status')!='available' for row in relevant):
             rows = source[incoming]
             metadata[field] = ([{**row, 'source': 'ams', 'sourceUpdatedAt': now.isoformat()} for row in rows]
                                if incoming != 'warnings' else rows)
@@ -302,7 +314,9 @@ def store_source_modules(db, student_id, source):
     db.timetable_metadata.update_one({'studentId': student_id}, {'$set': metadata}, upsert=True)
     updates = {}
     for field in ('fees', 'examinations','documents','credits','creditSummary'):
-        if source.get(field):
+        relevant=[row for row in source.get('modules',[]) if row.get('kind')==('credits' if field=='creditSummary' else field)]
+        incomplete=any(row.get('pendingPages') or row.get('status') not in {'available'} for row in relevant)
+        if source.get(field) and not incomplete:
             updates[field] = [{**row, 'source': 'ams', 'sourceUpdatedAt': now.isoformat()} for row in source[field]][:MAX_ROWS]
     if updates:
         db.users.update_one({'_id': ObjectId(student_id)}, {'$set': updates})

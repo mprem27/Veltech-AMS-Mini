@@ -1,3 +1,7 @@
+# v1.2.3 update
+
+Current delivery: **v1.2.3 / Android test preview 20327**. Start with [the v1.2.3 merge/run guide](docs/UPGRADE-v1.2.3.md), [release notes](docs/RELEASE-v1.2.3.md) and [current verification](docs/VERIFICATION.md). Keep your original private configuration, database and production signing key. Older release notes below are historical.
+
 # Veltech Mini AMS v1.2.2
 
 Student-built academic and campus community application for web and Android. The original logo, Android package ID, academic functions and internal data bindings are preserved.

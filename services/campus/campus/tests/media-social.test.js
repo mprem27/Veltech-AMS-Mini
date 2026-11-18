@@ -113,3 +113,30 @@ test('hidden recent stories do not crowd an older visible story out of the rail'
  await Story.create({user:viewer._id,type:'text',text:'My older story',createdAt:new Date('2026-01-01'),expiresAt:new Date(Date.now()+86400000)});
  const rows=await call('/stories',viewer);assert.equal(rows.status,200);assert.equal(rows.body.length,1);assert.equal(rows.body[0].text,'My older story');
 });
+
+test('story stickers survive publication, private reads and archive without losing placement',async()=>{
+ const textStickers=[{id:'campus-one',text:'Campus 🎓',textX:.23,textY:.71,textSize:42,textFont:'modern',textStyle:'outline',textColor:'#ffffff'}];
+ const created=await call('/stories',owner,'POST',{type:'text',text:'Workshop',textStickers});assert.equal(created.status,201);
+ const mine=(await call('/stories',owner)).body[0];assert.equal(mine.textStickers[0].text,'Campus 🎓');assert.equal(mine.textStickers[0].textY,.71);
+ assert.equal((await call('/stories/'+created.body.id+'/archive',owner,'POST',{})).status,200);
+ const saved=(await call('/stories/archive',owner)).body[0];assert.equal(saved.textStickers[0].textX,.23);assert.equal(saved.textStickers[0].textSize,42);
+});
+test('reel stickers are persisted and API reads preserve the edited layout',async()=>{
+ const media=await upload();const response=await call('/reels',owner,'POST',{videoId:media.id,caption:'Campus day',textStickers:[{id:'emoji',text:'🎓',textX:.4,textY:.3}]});assert.equal(response.status,201);
+ const saved=(await call('/reels',owner)).body[0];assert.equal(saved.textStickers[0].text,'🎓');assert.equal(saved.textStickers[0].textX,.4);
+});
+test('sticker validation rejects unknown CSS, duplicate IDs, unbounded layers and unsafe coordinates',async()=>{
+ for(const textStickers of [[{id:'a',text:'x',textX:5}],[{id:'a',text:'x',css:'url(evil)'}],[{id:'a',text:'x'},{id:'a',text:'y'}],Array.from({length:9},(_,i)=>({id:String(i),text:'x'}))])assert.equal((await call('/stories',owner,'POST',{type:'text',text:'Campus',textStickers})).status,400);
+ assert.equal(await Story.countDocuments(),0);
+});
+
+test('story viewer pages are author-only, stable, deduplicated and preserved in the archive',async()=>{
+ const story=await Story.create({user:owner._id,type:'text',text:'Campus event'});
+ for(const user of [viewer,viewer,outsider])assert.equal((await call('/stories/'+story.id+'/view',user,'POST',{})).status,200);
+ assert.equal((await call('/stories/'+story.id+'/views?limit=1',outsider)).status,403);
+ const first=await call('/stories/'+story.id+'/views?limit=1',owner);assert.equal(first.status,200);assert.equal(first.body.total,2);assert.equal(first.body.items.length,1);assert.ok(first.body.nextCursor);
+ const second=await call('/stories/'+story.id+'/views?limit=1&after='+first.body.nextCursor,owner);assert.equal(second.body.items.length,1);assert.notEqual(second.body.items[0].id,first.body.items[0].id);assert.equal(second.body.nextCursor,null);
+ const archived=await call('/stories/'+story.id+'/archive',owner,'POST',{});const saved=await call('/stories/archive/'+archived.body.id+'/views?limit=1',owner);assert.equal(saved.body.total,2);
+ assert.equal((await call('/stories/archive/'+archived.body.id+'/views?limit=1',viewer)).status,404);
+ assert.equal((await call('/stories/archive/'+archived.body.id+'/views?limit=500',owner)).status,400);
+});

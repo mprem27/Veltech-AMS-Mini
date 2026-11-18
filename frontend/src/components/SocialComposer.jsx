@@ -1,5 +1,7 @@
 import SubmissionAppeal from './SubmissionAppeal';
 import AlbumEditor from './AlbumEditor';
+import {OverlayText,DraggableOverlay,StickerTools} from './MediaStickers.js';
+import {checkedStickers} from '../../../shared/media-stickers.mjs';
 import {canPublishCommunity} from '../../../shared/admin-access.mjs';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ImagePlus,Film,Send,Type,Upload,Check} from 'lucide-react';
@@ -14,11 +16,7 @@ export const entityId=value=>String(value?.id || value?._id || value || '');
 export const listItems=value=>Array.isArray(value)?value:(value?.items || value?.reels || value?.stories || []);
 export {mediaStyle,filterStyle};
 export const overlayDefaults=OVERLAY_DEFAULTS;
-export function OverlayText({entry={}}) {
- const text=entry.overlayText ?? entry.text;
- const appearance=normalizedOverlay(entry);
- return typeof text==='string' && text.trim()?<span dir="auto" className={`social-media-overlay social-text-${appearance.textStyle} social-font-${appearance.textFont}`} style={mediaStyle(entry)}>{text.trim()}</span>:null;
-}
+export {OverlayText};
 export function safeLink(value) {try {const url=new URL(value);return ['https:','http:'].includes(url.protocol)?url.href:'';}catch{return '';}}
 export function validateFile(file,{videoOnly=false}={}) {
  if(!file)throw new Error('Choose a file from your device.');
@@ -32,7 +30,7 @@ export async function uploadSocialFile(file,mode,options={}) {
  if(mode==='demo')return {url:URL.createObjectURL(file),kind,demo:true};
  const {purpose='post',...transport}=options;const form=new FormData();form.append('file',file);form.append('purpose',purpose);return request('/media/upload',{method:'POST',body:form,...transport});
 }
-export function OverlayOptions({draft,setDraft,maxTextLength=250,disabled=false}) {
+export function OverlayOptions({draft,setDraft,maxTextLength=250,disabled=false,showText=true,previewUrl=''}) {
  const appearance=normalizedOverlay(draft);
  const change=patch=>setDraft(current=>({...current,...patch}));
  return <fieldset className="v16-overlay-editor" disabled={disabled}>
@@ -40,12 +38,12 @@ export function OverlayOptions({draft,setDraft,maxTextLength=250,disabled=false}
   <div className="v16-filter-heading"><strong>Find your look</strong><span>Applies to your photo or video</span></div>
   <div className="v16-filter-options" role="group" aria-label="Media filters">
    {MEDIA_FILTERS.map(filter=><button key={filter} type="button" aria-pressed={appearance.filter===filter} aria-label={`${optionLabel(filter)} filter`} onClick={()=>change({filter})}>
-    <span className="v16-filter-swatch" style={{filter:filterStyle(filter,appearance.filterIntensity)}} aria-hidden="true"><span/></span><span>{optionLabel(filter)}</span>
+    <span className="v16-filter-swatch" style={{filter:filterStyle(filter,appearance.filterIntensity),...(previewUrl?{backgroundImage:`url("${previewUrl}")`,backgroundSize:'cover',backgroundPosition:'center'}:{})}} aria-hidden="true">{!previewUrl?<span/>:null}</span><span>{optionLabel(filter)}</span>
    </button>)}
   </div>
   <Field label={`Filter strength · ${Math.round(appearance.filterIntensity*100)}%`}><input type="range" min="0" max="1" step="0.01" value={appearance.filterIntensity} onChange={e=>change({filterIntensity:Number(e.target.value)})}/></Field>
   <div className="compose-choice-row" role="group" aria-label="Photo layout">{['original','square','portrait','landscape'].map(mediaAspect=><button type="button" key={mediaAspect} aria-pressed={appearance.mediaAspect===mediaAspect} onClick={()=>change({mediaAspect})}>{optionLabel(mediaAspect)}</button>)}</div>
-  <div className="studio-transform-controls"><div className="compose-choice-row" role="group" aria-label="Rotate media"><button type="button" onClick={()=>change({mediaRotation:(appearance.mediaRotation+270)%360})}>Rotate left</button><output aria-live="polite">{appearance.mediaRotation}°</output><button type="button" onClick={()=>change({mediaRotation:(appearance.mediaRotation+90)%360})}>Rotate right</button></div><div className="compose-choice-row" role="group" aria-label="Media fit">{[['contain','Fit entire media'],['cover','Fill frame']].map(([mediaFit,title])=><button key={mediaFit} type="button" aria-pressed={appearance.mediaFit===mediaFit} onClick={()=>change({mediaFit})}>{title}</button>)}</div></div><details className="social-overlay-options">
+  <div className="studio-transform-controls"><div className="compose-choice-row" role="group" aria-label="Rotate media"><button type="button" onClick={()=>change({mediaRotation:(appearance.mediaRotation+270)%360})}>Rotate left</button><output aria-live="polite">{appearance.mediaRotation}°</output><button type="button" onClick={()=>change({mediaRotation:(appearance.mediaRotation+90)%360})}>Rotate right</button></div><div className="compose-choice-row" role="group" aria-label="Media fit">{[['contain','Fit entire media'],['cover','Fill frame']].map(([mediaFit,title])=><button key={mediaFit} type="button" aria-pressed={appearance.mediaFit===mediaFit} onClick={()=>change({mediaFit})}>{title}</button>)}</div></div>{showText?<details className="social-overlay-options">
    <summary><Type size={17}/>Text & layout<span className="v16-overlay-summary">Make it yours</span></summary>
    <div className="v16-overlay-content">
     <Field label="Overlay text"><textarea rows={2} maxLength={maxTextLength} value={draft.text || ''} placeholder="Add a few words…" onChange={e=>change({text:e.target.value})}/></Field>
@@ -63,7 +61,7 @@ export function OverlayOptions({draft,setDraft,maxTextLength=250,disabled=false}
      <Field label={`Vertical · ${Math.round(appearance.textY*100)}%`}><input type="range" aria-label="Vertical text position" min="0" max="1" step="0.01" value={appearance.textY} aria-valuetext={`${Math.round(appearance.textY*100)} percent from top`} onChange={e=>change({textY:Number(e.target.value)})}/></Field>
     </div></fieldset>
    </div>
-  </details>
+  </details>:null}
  </fieldset>;
 }
 
@@ -76,7 +74,7 @@ export default function SocialComposer({onClose,onPublished,initialType='post',e
  const maxSeconds=policy?.maxReelSeconds || 90;
  const [extraFiles,setExtraFiles]=useState([]),[progress,setProgress]=useState('');
  useEffect(()=>{uploadedFiles.current=new WeakMap();return()=>operation.current?.abort();},[mode,data.profile.id]);
- const [mediaRatio,setMediaRatio]=useState(null),[stage,setStage]=useState('media');
+ const [mediaRatio,setMediaRatio]=useState(null),[stage,setStage]=useState('media'),[editTool,setEditTool]=useState('filters'),[selectedSticker,setSelectedSticker]=useState('primary');
  const [type,setType]=useState(initialType),[file,setFile]=useState(null),[preview,setPreview]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [draft,setDraft]=useState({...overlayDefaults,campusAnnouncement:canPublishCommunity(data.profile),mediaAspect:'portrait',mediaFit:'cover',caption:'',category:'campus',visibility:'account',tags:'',mentions:'',link:'',location:''});
  useEffect(()=>{if(!file){setPreview('');return;}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url);},[file]);
@@ -95,11 +93,12 @@ export default function SocialComposer({onClose,onPublished,initialType='post',e
   if(draft.link && !safeLink(draft.link))throw new Error('Use a complete HTTP or HTTPS link.');
   if(file)validateFile(file,{videoOnly:type==='reel'});
   if(file?.type.startsWith('video/') && videoPreview.current && Number.isFinite(videoPreview.current.duration) && videoPreview.current.duration>maxSeconds)throw new Error(`Videos are limited to ${maxSeconds} seconds.`);
+  const stickers=checkedStickers((draft.textStickers||[]).filter(row=>row.text?.trim()));
   const uploads=[];for(const [index,attachment] of (file?[file,...extraFiles]:[]).entries()){if(!current())return;setProgress(`Uploading ${index+1} of ${1+extraFiles.length}…`);let saved=uploadedFiles.current.get(attachment);if(!saved){saved=await uploadSocialFile(attachment,mode,{signal:abort.signal,purpose:type});if(current())uploadedFiles.current.set(attachment,saved);}uploads.push(saved);}if(!current())return;const uploaded=uploads[0] || null;
   let thumbnail='';
   if(type==='reel' && videoPreview.current?.readyState>=2){try{const node=videoPreview.current,canvas=document.createElement('canvas'),scale=Math.min(1,480/node.videoWidth);canvas.width=Math.max(1,Math.round(node.videoWidth*scale));canvas.height=Math.max(1,Math.round(node.videoHeight*scale));canvas.getContext('2d').drawImage(node,0,0,canvas.width,canvas.height);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.8));if(blob&&current())thumbnail=(await uploadSocialFile(new File([blob],'reel-poster.jpg',{type:'image/jpeg'}),mode,{signal:abort.signal,purpose:type})).url;}catch{/* A missing poster must not prevent a valid video publication. */}}
   if(!current())return;
-  const payload={...draft,...(thumbnail?{thumbnail}:{}),text:type==='post'?draft.caption.trim():draft.text,overlayText:draft.text,caption:draft.caption.trim(),tags:[],hashtags:draft.tags.split(/[,\s]+/).map(x=>x.replace(/^#/, '')).filter(Boolean).slice(0,15),mentions:draft.mentions.split(/[,\s]+/).map(x=>x.replace(/^@/, '')).filter(Boolean).slice(0,15),link:safeLink(draft.link),eventId:event?entityId(event):undefined,...(uploads.length>1?{images:uploads.map(value=>value.url)}:{}),...(uploaded?{mediaId:uploaded.id,[uploaded.kind==='video'?'video':'image']:uploaded.url}:{}),...(type==='reel'?{videoId:uploaded?.id}: {})};
+  const payload={...draft,textStickers:stickers,...(thumbnail?{thumbnail}:{}),text:type==='post'?draft.caption.trim():draft.text,overlayText:draft.text,caption:draft.caption.trim(),tags:[],hashtags:draft.tags.split(/[,\s]+/).map(x=>x.replace(/^#/, '')).filter(Boolean).slice(0,15),mentions:draft.mentions.split(/[,\s]+/).map(x=>x.replace(/^@/, '')).filter(Boolean).slice(0,15),link:safeLink(draft.link),eventId:event?entityId(event):undefined,...(uploads.length>1?{images:uploads.map(value=>value.url)}:{}),...(uploaded?{mediaId:uploaded.id,[uploaded.kind==='video'?'video':'image']:uploaded.url}:{}),...(type==='reel'?{videoId:uploaded?.id}: {})};
   let publication;
   if(type==='post')publication=await compose(payload);
   else if(mode==='connected')publication=await request('/reels',{method:'POST',body:payload});
@@ -127,14 +126,14 @@ export default function SocialComposer({onClose,onPublished,initialType='post',e
        <Field label="Link (optional)" type="url" placeholder="https://…" maxLength={500} value={draft.link} onChange={e=>setDraft({...draft,link:e.target.value})}/>
       </div>
      </div>
-     <div className="v16-compose-visual"><Button type="button" variant="secondary" onClick={()=>{appendPhotos.current=false;fileInput.current?.click();}}>{file?'Replace media':type==='reel'?'Choose video':'Choose photos or video'}</Button>
-      <div className="v16-preview-heading"><strong>Live preview</strong><span>{type==='reel'?'Video studio':'Photo studio'}</span></div>
+     <div className="v16-compose-visual">
+      <div className="media-edit-preview"><div className="v16-preview-heading"><strong>Live preview</strong><Button type="button" variant="secondary" onClick={()=>fileInput.current?.click()}>{file?'Replace media':'Add media'}</Button><span>{type==='reel'?'Video studio':'Photo studio'}</span></div>
       <div data-aspect={draft.mediaAspect || 'original'} className={`media-viewport social-media-preview v16-media-preview ${type==='reel'?'v16-reel-preview':'v16-post-preview'}`} data-compose-type={type} data-has-media={!!preview} style={mediaRatio && draft.mediaAspect==='original'?{'--original-ratio':draft.mediaRotation%180?1/mediaRatio:mediaRatio}:undefined}>
        {preview?(file.type.startsWith('video/')?<video ref={videoPreview} src={preview} controls playsInline preload="metadata" onLoadedMetadata={e=>setMediaRatio(e.currentTarget.videoWidth/e.currentTarget.videoHeight || null)} style={framedMediaStyle(draft)}/>:<img src={preview} alt="Your attachment preview" onLoad={e=>setMediaRatio(e.currentTarget.naturalWidth/e.currentTarget.naturalHeight || null)} style={framedMediaStyle(draft)}/>):<span className="social-preview-label"><ImagePlus size={28}/><strong>{type==='reel'?'Your next campus moment':'A little room for your ideas'}</strong><span>{type==='reel'?'Choose a video to see your look':'Add media to preview filters and text'}</span></span>}
-       {preview?<OverlayText entry={draft}/>:null}
+       {preview?<DraggableOverlay selectedId={selectedSticker} onSelect={setSelectedSticker} draft={draft} setDraft={setDraft} disabled={busy}/>:null}
       </div>
-      <p className="v16-preview-note">{type==='reel'?'Your original video sound is kept. ':''}Filters and text are saved with your {type}.{!preview && type==='post'?' A text-only post uses your caption.':''}</p>
-      {file?.type.startsWith('image/')?<><AlbumEditor files={attachments} onChange={setAttachments} disabled={busy}/>{attachments.length<10?<Button type="button" variant="secondary" onClick={()=>{appendPhotos.current=true;fileInput.current?.click();}}>Add more photos</Button>:null}</>:null}<OverlayOptions draft={draft} setDraft={setDraft} maxTextLength={300} disabled={busy}/>
+      </div><div className="media-edit-tools"><nav className="media-edit-tabs" aria-label="Editing tools">{[['filters','Filters & frame'],['text','Text & stickers'],['album','Photos']].map(([key,title])=><button key={key} type="button" aria-pressed={editTool===key} onClick={()=>setEditTool(key)}>{title}</button>)}</nav><p className="v16-preview-note">{type==='reel'?'Your original video sound is kept. ':''}Filters and text are saved with your {type}.{!preview && type==='post'?' A text-only post uses your caption.':''}</p>
+      <div hidden={editTool!=='album'}>{file?.type.startsWith('image/')?<><AlbumEditor files={attachments} onChange={setAttachments} disabled={busy}/>{attachments.length<10?<Button type="button" variant="secondary" onClick={()=>{appendPhotos.current=true;fileInput.current?.click();}}>Add more photos</Button>:null}</>:null}</div><div hidden={editTool!=='filters'}><OverlayOptions draft={draft} setDraft={setDraft} showText={false} previewUrl={file?.type.startsWith('image/')?preview:''} maxTextLength={300} disabled={busy}/></div><div hidden={editTool!=='text'}><StickerTools selectedId={selectedSticker} onSelect={setSelectedSticker} draft={draft} setDraft={setDraft} disabled={busy}/></div></div>
      </div>
     </div>
    </fieldset>

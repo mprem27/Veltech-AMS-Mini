@@ -1,3 +1,7 @@
+# v1.2.3 update
+
+Current delivery: **v1.2.3 / Android test preview 20327**. Start with [the v1.2.3 merge/run guide](docs/UPGRADE-v1.2.3.md), [release notes](docs/RELEASE-v1.2.3.md) and [current verification](docs/VERIFICATION.md). Keep your original private configuration, database and production signing key. Older release notes below are historical.
+
 # v1.2.2 update
 
 For the latest merge, Android preview and optional local moderation setup, start with [UPGRADE-v1.2.2](docs/UPGRADE-v1.2.2.md) and [MODERATION-v1.2.2](docs/MODERATION-v1.2.2.md). The existing platform instructions below retain their original deployment topology.

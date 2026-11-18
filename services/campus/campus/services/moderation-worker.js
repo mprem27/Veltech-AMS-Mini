@@ -59,7 +59,7 @@ export async function processModerationJobs(config){
  if(!row)return 0;
  const fence={_id:row._id,state:'pending',scanState:'processing',scanLease:lease};
  try{
-  const assets=await assetsFor(row,config),texts=[row.payload.text,row.payload.caption,row.payload.overlayText,...(row.payload.hashtags || [])].filter(value=>typeof value==='string' && value.trim());
+  const assets=await assetsFor(row,config),texts=[row.payload.text,row.payload.caption,row.payload.overlayText,(row.payload.textStickers||[]).map(row=>row.text).join('\n'),...(row.payload.hashtags || [])].filter(value=>typeof value==='string' && value.trim());
   const raw=config.moderationScan?await config.moderationScan({texts,assets}):await jsonResponse(await fetch(serviceUrl(config,'/analyze'),{method:'POST',redirect:'error',signal:AbortSignal.timeout(660000),headers:{'Content-Type':'application/json','X-Moderation-Key':config.moderationKey},body:JSON.stringify({texts,assets})}));
   const report=checkedScanReport(raw);
   if(!report.flags.includes('child_safety_concern') && texts.length && ['toxicity','severe_toxicity','profanity','threat','insult','hate'].some(key=>!Object.hasOwn(report.scores,key)))throw new Error('missing_text_scores');

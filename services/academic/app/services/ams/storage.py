@@ -2,12 +2,24 @@
 from datetime import datetime, timezone
 import logging
 import json
+from decimal import Decimal,InvalidOperation
+
+_META={'source','sourceUpdatedAt','sourceUrl','sourceReport','retainedFields'}
+def _same_value(field,left,right):
+    if isinstance(left,str) and isinstance(right,str) and left.strip()==right.strip():return True
+    from app.services.result_merge import ASSESSMENTS
+    if field in ASSESSMENTS or field.endswith(('Max','Maximum')) or field in {'credits','gradePoints','gradePoint','gpa','cgpa'}:
+        try:return Decimal(str(left))==Decimal(str(right))
+        except InvalidOperation:pass
+    return left==right
+
 from bson import ObjectId
 
 
 def store_academic_rows(db, student_id, data, *, previous=None):
-    own={'_id':ObjectId(student_id)}
-    persisted=db.users.find_one(own) or {}
+    own={'_id':ObjectId(student_id),'active':{'$ne':False}}
+    persisted=db.users.find_one(own)
+    if not persisted:return {'summary':0,'records':0,'results':0}
     # Incremental checkpoints always merge against the job's original records.
     # A later contradictory view must restore those records, rather than keep
     # the provisional first value written by an earlier checkpoint.
@@ -44,7 +56,7 @@ def store_academic_rows(db, student_id, data, *, previous=None):
                     for row in rows:
                         for column,item in row.items():
                             if item in (None,''):continue
-                            if column in combined and combined[column]!=item:conflict=True
+                            if column not in _META and column in combined and not _same_value(column,combined[column],item):conflict=True
                             combined[column]=item
                     if conflict:continue
                     value=combined
@@ -58,7 +70,8 @@ def store_academic_rows(db, student_id, data, *, previous=None):
                 from app.services.result_merge import ASSESSMENTS
                 checkpoint=next((row for row in persisted.get(field,[]) if isinstance(row,dict) and tuple(row.get(k,'') for k in keys)==key),{})
                 fallback={**(old or {}),**checkpoint}
-                retained=[name for name in ASSESSMENTS if name not in value and name in fallback]
+                from app.services.result_merge import published,GRADES
+                retained=[name for name in (*ASSESSMENTS,*GRADES) if not published(value.get(name)) and published(fallback.get(name))]
                 if retained:
                     value={**value,**{field:fallback[field] for field in retained},'retainedFields':retained}
                     for retained_field in retained:

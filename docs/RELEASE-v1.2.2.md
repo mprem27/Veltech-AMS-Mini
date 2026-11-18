@@ -12,3 +12,5 @@ This release keeps the existing architecture, university CAPTCHA/session require
 Model weights are downloaded once during the opt-in setup and are not bundled in this ZIP. Hosting and hardware still have costs. Read [the moderation guide](MODERATION-v1.2.2.md), [merge/run guide](UPGRADE-v1.2.2.md), [review](CODE-REVIEW-v1.2.2.md) and [verification](VERIFICATION.md) before release.
 
 The included APK is a test-signed preview, version 1.2.2 / code 20326. Updating an existing production installation requires the original private signing key. No production signing configuration was replaced and nothing was deployed or published.
+
+Account deletion hotfix: direct AMS ownership and saved-server routing are corrected. Deploy BOTH backends; the existing APK is unchanged. See [the hotfix guide](ACCOUNT-DELETION-FIX-v1.2.2.md).
