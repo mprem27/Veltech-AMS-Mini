@@ -10,13 +10,18 @@ export function registerMedia(router,config) {
   if(error){error.status=error.code==='LIMIT_FILE_SIZE'?413:400;error.message=error.code==='LIMIT_FILE_SIZE'?'Files are limited to 25 MB.':'Choose one media file.';return next(error);}
   next();
  }),async(req,res)=>{
-  if(req.body.purpose!=='profile')await postingAllowed(req.user,req.body.purpose==='reel'?'reel':'post');
+  const purpose=req.body.purpose||'asset';if(!['post','reel','story','profile','event','asset'].includes(purpose))fail(400,'Choose a supported upload purpose.');
+  if(['post','reel','story'].includes(purpose))await postingAllowed(req.user,purpose==='reel'?'reel':purpose==='story'?'story':'post');
   if(!req.file)fail(400,'Choose a media file to upload.');
+  if(await CampusMedia.countDocuments({owner:req.user._id,screeningState:'pending',createdAt:{$gte:new Date(Date.now()-86400000)}})>=50)fail(429,'Too many recent unpublished uploads. Finish publishing pending content or try again later.');
   if(await CommunitySubmission.countDocuments({owner:req.user._id,kind:'asset',state:{$in:['pending','approving']}})>=50)fail(429,'Wait for your earlier uploads to finish checking.');
   const item=await store.put(req.user,req.file.buffer,{visibility:req.body.visibility || 'private'});
   item.screeningState='pending';await item.save();
-  const screening=await reviewPublication(req.user,'asset',{[item.kind==='video'?'video':'image']:mediaUrl(item._id)},config,{targetId:item._id});
-  if(!screening)await CampusMedia.updateOne({_id:item._id,owner:req.user._id,screeningState:'pending'},{$set:{screeningState:'approved',screenedAt:new Date()}});
+  // Publication scans the whole album/caption/overlays together once. Raw post,
+  // reel and story uploads remain owner-only until a readable publication exists.
+  const separateCheck=['profile','event','asset'].includes(purpose);
+  const screening=separateCheck?await reviewPublication(req.user,'asset',{[item.kind==='video'?'video':'image']:mediaUrl(item._id)},config,{targetId:item._id}):null;
+  if(separateCheck&&!screening)await CampusMedia.updateOne({_id:item._id,owner:req.user._id,screeningState:'pending'},{$set:{screeningState:'approved',screenedAt:new Date()}});
   res.status(201).json({id:String(item._id),url:mediaUrl(item._id),kind:item.kind,mime:item.mime,size:item.size,durationSeconds:item.durationSeconds,checking:!!screening,submissionId:screening?.id,visibility:item.visibility});
  });
  router.get('/media/:id',config.auth,async(req,res)=>{

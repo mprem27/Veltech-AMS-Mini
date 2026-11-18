@@ -43,3 +43,16 @@ class StorageTests(unittest.TestCase):
   self.assertEqual(len(saved),3)
   self.assertEqual({row.get('sourceSelection') for row in saved if row['courseCode']=='CS101'},{'1','100'})
   self.assertTrue(any(row['courseCode']=='OLD2' for row in saved))
+
+ def test_large_history_retains_all_report_kinds_and_isolates_accounts(self):
+  other=ObjectId();self.db.users.insert_one({'_id':other,'name':'Other student','results':[{'courseCode':'SAFE','grade':'O'}]})
+  records=[{'subjectCode':'CS101','date':'2026-10-14','period':str(n),'status':'present'} for n in range(5000)]
+  results=[{'courseCode':'CS'+str(n),'semester':'SS2526','resultType':'Test marks','testMark1':'0'} for n in range(4500)]
+  original=self.db.users.find_one({'_id':self.id})
+  store_academic_rows(self.db,str(self.id),{'records':records[:2500],'results':results[:2500]},previous=original)
+  accepted=store_academic_rows(self.db,str(self.id),{'records':records,'results':results},previous=original)
+  saved=self.db.users.find_one({'_id':self.id})
+  self.assertEqual(len(saved['amsClassRecords']),5001);self.assertEqual(len(saved['results']),4500)
+  self.assertEqual(accepted,{'summary':0,'records':5000,'results':4500})
+  self.assertEqual(saved['results'][-1]['testMark1'],'0')
+  self.assertEqual(self.db.users.find_one({'_id':other})['results'],[{'courseCode':'SAFE','grade':'O'}])

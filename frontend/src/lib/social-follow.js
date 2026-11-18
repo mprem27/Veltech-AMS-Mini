@@ -3,6 +3,10 @@ export function followState(person){
  const removing=person.following || person.requestStatus==='requested';
  return {following:!removing && !person.isPrivate,requestStatus:removing?null:person.isPrivate?'requested':'accepted'};
 }
+export function eligibleSuggestions(candidates,people,viewerId){
+ const seen=new Set(),known=new Map((people||[]).map(person=>[String(person.id||person._id),person]));
+ return (candidates||[]).filter(person=>{const id=String(person.id||person._id||''),relation=known.get(id)||person;if(!id||id===String(viewerId)||seen.has(id)||relation.following||['accepted','requested'].includes(relation.requestStatus))return false;seen.add(id);return true;});
+}
 export function createFollowController({read,patch,isCurrent,send,pending:onPending=()=>{}}){
  let pending=null;
  return {act(){

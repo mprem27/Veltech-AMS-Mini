@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import logging
 import json
 from decimal import Decimal,InvalidOperation
+from app.services.ams.record_limits import COLLECTED_ROW_LIMITS
 
 _META={'source','sourceUpdatedAt','sourceUrl','sourceReport','retainedFields'}
 def _same_value(field,left,right):
@@ -45,6 +46,7 @@ def store_academic_rows(db, student_id, data, *, previous=None):
             previous=[row for row in previous if row.get('sourceSelection') or tuple(row.get(k,'') for k in base_keys) not in identified]
         merged={tuple(row.get(k,'') for k in keys):row for row in previous}
         grouped={}
+        checkpoint_index={tuple(row.get(k,'') for k in keys):row for row in persisted.get(field,[]) if isinstance(row,dict)}
         for row in incoming:
             key=tuple(row.get(k,'') for k in keys)
             grouped.setdefault(key,[]).append(row)
@@ -68,7 +70,7 @@ def store_academic_rows(db, student_id, data, *, previous=None):
             old=merged.get(key)
             if kind=='results':
                 from app.services.result_merge import ASSESSMENTS
-                checkpoint=next((row for row in persisted.get(field,[]) if isinstance(row,dict) and tuple(row.get(k,'') for k in keys)==key),{})
+                checkpoint=checkpoint_index.get(key,{})
                 fallback={**(old or {}),**checkpoint}
                 from app.services.result_merge import published,GRADES
                 retained=[name for name in (*ASSESSMENTS,*GRADES) if not published(value.get(name)) and published(fallback.get(name))]
@@ -82,7 +84,7 @@ def store_academic_rows(db, student_id, data, *, previous=None):
             if kind=='records' and key not in persisted_keys and str(value.get('status','')).lower()=='absent':
                 new_absences.append(merged[key])
             accepted[kind]+=1
-        updates[field]=list(merged.values())[-4000:]
+        updates[field]=list(merged.values())[-COLLECTED_ROW_LIMITS[kind]:]
     if data.get('availableTerms'):
         updates['amsAvailableTerms']=list(dict.fromkeys([*existing.get('amsAvailableTerms',[]),*data['availableTerms']]))[-60:]
     if data.get('resultSummary'):

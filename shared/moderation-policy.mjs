@@ -27,7 +27,9 @@ export function checkedScanReport(input){
 export function moderationDecision(report,policy={}){
  const thresholds=policy.thresholds || defaultModerationThresholds,categories=Object.keys(report.scores).filter(key=>report.scores[key]>=thresholds[key].review);
  const restricted=report.flags.includes('child_safety_concern');
- if(restricted || report.flags.length || Object.values(report.coverage).some(value=>!value))return {decision:'review',categories,restricted};
+ if(restricted)return {decision:'review',categories,restricted};
  if(policy.autoReject===true && categories.some(key=>key!=='graphic_violence' && report.scores[key]>=thresholds[key].reject))return {decision:'rejected',categories,restricted:false};
- return {decision:categories.length?'review':'approved',categories,restricted:false};
+ if(categories.length)return {decision:'review',categories,restricted:false};
+ if(report.flags.length || Object.values(report.coverage).some(value=>!value))return {decision:'deferred',categories,restricted:false};
+ return {decision:'approved',categories,restricted:false};
 }

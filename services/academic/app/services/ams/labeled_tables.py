@@ -77,6 +77,13 @@ def labeled_rows(table, mapping, required):
         values = [cell.get_text(' ', strip=True) for cell in cells]
         mapped = {mapping[normalized(value)] for value in values if normalized(value) in mapping}
         is_header = all(cell.name == 'th' for cell in cells) or required <= mapped
+        if not is_header and previous_header and headers:
+            pending_span=any(index+(_span(cell,'rowspan') or 0)>len(headers) for index,cells_before in enumerate(headers) for cell in cells_before)
+            if pending_span:
+                candidate,candidate_width=_header_columns(headers+[cells],mapping)
+                # Some ASP.NET tables render the second header row as TDs.
+                # Accept only a completed, exact-width labelled header grid.
+                is_header=candidate is not None and required<=candidate.keys() and len(candidate)>len(required)
         if is_header:
             headers = headers + [cells] if previous_header else [cells]
             if len(headers) > MAX_HEADER_ROWS:

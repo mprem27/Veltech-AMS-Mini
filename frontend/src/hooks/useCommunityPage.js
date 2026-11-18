@@ -10,7 +10,7 @@ export default function useCommunityPage(stream,view='all',refreshKey=''){
   if(mode!=='connected' || pending.current?.owner===owner || !reset && !cursor.current)return;
   abort.current?.abort();const controller=new AbortController();abort.current=controller;const run={owner};pending.current=run;
   setState(old=>({...(old.owner===owner?old:{owner,items:[],nextCursor:null}),loading:true,error:''}));
-  try{const query=new URLSearchParams({limit:'12',view,...(!reset&&cursor.current?{cursor:cursor.current}:{})}),value=await request(`/community/${stream}-page?${query}`,{signal:controller.signal});
+  try{const query=new URLSearchParams({limit:'12',view,...(reset&&refreshKey?{refreshKey}:{}),...(!reset&&cursor.current?{cursor:cursor.current}:{})}),value=await request(`/community/${stream}-page?${query}`,{signal:controller.signal});
    if(current.current!==owner || controller.signal.aborted)return;
    cursor.current=value.nextCursor || null;setState(old=>({owner,items:appendCommunityPage(reset?[]:old.items,value.items || []),nextCursor:cursor.current,loading:false,error:''}));
   }catch(error){if(current.current===owner&&!controller.signal.aborted)setState(old=>({...old,loading:false,error:error.message}));}

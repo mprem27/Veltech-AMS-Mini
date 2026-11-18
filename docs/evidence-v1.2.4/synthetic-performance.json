@@ -1,0 +1,18 @@
+{
+  "scenario": "4000 fictional result rows, retained complementary marks, in-memory DB adapter; 3 runs, same output excluding verification timestamp",
+  "baselineSourceSha256": "fb337eb3874fc8fec917e2425e060d1cc6085bcb3ca17de6c1e9844484759b1d",
+  "baselineMs": [
+    5129.64609998744,
+    5075.664900010452,
+    5043.136100051925
+  ],
+  "updatedMs": [
+    83.08389992453158,
+    94.99729995150119,
+    74.3062999099493
+  ],
+  "baselineMedianMs": 5075.66,
+  "updatedMedianMs": 83.08,
+  "outputRows": 4000,
+  "interpretation": "Local synthetic merge CPU work only; shared host timing, not university transfer latency or phone frame timing."
+}

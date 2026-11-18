@@ -1,44 +1,47 @@
-# v1.2.3 verification - 18 November 2026
+# v1.2.4 verification - 18 November 2026
 
 ## Final automated checks
 
 | Suite | Passed | Skipped | Failed |
 |---|---:|---:|---:|
-| Frontend interactions/rendering/storage | 573 | 0 | 0 |
-| Campus integration/security/moderation/publication | 541 | 0 | 0 |
-| Academic parsing/sync/ownership/source handling | 298 | 1 | 0 |
-| Android JVM/generator/release policies | 28 | 0 | 0 |
-| Moderation Python/private HTTP/media cases | 22 | 0 | 0 |
-| Total | 1462 | 1 | 0 |
+| Frontend | 585 | 0 | 0 |
+| Campus | 552 | 0 | 0 |
+| Academic | 307 | 1 | 0 |
+| Android | 28 | 0 | 0 |
+| Moderation | 22 | 0 | 0 |
+| Total | 1494 | 1 | 0 |
 
-The academic skip is the existing optional PDF-fixture test. Regression tests use fictional fixtures and an isolated disposable MongoDB. No production records, private credentials, deployment configuration or signing keys were modified. The Android preview build and signature verify successfully; its final asset receipt is in `evidence-v1.2.3/artifact-checks.json`.
+The skip is the existing optional PDF fixture. Tests use fictional records and an isolated temporary MongoDB. No live student credentials or production data were used. Raw final logs and machine-readable summaries are in evidence-v1.2.4. Both the built web and actual Android source compile; the preview APK signature verifies.
 
-## Measured synthetic comparisons
+## Measured comparison
 
-For 50 cumulative result chunks, the previous implementation wrote the full academic checkpoint 51 times. The updated implementation wrote it twice, immediately preserving the first record and finally all 50 records. With an explicitly simulated 5 ms per checkpoint and local test MongoDB, this harness took 534.35 ms before and 39.55 ms after. These are synthetic persistence timings, not measured university download times.
+For 4,000 fictional result rows with retained complementary marks, the previous per-row linear checkpoint lookup took a median **5075.66 ms**, versus **83.08 ms** with the indexed merge, across three runs each. Outputs match except verification timestamps. This is local merge CPU work on a shared host with an in-memory DB adapter; it is not university transfer latency or a phone FPS/startup measurement. Full samples and a reproducible benchmark accepting the prior storage.py are included in evidence-v1.2.4.
 
-Eight concurrent requests for the same accepted owner-session URL produced one HTTP request with the new in-flight coalescing. The old implementation lacked coalescing and would produce eight requests (old count inferred from code). The executed new count is recorded separately. Thirty linked secondary history pages and thirty ancillary modules across bounded passes are covered by synthetic fixtures. See `evidence-v1.2.3/synthetic-performance.json`.
+A separate integration regression persists 5,000 class records and 4,500 result rows over incremental checkpoints, retains zero marks and leaves another account untouched. Per-kind retention remains bounded at 4,000 summaries / 12,000 class records / 8,000 result rows. Primary table scans retain their own bounded limits; truncation is explicitly incomplete, including inline dashboard tables. Pagination/source/time limits still apply.
 
-## Review findings repaired
+## Reviewed behavior
 
-- Initial selected reports were marked checked before their table was actually loaded; failed/old form state and interleaved selector/pager requests could skip history. Pagination now runs inside each selector's lifetime with fresh validation fields, and only validated complete selections are recorded as checked.
-- Report budgets stopped historical discovery too early. Pending history continues within the owned background job and unread modules rotate first; ancillary partial snapshots preserve rows across passes.
-- New placeholders and harmless metadata/numeric-format differences could discard confirmed or complementary marks. Zero remains a real value, retained fields are labelled and genuine attempt/semester conflicts stay separate.
-- Secondary history used stale snapshots and a default node. It now uses immutable source ownership and the saved server, re-reads before merge, fences job writes, bounds queue wait as well as network I/O, parses bounded HTML progressively and discovers links on paginated tables.
-- Media text layers were absent from persistence/rendering/moderation. New layers use a shared bounded validator and model fields, API projection/archive support, the published renderer and both screening stages. Maximum sticker/hashtag combinations stay within the model request limit.
-- Author viewer lists were difficult to find and limited to a single page. A visible Seen by action opens a paginated owner-only sheet; stale viewer lookups are cancelled. Repeated viewer calls are deduplicated by the existing backend view set. Archive permissions are tested.
-- Android renderer loss required a raw manual recovery screen. It now attempts one bounded automatic recovery, retains pending system-camera recovery data and shows a readable fallback for repeated failures. The policy executes in JVM tests and the actual Android source compiles.
+- Known read-only form and grouped TD header variants, labelled span attendance, fraction marks, separate report budgets and indexed persistence/deduplication are covered.
+- Stories publish directly without model/admin pre-review. Post/reel clean checks publish; flagged checks enter private review; incomplete/service-failed checks remain private for retry. Admin-only policy changes are audited and client fields cannot bypass checks. Quarantined media, ownership, posting restrictions and author privacy remain enforced. The existing optional automatic-rejection policy still applies if an admin enables it.
+- Event/profile/legacy asset checks stay intact; publication checks include complete albums and text layers. Failed direct queue items back off without starving another owner.
+- Media pan/zoom, bounded transforms, archived story appearance, drag/pinch calculations and pointer interaction have regression coverage. Author Seen by/archive permissions retain existing coverage. Original media is not re-encoded with overlays.
+- Selected Settings controls use explicit contrast/wrapping. Native setup waits for launch completion and requests only selected permissions after a user action. Camera/mic are requested separately, so microphone denial cannot misreport an allowed camera. Tracks stop immediately; late results are ignored after close; the device marker avoids a repeated Recents prompt.
+- Suggestions exclude self, following and pending users; refresh/follow and rollback are preserved. A personalized pagination regression reads 31 records exactly once without losing cursor boundaries.
 
-## Checked artifacts and preservation
+## Artifact checks
 
-The preview is `in.velstudents.veltechams`, versionName `1.2.3`, versionCode `20327`, signed by the same local debug test certificate as the earlier preview. It is not a production-key release. Built web files are compared byte-for-byte against the APK before packaging. Original logo SHA-256 is `6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154`, matching the user-supplied file. Production configuration, Docker/Compose files, package ID, original signing configuration and database topology remain unchanged.
+APK: package `in.velstudents.veltechams`, versionName `1.2.4`, code `20328`, min SDK24 / target36, 14,231,792 bytes. SHA-256: `2a6084b03697502868e5aece74efa59bf59d7b76fe5305f232222f9fddc416d3`. All **183** built web files match the APK byte-for-byte. Signature certificate SHA-256 `58c2ec1e6d895ae974f57dea3a8a64783953717f1f13abcc9c61067e37136945` is the same local debug test signer as earlier previews; this is not a production-key release.
+
+The project logo matches the supplied original byte-for-byte: SHA-256 `6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154`. Production configuration, Docker/Compose files, package ID, original signing configuration and database topology remain unchanged. The source delivery excludes environments, real database/media state, private keys, model weights, dependency caches and generated native build trees.
 
 ## Verification still required
 
-No real authenticated student portal session was used. Compare source and app counts for representative students, every semester/report/pager, unpublished/zero marks, reconnect/outage cases and secondary results on staging. Conservative readers cannot guarantee support for an uninspected layout or records that the university does not return. Primary university CAPTCHA/session requirements remain in force.
+No real authenticated student portal comparison was available. On staging, compare official and app counts for representative students, every semester/selector/pager, attendance, internal/lab/test/assignment/final marks, published results, zero/unpublished values and outage/reconnection. The supported parsers cannot guarantee unknown university layouts or records not returned by the source. CAPTCHA/session expiration and upstream availability remain real constraints.
 
-Browser UI preview could not be verified in this run: the in-app browser timed out on the local development server and the host browser provider was unavailable. Component interaction tests and CSS compilation pass; no new screenshot-based visual verification is claimed. Physical phone camera/low-memory/Recents/keyboard/notifications and OEM behavior need device testing. Automated tests do not guarantee identical behavior on every phone.
+No new screenshot-based visual verification was possible. Browser testing stopped because computer-use could not establish the active browser URL for its policy check; no alternate UI automation was used to bypass that stop. Component interaction tests and compiled CSS passed, but phone/desktop visual acceptance is still needed.
 
-The moderation runtime suite passes controlled tests. No new real-model calibration or Linux Docker/OCR end-to-end run was performed for v1.2.3; see historical v1.2.2 evidence and the retained moderation setup guide. Automatic publishing requires the deployed private worker and pinned model/runtime dependencies. Generic classifiers and sampled video frames have false positives/negatives; clean automatic publication and flagged review are tested with controlled reports, not a promise of perfect classification.
+Physical Android camera/permission/Recents/process-death/keyboard/scroll/sound/push behavior, OEM battery rules and the original-key production update need device checks. Allowing notification permission alone does not configure server push. No every-phone performance guarantee is made.
 
-No Git push, production deployment, public publication, database migration or production APK publication was performed. Merge/run/staging instructions are in `UPGRADE-v1.2.3.md`. The v1.2.2 report remains in `VERIFICATION-v1.2.2-historical.md`.
+The existing moderation runtime passes controlled tests. No new model training/calibration or Linux Docker/OCR end-to-end run was performed. Deployed private workers, pinned dependencies/weights and persistent media configuration are still required. Generic classifiers and sampled video frames have false positives/negatives; no perfect classification claim is made.
+
+No Git push, production deployment, public APK publication, database migration or production signing was performed. See UPGRADE-v1.2.4.md for merge/run and staging acceptance. Earlier verification is preserved as historical evidence.

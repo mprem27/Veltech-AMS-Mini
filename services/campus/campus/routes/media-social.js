@@ -13,7 +13,7 @@ import {refreshKeyQuery,refreshedItems} from '../services/recommendations.js';
 import {requireOwnedMedia,mediaUrl} from '../services/media-store.js';
 import {AUTHOR_FIELDS,authorView,sameId,hasId,acceptedAuthors,canReadContent,overlayInput,publicationInput,overlayView} from '../services/community-policy.js';
 
-const STORY_FIELDS=['textStickers','mediaRotation','mediaFit','filterIntensity','textAlign','textWidth','mediaAspect','media','type','text','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','tags','views','comments','visibility','hashtags','mentions'];
+const STORY_FIELDS=['mediaScale','mediaX','mediaY','textStickers','mediaRotation','mediaFit','filterIntensity','textAlign','textWidth','mediaAspect','media','type','text','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','tags','views','comments','visibility','hashtags','mentions'];
 export async function initializeMediaSocialIndexes() {
   // An older TTL index deleted stories before they could be archived. Remove only that index.
   let indexes=[];try{indexes=await Story.collection.indexes();}catch(error){if(error.code!==26)throw error;}
@@ -90,7 +90,7 @@ export function registerMediaSocial(router,config) {
         {user:req.user._id},
         {user:{$in:allowed},visibility:{$ne:'private'}},
         {'storyAuthor.isPrivate':{$ne:true},visibility:{$nin:['private','followers']}}
-      ]}},{$limit:200},{$project:{_id:1,type:1,media:1,text:1,overlayText:1,createdAt:1,expiresAt:1,views:1,tags:1,hashtags:1,mentions:1,...Object.fromEntries(['textStickers','campusAnnouncement','filterIntensity','textAlign','textWidth','mediaAspect','mediaRotation','mediaFit','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','location','visibility'].map(key=>[key,1])),user:{_id:'$storyAuthor._id',...Object.fromEntries(AUTHOR_FIELDS.split(' ').map(key=>[key,'$storyAuthor.'+key]))}}}
+      ]}},{$limit:200},{$project:{_id:1,type:1,media:1,text:1,overlayText:1,createdAt:1,expiresAt:1,views:1,tags:1,hashtags:1,mentions:1,...Object.fromEntries(['mediaScale','mediaX','mediaY','textStickers','campusAnnouncement','filterIntensity','textAlign','textWidth','mediaAspect','mediaRotation','mediaFit','textColor','textFont','textStyle','textSize','textX','textY','bgGradient','filter','link','location','visibility'].map(key=>[key,1])),user:{_id:'$storyAuthor._id',...Object.fromEntries(AUTHOR_FIELDS.split(' ').map(key=>[key,'$storyAuthor.'+key]))}}}
     ]);
     res.json(rows.map(story=>storyView(story,req.user)));
 

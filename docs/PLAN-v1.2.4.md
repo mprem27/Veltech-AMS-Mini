@@ -1,0 +1,10 @@
+# v1.2.4 implementation plan
+
+Preserve the existing app architecture, logo, package, database, stored records and production signing/deployment configuration. Build on the isolated v1.2.3 source snapshot.
+
+1. Repair source completeness across student-specific layouts: separate attendance/result row budgets, accept safe grouped TD headers and labelled attendance variants, and validate report form variants without guessing records or bypassing CAPTCHA. Add per-owner regression fixtures and explicit incomplete status when a budget is reached. ML cannot reconstruct official records that were not returned by AMS.
+2. Publish stories directly after ownership/file validation. Screen posts/reels automatically; publish clean checked content, hold flagged content privately for review. Add an audited administrator-only screening switch, retaining private media/reference checks and quarantined-media restrictions. Avoid duplicate asset-plus-publication model jobs.
+3. Add persisted media pan/zoom and two-finger gestures to the shared editor, plus sticker pinch sizing. Keep filters/text tools reachable beside the preview and retain author-only story viewers and Android camera recovery.
+4. Define student light/dark color tokens and fix selected settings controls, wrapping and accessible labels. Add a first-open native permission setup with explicit user choices, no repeated Recents prompt, and optional location.
+5. Fix server/client follow suggestions: exclude self, followed and pending relations, reconcile follow mutations, diversify refreshes, and avoid stale relationship responses. Use the existing transparent ranking model without introducing an untrained neural dependency.
+6. Run regressions, web/Android builds, package integrity checks and focused review. Deliver source, matching test-signed APK, merge/setup instructions and clear live-portal/phone validation limits. Keep metadata in the existing database and media in persistent private media storage; no unnecessary database migration or paid service.

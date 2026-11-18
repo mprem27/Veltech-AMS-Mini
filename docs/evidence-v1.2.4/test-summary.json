@@ -1,0 +1,43 @@
+{
+  "version": "1.2.4",
+  "suites": {
+    "frontend": {
+      "passed": 585,
+      "failed": 0,
+      "skipped": 0,
+      "tests": 585
+    },
+    "campus": {
+      "passed": 552,
+      "failed": 0,
+      "skipped": 0,
+      "tests": 552
+    },
+    "academic": {
+      "passed": 307,
+      "failed": 0,
+      "skipped": 1,
+      "tests": 308
+    },
+    "android": {
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "tests": 28
+    },
+    "moderation": {
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0,
+      "tests": 22
+    }
+  },
+  "totalPassed": 1494,
+  "totalSkipped": 1,
+  "totalFailed": 0,
+  "realAuthenticatedPortalComparison": false,
+  "physicalAndroidAcceptance": false,
+  "newVisualScreenshotVerification": false,
+  "newModelCalibration": false,
+  "productionDeploymentPerformed": false
+}

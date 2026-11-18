@@ -12,6 +12,7 @@ export default function AppLaunch({children,onDone}){
  const enabled=preferences.openingAnimation!=='off'&&preferences.openingAnimation!==false;
  const reduced=preferences.motion==='reduced' || globalThis.matchMedia?.('(prefers-reduced-motion:reduce)')?.matches===true;
  const visible=pending && enabled;
+ useEffect(()=>{if(checked&&!visible)globalThis.window?.dispatchEvent(new Event('campus:launch-ready'));},[checked,visible]);
 
  useEffect(()=>{if(!native)return;let current=true;getNativeRuntime().then(info=>{if(current){if(info?.coldStart===false)setPending(false);setChecked(true);}}).catch(()=>{if(current){setPending(false);setChecked(true);}});return()=>{current=false;};},[]);
  useEffect(()=>{

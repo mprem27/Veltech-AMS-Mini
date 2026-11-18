@@ -2,21 +2,29 @@ import {CampusPost} from '../models.js';
 import Post from '../../models/Post.js';
 import Reel from '../../models/Reel.js';
 import User from '../../models/User.js';
+import Follow from '../../models/Follow.js';
+import {randomBytes} from 'node:crypto';
 import {acceptedAuthors,canReadContent,hasId,AUTHOR_FIELDS,authorView} from '../services/community-policy.js';
-import {RECOMMENDATION_MODEL,RECOMMENDATION_DESCRIPTION,rankCandidates,contentTokens,refreshKeyQuery,refreshWeight} from '../services/recommendations.js';
+import {RECOMMENDATION_MODEL,RECOMMENDATION_DESCRIPTION,rankCandidates,rankMembers,contentTokens,refreshKeyQuery} from '../services/recommendations.js';
 import {postView} from './community-extra.js';
 import {reelView} from './media-social.js';
 import {fail,validateId} from '../security.js';
 
+export async function suggestedMembers(user,{limit=8,refreshKey=''}={}){
+ const relations=await Follow.find({from:user._id,status:{$in:['accepted','requested']}}).select('to').lean();
+ const query={_id:{$nin:[user._id,...relations.map(row=>row.to),...(user.following||[])]},isPrivate:{$ne:true},isActive:{$ne:false}};
+ let people;
+ try{people=await User.aggregate([{$match:query},{$sample:{size:120}},{$project:{_id:1,...Object.fromEntries(AUTHOR_FIELDS.split(' ').map(field=>[field,1]))}}]);}
+ catch(error){if(![168,40324].includes(error.code)&&!/sample.*(?:not implemented|unsupported)|(?:unrecognized|unsupported).*sample/i.test(error.message||''))throw error;people=await User.find(query).select(AUTHOR_FIELDS).sort({createdAt:-1}).limit(120).lean();}
+ const key=refreshKey||randomBytes(12).toString('hex');
+ return rankMembers(people,{department:user.socialDepartment,refreshKey:key,limit}).map(person=>({...authorView(person),following:false,requestStatus:null,reasons:[user.socialDepartment&&person.socialDepartment===user.socialDepartment?'Shared social profile department':'Discover a campus member']}));
+}
 export function registerRecommendations(router,config) {
   router.get('/recommendations/members',config.auth,async(req,res)=>{
     if(Object.keys(req.query).some(key=>!['limit','refreshKey'].includes(key)))fail(400,'Choose supported member filters.');
     const limit=req.query.limit===undefined?8:Number(req.query.limit);if(!Number.isInteger(limit)||limit<1||limit>12)fail(400,'Choose up to 12 member suggestions.');
-    const refreshKey=refreshKeyQuery(req.query),following=await acceptedAuthors(req.user);
-    const people=await User.find({_id:{$nin:[req.user._id,...following]},isPrivate:false,isActive:{$ne:false}}).select(AUTHOR_FIELDS).sort({createdAt:-1}).limit(60).lean();
-    const shared=person=>!!req.user.socialDepartment&&person.socialDepartment===req.user.socialDepartment;
-    people.sort((a,b)=>Number(shared(b))-Number(shared(a))||refreshWeight(refreshKey,b._id)-refreshWeight(refreshKey,a._id));
-    res.json({model:RECOMMENDATION_MODEL,members:people.slice(0,limit).map(person=>({...authorView(person),reasons:[shared(person)?'Shared social profile department':'Discover a campus member']}))});
+    const refreshKey=refreshKeyQuery(req.query);
+    res.json({model:RECOMMENDATION_MODEL,members:await suggestedMembers(req.user,{limit,refreshKey})});
   });
 
   router.get('/recommendations',config.auth,async(req,res)=>{
@@ -39,9 +47,6 @@ export function registerRecommendations(router,config) {
       candidates.push({kind:type,item:type==='reel'?reelView(source,req.user):postView(source,req.user,{legacy:isLegacy}),authorId:String(source.user._id),department:source.user.socialDepartment || '',tokens,createdAt:source.createdAt,likes:source.likes?.length || 0,comments:source.comments?.length || 0,views:type==='reel'?source.views:source.views?.length || 0,viewed:hasId(source.viewedBy || source.views,req.user._id)});
     }
     const items=rankCandidates(candidates,{userId:req.user.id,following,interests,department:req.user.socialDepartment,limit,refreshKey});
-    const people=await User.find({_id:{$nin:[req.user._id,...following]},isPrivate:false,isActive:{$ne:false}}).select(AUTHOR_FIELDS).sort({createdAt:-1}).limit(60).lean();
-    const sharedDepartment=person=>!!req.user.socialDepartment && person.socialDepartment===req.user.socialDepartment;
-    people.sort((a,b)=>Number(sharedDepartment(b))-Number(sharedDepartment(a)) || refreshWeight(refreshKey,b._id)-refreshWeight(refreshKey,a._id));
-    res.json({model:RECOMMENDATION_MODEL,description:RECOMMENDATION_DESCRIPTION,items,suggestedMembers:people.slice(0,6).map(person=>({...authorView(person),reasons:[sharedDepartment(person)?'Shared social profile department':'Discover a campus member']}))});
+    res.json({model:RECOMMENDATION_MODEL,description:RECOMMENDATION_DESCRIPTION,items,suggestedMembers:await suggestedMembers(req.user,{limit:6,refreshKey})});
   });
 }

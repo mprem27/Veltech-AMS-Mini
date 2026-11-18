@@ -20,7 +20,7 @@ def parse_attendance_grid(soup):
     for table in soup.find_all('table'):
         # Work on a copy so generic readers and diagnostic headers are unchanged.
         copy = BeautifulSoup(str(table), 'html.parser').find('table')
-        for th in copy.find_all('th'):
+        for th in copy.find_all(['th','td']):
             if th.find_parent('table') is copy and th.get_text(' ', strip=True) == 'Present %':
                 th.string = 'Present percentage'
         mapping = {'course':'course','totalsession':'planned','facultysession':'faculty',
@@ -28,7 +28,7 @@ def parse_attendance_grid(soup):
                    'presentpercentage':'percentage','overall':'overall','status':'status'}
         for row, cells, columns in labeled_rows(copy, mapping, {'course','total','present','absent','percentage'}):
             cell = cells[columns['course']]
-            code_nodes, name_nodes = cell.select('div.code'), cell.select('div.name')
+            code_nodes, name_nodes = cell.select('.code'), cell.select('.name')
             if len(code_nodes) != 1 or len(name_nodes) != 1:
                 continue
             code, name = code_nodes[0].get_text(' ', strip=True), name_nodes[0].get_text(' ', strip=True)
