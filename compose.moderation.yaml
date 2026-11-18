@@ -1,0 +1,62 @@
+# Opt-in overlay for the EXISTING deployment Compose file; never a standalone stack.
+# Example: docker compose --env-file .env.production -f compose.production.yaml -f compose.moderation.yaml up -d --build
+services:
+  campus:
+    build:
+      dockerfile: docker/campus.moderation.Dockerfile
+    env_file:
+      - .private/campus.env
+      - .private/moderation.env
+    environment:
+      MODERATION_URL: http://moderation:8010
+      NO_PROXY: academic,moderation,mongo,ferretdb,postgres,localhost,127.0.0.1
+      no_proxy: academic,moderation,mongo,ferretdb,postgres,localhost,127.0.0.1
+    networks: [private]
+  moderation-models:
+    build:
+      context: .
+      dockerfile: docker/moderation.Dockerfile
+    command: ["python","-m","app.download_models"]
+    environment:
+      HF_HUB_OFFLINE: "0"
+      TRANSFORMERS_OFFLINE: "0"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    volumes:
+      - moderation-models:/models
+    restart: "no"
+    networks: [private]
+  moderation:
+    build:
+      context: .
+      dockerfile: docker/moderation.Dockerfile
+    env_file: .private/moderation.env
+    environment:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    volumes:
+      - moderation-models:/models:ro
+      - campus-media:/media:ro
+    tmpfs:
+      - /tmp:size=384m,mode=1777
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 6g
+    cpus: 2
+    networks: [private]
+    depends_on:
+      moderation-models:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request,json; assert json.load(urllib.request.urlopen('http://127.0.0.1:8010/health',timeout=3))['status']=='ready'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+    restart: unless-stopped
+volumes:
+  moderation-models:
+
+networks:
+  private:

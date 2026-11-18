@@ -49,11 +49,11 @@ const notices=state=>state.native.filter(message=>message.type==='notify');
 test('Android permission is requested only by the explicit system-alert action and denial explains Android settings',async()=>{
  const env=fixture({optedIn:false});let view;
  try{
-  view=await mount(NotificationPreferences);assert.equal(env.state.native.length,0);assert.match(text(view),/System alerts/);
-  await click(view,'Enable system alerts');assert.deepEqual(env.state.native.map(message=>message.type),['notificationPermission']);assert.equal(env.state.preferences.browserAlerts,false);assert.match(text(view),/Android settings/);
-  env.state.permission=true;await click(view,'Enable system alerts');assert.equal(env.state.preferences.browserAlerts,true);assert.match(text(view),/background|while the app is open/);
-  await click(view,'Turn off system alerts');assert.equal(env.state.preferences.browserAlerts,false);assert.equal(env.state.native.length,2);
-  await click(view,'Save alert preferences');assert.equal(env.state.registrations,0);assert.equal(env.state.webPermissions,0);assert.deepEqual(env.state.requests,[]);
+  view=await mount(NotificationPreferences);assert.equal(env.state.native.length,0);assert.match(text(view),/Phone notifications/);
+  await click(view,'Enable alerts');assert.deepEqual(env.state.native.map(message=>message.type),['notificationPermission']);assert.equal(env.state.preferences.browserAlerts,false);assert.match(text(view),/Android settings/);
+  env.state.permission=true;await click(view,'Enable alerts');assert.equal(env.state.preferences.browserAlerts,true);assert.match(text(view),/background|while the app is open/);
+  await click(view,'Turn off alerts');assert.equal(env.state.preferences.browserAlerts,false);assert.equal(env.state.native.length,2);
+  await click(view,'Save preferences');assert.equal(env.state.registrations,0);assert.equal(env.state.webPermissions,0);assert.deepEqual(env.state.requests,[]);
  }finally{if(view)await act(async()=>view.unmount());env.restore();}
 });
 
@@ -96,8 +96,8 @@ test('native alerts retain source readiness, source identities and account basel
 test('browser settings retain explicit Web Notification permission and existing push preference updates',async()=>{
  const env=fixture({native:false,optedIn:false});let view;
  try{
-  view=await mount(NotificationPreferences);assert.equal(env.state.webPermissions,0);await click(view,'Enable browser alerts');assert.equal(env.state.webPermissions,1);assert.equal(env.state.preferences.browserAlerts,true);
-  await click(view,'Save alert preferences');assert.equal(env.state.registrations,1);assert.equal(env.state.requests[0][0],'/academics/push/preferences');assert.equal(env.state.requests[0][1].body.endpoint,'https://push.example.test/device');assert.equal(env.state.native.length,0);
+  view=await mount(NotificationPreferences);assert.equal(env.state.webPermissions,0);await click(view,'Enable alerts');assert.equal(env.state.webPermissions,1);assert.equal(env.state.preferences.browserAlerts,true);
+  await click(view,'Save preferences');assert.equal(env.state.registrations,1);assert.equal(env.state.requests[0][0],'/academics/push/preferences');assert.equal(env.state.requests[0][1].body.endpoint,'https://push.example.test/device');assert.equal(env.state.native.length,0);
  }finally{if(view)await act(async()=>view.unmount());env.restore();}
 });
 

@@ -1,0 +1,36 @@
+{
+  "frontend": {
+    "tests": 563,
+    "pass": 563,
+    "fail": 0,
+    "skipped": 0
+  },
+  "campus": {
+    "tests": 525,
+    "pass": 525,
+    "fail": 0,
+    "skipped": 0
+  },
+  "android": {
+    "tests": 27,
+    "pass": 27,
+    "fail": 0,
+    "skipped": 0
+  },
+  "moderation": {
+    "tests": 22,
+    "pass": 22,
+    "fail": 0,
+    "skipped": 0
+  },
+  "academic": {
+    "tests": 272,
+    "pass": 271,
+    "fail": 0,
+    "skipped": 1
+  },
+  "total": {
+    "pass": 1408,
+    "skipped": 1
+  }
+}

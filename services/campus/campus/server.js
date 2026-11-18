@@ -1,3 +1,4 @@
+import {processModerationJobs,moderationHealth} from './services/moderation-worker.js';
 import {registerCommunityReview,CommunityPolicy,CommunityRestriction,CommunitySubmission} from './services/community-review.js';
 import {PortalRecovery} from './services/portal-recovery.js';
 import {randomUUID} from 'node:crypto';
@@ -84,7 +85,7 @@ import {AppFeedback} from './models/app-feedback.js';
 export function createCampusApp(options={}) {
   const production=options.production ?? process.env.NODE_ENV==='production';
   const cookieSecure=options.cookieSecure ?? (process.env.CAMPUS_COOKIE_SECURE===undefined?production:process.env.CAMPUS_COOKIE_SECURE==='true');
-  const config={production,cookieSecure,outageLoginEnabled:process.env.CAMPUS_OUTAGE_LOGIN_ENABLED!=='false',mail:createMailProvider(),bridgeEnabled:process.env.CAMPUS_BRIDGE_ENABLED==='true',origins:(process.env.CAMPUS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4100,http://127.0.0.1:4100').split(','),linkKey:process.env.CAMPUS_LINK_KEY,webhookSecret:process.env.RAZORPAY_WEBHOOK_SECRET,payment:razorpayProvider(process.env.RAZORPAY_KEY_ID,process.env.RAZORPAY_KEY_SECRET),academic:academicClient(process.env.ACADEMIC_API_URLS || process.env.ACADEMIC_API_URL || 'http://127.0.0.1:8000/api/v1',process.env.CAMPUS_SERVICE_KEY),...options};
+  const config={production,cookieSecure,moderationUrl:process.env.MODERATION_URL,moderationKey:process.env.MODERATION_SERVICE_KEY,outageLoginEnabled:process.env.CAMPUS_OUTAGE_LOGIN_ENABLED!=='false',mail:createMailProvider(),bridgeEnabled:process.env.CAMPUS_BRIDGE_ENABLED==='true',origins:(process.env.CAMPUS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4100,http://127.0.0.1:4100').split(','),linkKey:process.env.CAMPUS_LINK_KEY,webhookSecret:process.env.RAZORPAY_WEBHOOK_SECRET,payment:razorpayProvider(process.env.RAZORPAY_KEY_ID,process.env.RAZORPAY_KEY_SECRET),academic:academicClient(process.env.ACADEMIC_API_URLS || process.env.ACADEMIC_API_URL || 'http://127.0.0.1:8000/api/v1',process.env.CAMPUS_SERVICE_KEY),...options};
   if(production && !cookieSecure && config.origins.some(origin=>!['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname))) throw new Error('HTTP session cookies are allowed only for localhost development origins. Use secure cookies for hosted deployment.');
   const app=express();app.disable('x-powered-by');
   app.use((req,res,next)=>{req.requestId=randomUUID();res.set('X-Request-ID',req.requestId);next();});
@@ -119,6 +120,7 @@ export function createCampusApp(options={}) {
   app.use('/api/campus',router);
   registerUniversitySources(router,config);
   registerNativePush(router,config);
+  router.get('/admin/moderation-health',config.auth,async(req,res)=>{const {requireAdminAction}=await import('./services/admin-access.js');requireAdminAction(req.user,'moderation','view');res.json(await moderationHealth(config));});
   registerDownloads(router,{directory:options.downloadDirectory,dist:process.env.CAMPUS_WEB_DIST || path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../frontend/dist')});
   app.use('/api',(_req,res)=>res.status(404).json({message:'Endpoint not found'}));
   const dist=process.env.CAMPUS_WEB_DIST || path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../frontend/dist');
@@ -162,6 +164,7 @@ if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.
   await initializeMediaSocialIndexes();await initializeEventExtraModels();await initializeFormModels();
   const mail=createMailProvider();const app=createCampusApp({mail});let jobsRunning=false;
   const jobs=async()=>{if(jobsRunning)return;jobsRunning=true;try{await refreshNativeInboxes(app.locals.campusConfig);await processAdminDeliveries({mail});await expireAndArchiveStories();if(mail.configured){await processEventReceipts({mail});await processEventReminders({mail});}}catch(error){console.error('Campus scheduled job failed:',error.name);}finally{jobsRunning=false;}};
+  let scanning=false;const scan=async()=>{if(scanning)return;scanning=true;try{await processModerationJobs(app.locals.campusConfig);}catch(error){console.error('Local screening job failed:',error.name);}finally{scanning=false;}};const scanTimer=setInterval(scan,3000);scanTimer.unref();void scan();
   const timer=setInterval(jobs,60000);timer.unref();void jobs();
   app.listen(Number(process.env.CAMPUS_PORT || 4100),process.env.CAMPUS_HOST || '127.0.0.1',()=>console.log('veltech-ams-mini API started'));
 }

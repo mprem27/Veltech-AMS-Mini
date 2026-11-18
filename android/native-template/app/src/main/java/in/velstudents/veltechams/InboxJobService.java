@@ -44,9 +44,22 @@ public final class InboxJobService extends JobService {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean stopped;
     static SharedPreferences state(Context context) { return context.getSharedPreferences("campus-background-alerts", MODE_PRIVATE); }
+    static String tone(Context context) {
+        String selected="chime";
+        try { selected=new JSONObject(state(context).getString("preferences","{}")).optString("sound","chime"); } catch(Exception ignored) {}
+        return java.util.Arrays.asList("chime","bell","soft","drop","bloom","pulse","bright","gentle").contains(selected)?selected:"chime";
+    }
+    static String channelId(Context context) { return CHANNEL+"-"+tone(context); }
+    static Uri soundUri(Context context) {
+        int resource=context.getResources().getIdentifier("campus_"+tone(context),"raw",context.getPackageName());
+        return resource==0?android.provider.Settings.System.DEFAULT_NOTIFICATION_URI:Uri.parse("android.resource://"+context.getPackageName()+"/"+resource);
+    }
     static void channel(Context context) {
-        if (Build.VERSION.SDK_INT >= 26) ((NotificationManager)context.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(
-                new NotificationChannel(CHANNEL,"Campus app alerts",NotificationManager.IMPORTANCE_DEFAULT));
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel=new NotificationChannel(channelId(context),"Campus alerts · "+tone(context),NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setSound(soundUri(context),new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            ((NotificationManager)context.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(channel);
+        }
     }
     static JSONObject configure(Context context, JSONObject payload) throws Exception {
         synchronized (LOCK) {
@@ -142,8 +155,8 @@ public final class InboxJobService extends JobService {
         channel(context);
         Intent intent=new Intent(context,MainActivity.class).setData(Uri.parse(BuildConfig.DEPLOYMENT_ORIGIN+"/#/notifications")).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent destination=PendingIntent.getActivity(context,tag.hashCode(),intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        NotificationManagerCompat.from(context).notify(tag,1,new NotificationCompat.Builder(context,CHANNEL).setSmallIcon(R.drawable.ic_notification)
+        NotificationManagerCompat.from(context).notify(tag,1,new NotificationCompat.Builder(context,channelId(context)).setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("New campus notification").setContentText("Open your campus inbox to read the update.")
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(destination).setSilent(silent).build());
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(destination).setSound(soundUri(context)).setSilent(silent).build());
     }
 }

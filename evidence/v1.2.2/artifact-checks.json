@@ -1,0 +1,9 @@
+{
+  "version": "1.2.2",
+  "webFilesMatchApk": 184,
+  "apkBytes": 14221148,
+  "apkSha256": "f5a44aa3ccf692571712d81294780f8cdc2925232833c9686c0891578fb68765",
+  "logoSha256": "6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154",
+  "originalLogoByteIdentical": true,
+  "productionSigningConfigUnchanged": true
+}

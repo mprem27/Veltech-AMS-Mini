@@ -10,7 +10,7 @@ export function adminAccessGuard(req,_res,next){
  const read=['GET','HEAD','OPTIONS'].includes(req.method);let permission,action=read?'view':req.method==='DELETE'?'delete':['PATCH','PUT'].includes(req.method)?'update':'create';
  if(path.startsWith('/academic-admin/'))permission=['/academic-admin/audit-logs','/academic-admin/sms-logs'].includes(path)?'audit':read?'academics.read':'academics.write';
  else if(path==='/academic-rules' && !read || path.startsWith('/academic-rules/'))permission='academics.rules';
- else if(path.startsWith('/community/reports/admin') || path.startsWith('/admin/community'))permission='moderation';
+ else if(path.startsWith('/community/reports/admin') || path.startsWith('/admin/community') || path.startsWith('/admin/moderation'))permission='moderation';
  else if(path==='/app-feedback/manage' || path.startsWith('/app-feedback/') && !read)permission='support';
  else if(path.startsWith('/faculty-exams') || path.startsWith('/exam-plans'))permission='examinations';
  else if(path.startsWith('/academic-calendar/manage') || path.startsWith('/academic-calendar') && !read || path.startsWith('/timetable-rooms') && !read)permission='calendar';

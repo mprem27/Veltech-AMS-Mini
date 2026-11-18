@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const commentSchema = new mongoose.Schema(
   {
+    reviewSubmissionId:{type:mongoose.Schema.Types.ObjectId},
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

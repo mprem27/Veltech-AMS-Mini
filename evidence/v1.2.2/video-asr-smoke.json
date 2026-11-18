@@ -1,0 +1,17 @@
+[
+  {
+    "videoSmoke": true,
+    "durationSeconds": 3.2,
+    "frames": 3,
+    "audioExtracted": true,
+    "sceneLimit": false,
+    "seconds": 4.047963700024411
+  },
+  {
+    "localAsrSmoke": true,
+    "avVersion": "18.1.0",
+    "silentAudioSegments": 0,
+    "language": "en",
+    "seconds": 2.9365084000164643
+  }
+]

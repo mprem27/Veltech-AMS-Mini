@@ -1,0 +1,16 @@
+{
+  "version": "1.2.1",
+  "androidVersionCode": 20325,
+  "package": "in.velstudents.veltechams",
+  "testSigned": true,
+  "productionPublished": false,
+  "apkBytes": 14035641,
+  "apkSha256": "dae591d39ce4446dc2a535969336452f6ee234eaefc03391dbc2c30a2c1bc83e",
+  "matchedWebFiles": 184,
+  "logoSha256": "6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154",
+  "protectedBaseline": "89dea67",
+  "protectedFilesUnchanged": [
+    "android/config.release.json",
+    "frontend/public/assets/hybrid-logo-v236.png"
+  ]
+}

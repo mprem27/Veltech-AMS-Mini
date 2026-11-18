@@ -42,3 +42,4 @@ import './release-v113.css';
 import './release-v134.css';
 
 import './release-v121.css';
+import './release-v122.css';

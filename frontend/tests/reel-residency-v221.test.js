@@ -63,7 +63,7 @@ async function renderer(file,preview=false){
  '../context/AppPreferences':moduleUrl('export const useAppPreferences=()=>({preferences:globalThis.__reelPreferences || {autoplayReels:'+String(preview)+',dataSaver:'+String(!preview)+'}});'),
  './SocialComposer':moduleUrl("export const entityId=x=>String(x?.id || x?._id || '');export const filterStyle=()=>'';export const safeLink=()=>'';export const OverlayText=()=>null;"),
  './UI':moduleUrl(`import {createElement as h} from ${react};export const Avatar=()=>null;export const Feedback=()=>null;export const Button=({children,...p})=>h('button',p,children);export const IconButton=({children,label,...p})=>h('button',{'aria-label':label,...p},children);`),
- './Comments':empty,'./ContentMenu':empty,
+ './ConfirmDeleteDialog':empty,'./Comments':empty,'./ContentMenu':empty,
  './useMediaGesture':moduleUrl('export default ()=>({handlers:{}});'),
  './useSocialReactions':moduleUrl('export default ()=>({pending:{},act:async()=>{}});'),
  '../hooks/useNativeBack.js':moduleUrl('export default ()=>{};'),

@@ -1,4 +1,4 @@
-import {reviewPublication} from '../services/community-review.js';
+import {reviewPublication,queueComment,withdrawSubmissions} from '../services/community-review.js';
 import Story from '../../models/Story.js';
 import StoryArchive from '../../models/StoryArchive.js';
 import Reel from '../../models/Reel.js';
@@ -90,7 +90,9 @@ export function registerMediaSocial(router,config) {
     if(type==='text' && !text.trim())fail(400,'Write your text story');
     const overlay=overlayInput(req.body);
     const media=type==='text'?'':await ownedMedia(req.user,req.body.mediaId || req.body.media || req.body.mediaUrl,type);
-    const story=await Story.create({user:req.user._id,type,text:text.trim(),media,...overlay,expiresAt:new Date(Date.now()+86400000)});
+    const payload={type,text:text.trim(),media,...overlay};
+    const pending=await reviewPublication(req.user,'story',payload,config);if(pending)return res.status(202).json(pending);
+    const story=await Story.create({user:req.user._id,...payload,expiresAt:new Date(Date.now()+86400000)});
     res.status(201).json({id:story.id});
   });
   router.get('/stories/:id/views',config.auth,async(req,res)=>{
@@ -109,7 +111,7 @@ export function registerMediaSocial(router,config) {
     if(!sameId(story.user,req.user))fail(403,'Only the author can archive this story');const archive=await archiveStory(story);res.json({id:archive.id});
   });
   router.delete('/stories/:id',config.auth,async(req,res)=>{
-    validateId(req.params.id);const deleted=await Story.findOneAndDelete({_id:req.params.id,user:req.user._id});
+    validateId(req.params.id);await withdrawSubmissions(req.params.id,req.user._id);const deleted=await Story.findOneAndDelete({_id:req.params.id,user:req.user._id});
     if(!deleted)fail(404,'Your story was not found');await Comment.deleteMany({targetId:deleted._id,targetType:'story'});res.json({success:true});
   });
   router.delete('/stories/archive/:id',config.auth,async(req,res)=>{
@@ -167,6 +169,7 @@ export function registerMediaSocial(router,config) {
     if(typeof text!=='string'||!text.trim()||text.trim().length>300)fail(400,'Write a comment up to 300 characters');
     let parent=null;
     if(parentComment){validateId(parentComment);parent=await Comment.findOne({_id:parentComment,targetId:reel._id,targetType:'reel'});if(!parent)fail(400,'Reply to a comment on this reel');}
+    const pending=await queueComment(req.user,{text:text.trim(),parentId:reel.id,targetType:'reel',legacy:false,parentComment:parentComment || null},config);if(pending)return res.status(202).json(pending);
     const comment=await Comment.create({user:req.user._id,text:text.trim(),reel:reel._id,targetId:reel._id,targetType:'reel',parentComment:parentComment || null});
     const updated=await Reel.updateOne({_id:reel._id,isArchived:{$ne:true}},{$push:{comments:comment._id}});
     if(!updated.matchedCount){await Comment.deleteOne({_id:comment._id});fail(404,'Reel not found');}
@@ -186,6 +189,7 @@ export function registerMediaSocial(router,config) {
   async function editReelComment(req,res) {
     const {comment,reel}=await reelComment(req),now=new Date();assertCommentEdit(comment,req.user,now);
     const text=commentText(req.body.text);
+    const pending=await queueComment(req.user,{text,parentId:reel.id,targetType:'reel',legacy:false,baseText:comment.text},config,{editTarget:comment._id});if(pending)return res.status(202).json(pending);
     const changed=await Comment.findOneAndUpdate({_id:comment._id,user:req.user._id,targetId:reel._id,targetType:'reel',createdAt:commentEditDates(now)},{$set:{text,editedAt:now}},{returnDocument:'after',runValidators:true}).populate('user',AUTHOR_FIELDS);
     if(!changed)fail(409,'This comment was removed or its five-minute edit window ended');res.json({success:true,comment:commentView(changed,req.user,reel.user)});
   }

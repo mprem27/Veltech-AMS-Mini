@@ -1,22 +1,43 @@
-# v1.2.1 verification
+# v1.2.2 verification - 18 November 2026
 
-Recorded 17 November 2026, Asia/Calcutta, on isolated branch `codex/v1.2.1-captcha-academics-moderation` against base `89dea67`.
+## Automated checks
 
-| Current full suite | Tests | Passed | Skipped |
-| --- | ---: | ---: | ---: |
-| Frontend | 556 | 556 | 0 |
-| Campus API | 506 | 506 | 0 |
-| Academic | 272 | 271 | 1 |
-| Android policy/bridge/tooling | 27 | 27 | 0 |
+| Suite | Passed | Skipped | Failed |
+|---|---:|---:|---:|
+| Frontend | 563 | 0 | 0 |
+| Campus integration / security | 525 | 0 | 0 |
+| Academic | 271 | 1 | 0 |
+| Android JVM / generator / release checks | 27 | 0 | 0 |
+| Local moderation Python / private HTTP API / media checks | 22 | 0 | 0 |
+| Total | 1408 | 1 | 0 |
 
-**1,360 passed, one optional user-PDF fixture skipped, zero failures.** Current runtime npm audits for frontend, Campus and Android each reported zero vulnerabilities. These are advisory checks, not a security guarantee or a scan of all development tooling.
+The academic skip is an existing optional source-PDF fixture, not an authentication or marks regression. Tests use isolated/synthetic fixtures and a disposable local MongoDB; no production data was changed.
 
-Tests cover CAPTCHA text/image parsing, cookie-owned one-use challenges, mandatory primary verification and repeated rejection without authentication; option values behind duplicate semester labels; additional assessment columns and source identity storage; published percentage punctuation and chronological terms; reel-menu save/report actions; measured Android download feedback; private moderation, video limits, ownership, posting restrictions, review concurrency and idempotent notification retries. Existing academic, account/session, role, media privacy, feed and native regressions also ran.
+New checks cover model revision/threshold validation, missing score/coverage handling, automatic publication for clean author/admin content, all carousel assets, private media/profile boundaries, fail-closed retries/busy responses, competing workers and stale results, restart recovery, owner withdrawal, comments/edits/stories, account-scoped status polling, appeals, restricted cases and user reports, modal confirmation/cancellation/double taps, tone resources, bounded decoder time/output and real PCM decoding. Existing mandatory CAPTCHA, ownership, permission and academic consistency tests remain passing.
 
-Production web and Android builds succeeded. Android package `in.velstudents.veltechams`, version 1.2.1 / code 20325, min SDK 24 / target 36. Signature verification passed using the test certificate. All **184 web files** matched their APK copies byte-for-byte. The original logo and retained production configuration matched the v1.3.4 workspace bytes. Current APK hashes, signature/badging, test logs and audit JSON are in `evidence/v1.2.1`.
+Web production build and Android assembleDebug succeeded. The two opt-in Compose combinations pass `config --quiet` with isolated placeholder environment files. Web and Campus production dependency audits (`npm audit --omit=dev`) report zero advisories at the check time; Python `pip check` reports no broken requirements. This does not establish that every native/model/system package is vulnerability-free.
 
-The archive contains the full source, built web files, run guide and test-signed preview APK. The export validates APK/web coherence; final archive validation checks CRC and every manifest hash. A production update needs its original signing key. No live deployment was performed.
+## Real local model and media smoke observations
 
-The test video-duration probe is synthetic: ffprobe is not installed here, and must be available on each Campus upload host before video uploads can work. Unreviewed student posts/reels stay private; no automatic image/video classifier is configured. Human review is required by default.
+All four exact pinned model revisions loaded offline on CPU in 21.42 seconds during a smoke run. A synthetic safe English campus invitation scored toxicity 0.000515; a synthetic abusive threat scored toxicity 0.988196 and threat 0.837537. A generated benign campus poster scored NSFW 0.001121 and graphic-violence triage 0.002002. Text inferences took approximately 0.15 / 0.05 seconds and the poster approximately 1.05 seconds on this machine.
 
-Direct public AMS access returned HTTP 403 in this environment. No real university account was used, so full live record completeness and university availability remain acceptance checks. Secondary results authentication is unchanged. Browser visual review could not start because Computer Use timed out. Actual phone visuals/FPS, camera/Recents behaviour, closed-app provider delivery and production routing/load are not established by these tests. See `docs/CODE-REVIEW-v1.2.1.md` and `docs/UPGRADE-v1.2.1.md`.
+A generated 3.2-second colour/silent-audio MP4 passed real ffprobe/FFmpeg extraction: three samples, audio WAV extracted, no scene cap. The final extraction took 4.05 seconds under concurrent build/test load. Local CPU int8 Whisper decoded the extracted silence with PyAV18.1.0, produced zero speech segments and completed in 2.94 seconds. These are small smoke observations, NOT accuracy/throughput/mobile-performance benchmarks. Synthetic colour-marker fixtures, mocked OCR and controlled audio/text findings verify processing paths, not real harmful-media detection accuracy.
+
+## APK and preserved identity
+
+- Package: `in.velstudents.veltechams`; version1.2.2; versionCode20326; minSDK24/targetSDK36.
+- Test-signed preview: Android Debug certificate SHA-256 `58c2ec1e6d895ae974f57dea3a8a64783953717f1f13abcc9c61067e37136945`; APK v2 signature verified.
+- 184 bundled web files are byte-identical to the final production web build.
+- APK SHA-256: `f5a44aa3ccf692571712d81294780f8cdc2925232833c9686c0891578fb68765`.
+- Original supplied logo is byte-identical: SHA-256 `6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154`.
+- Production signing config and existing Campus Docker/Compose deployment files are unchanged. New opt-in files are separate. No production signing keys were used.
+
+## Checks requiring staging / a physical phone
+
+The Linux Docker engine was unavailable, so no container image build/start or full Linux OCR-to-publication test is claimed. Real host Tesseract and its language packs were unavailable; OCR was covered with controlled fixtures and explicit failure paths. The supplied Dockerfile includes FFmpeg and all three OCR packs, and readiness checks require them.
+
+Visual browser automation stopped because the helper could not confidently identify the current URL. React interaction/render tests and the scoped stacking regression pass; no new visual screenshot verification is claimed. Physical-phone notification sounds/delivery, OEM battery restrictions, camera/Recents behaviour and real AMS CAPTCHA/records were not exercised with student credentials. Verify these on staging and representative phones before broad release.
+
+Generic classifiers and sampled frames cannot guarantee detection, multilingual accuracy, legal classification or zero false positives/negatives. Use the supplied private calibration/evaluation tool and institutional review process. An APK signed with a different production key needs the original signing workflow; do not uninstall student data to force a preview install.
+
+Detailed raw test/build logs, dependency audits, model smoke observations, signature/metadata and asset checks are under `evidence/v1.2.2/`. Nothing was pushed, deployed or published.

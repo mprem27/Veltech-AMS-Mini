@@ -1,0 +1,8 @@
+{
+  "composeProductionOverlay": "configuration validation passed using isolated placeholders",
+  "composeTunnelOverlay": "configuration validation passed using isolated placeholders",
+  "dockerImageBuild": "not run - Docker Desktop Linux engine unavailable",
+  "realOcr": "not run - host Tesseract/language packs unavailable",
+  "visualBrowserCheck": "blocked by computer-use URL confidence policy",
+  "physicalDeviceAndLiveAms": "not run; requires staging validation"
+}

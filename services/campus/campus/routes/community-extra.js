@@ -1,3 +1,4 @@
+import {queueComment} from '../services/community-review.js';
 import {duplicateKey} from '../security.js';
 import User from '../../models/User.js';
 import Follow from '../../models/Follow.js';
@@ -140,6 +141,7 @@ export function registerCommunityExtras(router,config) {
     const comment=legacy?await Comment.findOne({_id:req.params.commentId,targetId:post._id,targetType:'post'}):post.comments.id(req.params.commentId);
     if(!comment || (legacy&&!hasId(post.comments,comment._id)))fail(404,'Comment not found');
     const now=new Date();assertCommentEdit(comment,req.user,now);const text=commentText(req.body.text,legacy?300:500);
+    const pending=await queueComment(req.user,{text,parentId:post.id,targetType:'post',legacy,baseText:comment.text},config,{editTarget:comment._id});if(pending)return res.status(202).json(pending);
     let changed;
     if(legacy)changed=await Comment.findOneAndUpdate({_id:comment._id,user:req.user._id,targetId:post._id,targetType:'post',createdAt:commentEditDates(now)},{$set:{text,editedAt:now}},{returnDocument:'after',runValidators:true}).populate('user',AUTHOR_FIELDS);
     else {

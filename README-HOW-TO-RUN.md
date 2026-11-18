@@ -1,3 +1,7 @@
+# v1.2.2 update
+
+For the latest merge, Android preview and optional local moderation setup, start with [UPGRADE-v1.2.2](docs/UPGRADE-v1.2.2.md) and [MODERATION-v1.2.2](docs/MODERATION-v1.2.2.md). The existing platform instructions below retain their original deployment topology.
+
 > Current release: **v1.2.1 / Android preview 20325**. Read [the v1.2.1 upgrade guide](docs/UPGRADE-v1.2.1.md) first. The notes below include historical releases; use the current preview configuration and APK filename, not an older version's example.
 
 # Veltech Mini AMS 1.2.1 — Run guide

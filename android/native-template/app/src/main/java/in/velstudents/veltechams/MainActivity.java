@@ -228,7 +228,7 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
         try {
             InboxJobService.channel(this);
             Intent intent = Build.VERSION.SDK_INT >= 26 ? new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID,"campus-foreground")
+                .putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID,InboxJobService.channelId(this))
                 : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()));
             externalBrowserActive=true;startActivity(intent);done.complete(result("opened",true),null);
         } catch(Exception error){done.complete(null,"Open Android Settings, Apps, Veltech mini, Notifications to choose a sound.");}
@@ -361,12 +361,12 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
         String url = policy.notificationUrl(payload.has("url") ? NativeBridge.string(payload,"url",2048) : "#/home");
         if (!notificationState().equals("granted")) { done.complete(result("shown",false),null); return; }
         NotificationManager manager = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(NOTIFICATION_CHANNEL,"Campus app alerts",NotificationManager.IMPORTANCE_DEFAULT));
+        InboxJobService.channel(this);
         Intent intent = new Intent(this,MainActivity.class).setData(Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent destination = PendingIntent.getActivity(this,tag.hashCode(),intent,PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        NotificationCompat.Builder notification = new NotificationCompat.Builder(this,NOTIFICATION_CHANNEL).setSmallIcon(R.drawable.ic_notification)
+        NotificationCompat.Builder notification = new NotificationCompat.Builder(this,InboxJobService.channelId(this)).setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title).setContentText(body).setContentIntent(destination).setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                .setSilent(payload.optBoolean("silent",false));
+                .setSound(InboxJobService.soundUri(this)).setSilent(payload.optBoolean("silent",false));
         NotificationManagerCompat.from(this).notify(tag,1,notification.build()); done.complete(result("shown",true),null);
     }
 
