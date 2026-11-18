@@ -43,7 +43,7 @@ def bind_verified_account(db, identity):
     if not user or user.get('campusUserId') not in (None, identity['campusId']):
         raise HTTPException(403, 'Only the verified student account can be migrated.')
     try:
-        changed = users.update_one({'_id': academic_id, '$or': [{'campusUserId': {'$exists': False}}, {'campusUserId': None}, {'campusUserId': identity['campusId']}]}, {'$set': {'campusUserId': identity['campusId'], 'updatedAt': utc_now()}})
+        changed = users.update_one({'_id': academic_id, 'active': True, 'role': 'student', '$or': [{'campusUserId': {'$exists': False}}, {'campusUserId': None}, {'campusUserId': identity['campusId']}]}, {'$set': {'campusUserId': identity['campusId'], 'updatedAt': utc_now()}})
     except DuplicateKeyError:
         raise HTTPException(409, 'This campus account already owns another workspace.')
     if not changed.matched_count: raise HTTPException(409, 'The workspace ownership changed. Retry verification.')
