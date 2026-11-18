@@ -1,6 +1,8 @@
 import importlib.util
 import os
 import unittest
+from unittest.mock import patch,AsyncMock
+from app.utils.dates import utc_now
 from concurrent.futures import ThreadPoolExecutor
 from bson import ObjectId
 from fastapi import FastAPI
@@ -97,3 +99,61 @@ class CampusBridgeTests(unittest.TestCase):
             result = list(pool.map(lambda _: campus_session(self.db, self.body), range(4)))
         self.assertEqual(len({item['user']['id'] for item in result}), 1)
         self.assertEqual(self.db.users.count_documents({}), 1)
+
+    def direct_ams_record(self,**changes):
+        user={'email':'internal-alias@portal.invalid','portalVerifiedPrincipal':'vtu5566777','portalPrincipalVerifiedAt':utc_now(),'portalUsername':'vtu5566777','role':'student','active':True,**changes}
+        user['_id']=self.db.users.insert_one(user).inserted_id
+        return user,{'campusId':self.body['campusId'],'academicId':str(user['_id']),'portalPrincipal':'VTU5566777'}
+
+    def test_direct_ams_record_deletes_by_exact_verified_principal_without_legacy_binding(self):
+        user,body=self.direct_ams_record();other=self.db.users.insert_one({'email':'other@example.edu','role':'student','active':True}).inserted_id
+        self.db.notifications.insert_many([{'studentId':str(user['_id'])},{'studentId':str(other)}])
+        self.assertEqual(self.post(body,'/campus/bridge/purge-account').status_code,200)
+        self.assertIsNone(self.db.users.find_one({'_id':user['_id']}));self.assertIsNotNone(self.db.users.find_one({'_id':other}));self.assertEqual(self.db.notifications.count_documents({'studentId':str(other)}),1)
+        self.assertEqual(self.post(body,'/campus/bridge/purge-account').status_code,200)
+
+    def test_disabled_direct_ams_account_can_be_retried_without_new_student_login(self):
+        user,body=self.direct_ams_record(active=False)
+        self.assertEqual(self.post(body,'/campus/bridge/purge-account').status_code,200)
+        self.assertIsNone(self.db.users.find_one({'_id':user['_id']}))
+
+    def test_matching_principal_never_overrides_a_different_explicit_owner(self):
+        user,body=self.direct_ams_record(campusUserId=str(ObjectId()))
+        self.assertEqual(self.post(body,'/campus/bridge/purge-account').status_code,409)
+        self.assertTrue(self.db.users.find_one({'_id':user['_id']})['active'])
+
+    def test_unbound_record_cannot_be_deleted_by_email_username_or_unverified_principal(self):
+        for changes in [{'portalVerifiedPrincipal':None},{'portalPrincipalVerifiedAt':None},{'role':'admin'}]:
+            self.db.users.delete_many({});user,body=self.direct_ams_record(**changes)
+            self.assertEqual(self.post(body,'/campus/bridge/purge-account').status_code,409)
+            self.assertTrue(self.db.users.find_one({'_id':user['_id']})['active'])
+
+    def test_unbound_record_requires_the_exact_verified_principal_and_service_key(self):
+        user,body=self.direct_ams_record()
+        self.assertEqual(self.post(body,'/campus/bridge/purge-account',headers={}).status_code,403)
+        self.assertEqual(self.post({**body,'portalPrincipal':'vtu9999999'},'/campus/bridge/purge-account').status_code,409)
+        without={key:value for key,value in body.items() if key!='portalPrincipal'}
+        self.assertEqual(self.post(without,'/campus/bridge/purge-account').status_code,409)
+        self.assertTrue(self.db.users.find_one({'_id':user['_id']})['active'])
+
+    def test_ownership_is_rechecked_after_waiting_for_active_sync_cancellation(self):
+        user,body=self.direct_ams_record();self.db.notifications.insert_one({'studentId':str(user['_id'])})
+        async def change_owner(_sid):self.db.users.update_one({'_id':user['_id']},{'$set':{'campusUserId':str(ObjectId())}})
+        from app.services.ams.active_sessions import active_ams_sessions
+        with patch.object(active_ams_sessions,'revoke',new=AsyncMock(side_effect=change_owner)):
+            self.assertEqual(self.post(body,'/campus/bridge/purge-account').status_code,409)
+        self.assertIsNotNone(self.db.users.find_one({'_id':user['_id']}));self.assertEqual(self.db.notifications.count_documents({'studentId':str(user['_id'])}),1)
+
+    def test_migration_cannot_acquire_ownership_after_concurrent_account_deactivation(self):
+        from app.services.campus_bridge import bind_verified_account
+        from fastapi import HTTPException
+        real=self.db.users;record=real.insert_one({'email':self.body['email'],'role':'student','active':True}).inserted_id
+        class ChangedUsers:
+            def find_one(inner,*args,**kwargs):return real.find_one(*args,**kwargs)
+            def update_one(inner,query,update):
+                real.update_one({'_id':record},{'$set':{'active':False}})
+                return real.update_one(query,update)
+        class ChangedDatabase:
+            def __getitem__(inner,name):return ChangedUsers()
+        with self.assertRaises(HTTPException) as failure:bind_verified_account(ChangedDatabase(),{**self.body,'academicId':str(record)})
+        self.assertEqual(failure.exception.status_code,409);self.assertNotIn('campusUserId',real.find_one({'_id':record}))

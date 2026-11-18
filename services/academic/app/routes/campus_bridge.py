@@ -69,19 +69,38 @@ class AccountPurge(BaseModel):
     model_config=ConfigDict(extra='forbid')
     campusId:str=Field(pattern=r'^[a-f0-9]{24}$')
     academicId:str=Field(pattern=r'^[a-f0-9]{24}$')
+    portalPrincipal:str|None=Field(default=None,pattern=r'^[Vv][Tt][Uu][0-9]{3,12}$')
 
 @router.post('/purge-account',dependencies=[Depends(require_service)])
 async def purge_account(body:AccountPurge,db=Depends(get_db)):
     from bson import ObjectId
-    own={'_id':ObjectId(body.academicId),'campusUserId':body.campusId}
-    user=db.users.find_one({'_id':ObjectId(body.academicId)})
+    identity={'_id':ObjectId(body.academicId)}
+    user=db.users.find_one(identity)
     if not user:return {'deleted':True}
-    if user.get('campusUserId')!=body.campusId:raise HTTPException(409,'Academic workspace ownership does not match.')
+    binding=user.get('campusUserId')
+    if binding is not None:
+        # A different explicit owner is never overridden by portal or email data.
+        if binding!=body.campusId:raise HTTPException(409,'Academic workspace ownership does not match.')
+        own={**identity,'campusUserId':body.campusId}
+    else:
+        # Direct AMS login predates campusUserId binding. Both services must hold
+        # the same upstream-verified principal AND the same academic object ID.
+        # An email match, portalUsername or caller-selected ID is insufficient.
+        principal=user.get('portalVerifiedPrincipal')
+        if user.get('role')!='student' or not user.get('portalPrincipalVerifiedAt') or not isinstance(principal,str) or not body.portalPrincipal or principal.casefold()!=body.portalPrincipal.casefold():
+            raise HTTPException(409,'Academic workspace ownership does not match.')
+        own={**identity,'campusUserId':None,'role':'student','portalVerifiedPrincipal':principal,'portalPrincipalVerifiedAt':user['portalPrincipalVerifiedAt']}
+    # Disable only the verified record before waiting for source-job cancellation.
+    if not db.users.update_one(own,{'$set':{'active':False}}).matched_count:
+        raise HTTPException(409,'Academic workspace ownership changed. Retry deletion.')
     from app.services.ams.active_sessions import active_ams_sessions
     await active_ams_sessions.revoke(body.academicId)
-    # The student document owns the academic snapshot and encrypted source state.
-    db.users.update_one(own,{'$set':{'active':False}})
+    # Recheck after the await: a changed owner must never lose private records.
+    if not db.users.find_one(own):
+        if not db.users.find_one(identity):return {'deleted':True}
+        raise HTTPException(409,'Academic workspace ownership changed. Retry deletion.')
     for collection in ('notifications','push_subscriptions','refresh_tokens'):
         db[collection].delete_many({'studentId':body.academicId})
-    db.users.delete_one(own)
+    if not db.users.delete_one(own).deleted_count:
+        raise HTTPException(409,'Academic workspace ownership changed. Retry deletion.')
     return {'deleted':True}

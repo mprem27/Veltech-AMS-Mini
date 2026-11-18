@@ -24,7 +24,13 @@ export async function permanentlyDeleteAccount(actor,targetId,body,config){
  await User.updateOne({_id:uid},{$set:{isActive:false}});
  await Session.deleteMany({user:uid});
  if(link){if(!config.academic?.internal)fail(503,'Academic cleanup is unavailable. The account is disabled; retry deletion when the academic service is connected.');
-  await config.academic.internal('/campus/bridge/purge-account',{campusId:String(uid),academicId:link.academicId});
+  // Direct AMS accounts carry an immutable verified principal rather than the
+  // older bridge's campusUserId. Send it only from the persisted verified link,
+  // including on retries after the account was disabled. Never infer by email.
+  if(target.portalAcademicId && target.portalAcademicId!==link.academicId)fail(409,'The academic connection points to a different workspace. Deletion was stopped; the account remains disabled.');
+  const portal=target.portalOnly===true && target.role==='student' && target.portalPrincipalVerifiedAt && target.portalAcademicId===link.academicId && /^vtu[0-9]{3,12}$/i.test(target.portalPrincipal || '');
+  const result=await config.academic.internal('/campus/bridge/purge-account',{campusId:String(uid),academicId:link.academicId,...(portal?{portalPrincipal:target.portalPrincipal}:{})},{nodeId:link.sourceNode});
+  if(result?.deleted!==true)fail(502,'Academic cleanup was not confirmed. The account remains disabled; retry after the academic service is updated.');
  }
  const media=await CampusMedia.find({owner:uid}),store=createMediaStore(config);
  for(const item of media){try{await fs.unlink(store.pathFor(item));}catch(error){if(error.code!=='ENOENT')throw error;}}
@@ -34,7 +40,7 @@ export async function permanentlyDeleteAccount(actor,targetId,body,config){
   CampusNativePushDevice:{user:uid},CampusNativePushDelivery:{user:uid},CampusNativeSourcePoll:{user:uid},
   CampusPost:{user:uid},Post:{user:uid},Reel:{user:uid},Story:{user:uid},StoryArchive:{user:uid},Comment:{user:uid},
   Follow:{$or:[{from:uid},{to:uid}]},Notification:{$or:[{toUser:uid},{fromUser:uid}]},
-  CampusCommunityReport:{reporter:uid},EventRegistration:{user:uid}
+  CampusCommunityReport:{reporter:uid},CampusCommunitySubmission:{owner:uid},CampusCommunityRestriction:{user:uid},EventRegistration:{user:uid}
  };
  for(const [name,query] of Object.entries(queries)){const model=mongoose.models[name];if(model)await model.deleteMany(query);}
  await CampusPost.updateMany({},{$pull:{likes:uid,savedBy:uid,comments:{user:uid}}});
