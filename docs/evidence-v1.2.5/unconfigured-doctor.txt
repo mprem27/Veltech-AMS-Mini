@@ -1,0 +1,6 @@
+{
+  "configured": false,
+  "ready": false,
+  "code": "configuration_missing",
+  "message": "Content checking is not configured on the Campus service."
+}

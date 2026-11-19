@@ -21,7 +21,7 @@ def parse_attendance_grid(soup):
         # Work on a copy so generic readers and diagnostic headers are unchanged.
         copy = BeautifulSoup(str(table), 'html.parser').find('table')
         for th in copy.find_all(['th','td']):
-            if th.find_parent('table') is copy and th.get_text(' ', strip=True) == 'Present %':
+            if th.find_parent('table') is copy and re.sub(r'\s+','',th.get_text(' ',strip=True)).casefold()=='present%':
                 th.string = 'Present percentage'
         mapping = {'course':'course','totalsession':'planned','facultysession':'faculty',
                    'studentsession':'total','present':'present','absent':'absent',
@@ -29,9 +29,15 @@ def parse_attendance_grid(soup):
         for row, cells, columns in labeled_rows(copy, mapping, {'course','total','present','absent','percentage'}):
             cell = cells[columns['course']]
             code_nodes, name_nodes = cell.select('.code'), cell.select('.name')
-            if len(code_nodes) != 1 or len(name_nodes) != 1:
-                continue
-            code, name = code_nodes[0].get_text(' ', strip=True), name_nodes[0].get_text(' ', strip=True)
+            if len(code_nodes)==1 and len(name_nodes)==1:
+                code,name=code_nodes[0].get_text(' ',strip=True),name_nodes[0].get_text(' ',strip=True)
+            elif not code_nodes and not name_nodes:
+                parts=cell.get_text('\n',strip=True).splitlines()
+                single=re.fullmatch(r'(\S{2,40})\s+[-:]\s+(.{1,200})',cell.get_text(' ',strip=True))
+                if len(parts)==2:code,name=parts
+                elif single:code,name=single.groups()
+                else:continue
+            else:continue
             if not COURSE_CODE.fullmatch(code) or not name:
                 continue
             if not all(re.fullmatch(r'\d{1,9}', row[key]) for key in ('total','present','absent')):
@@ -54,12 +60,12 @@ def parse_attendance_grid(soup):
             continue
         headers = own_cells(rows[0])
         labels = [cell.get_text(' ', strip=True) for cell in headers]
-        if (not 2 <= len(headers) <= 21 or not all(cell.name == 'th' for cell in headers)
-                or labels[0] != 'Date' or labels[1:] != [f'HR {n}' for n in range(1,len(headers))]):
+        if (not 2 <= len(headers) <= 21 or not all(cell.name in {'th','td'} for cell in headers)
+                or labels[0].casefold()!='date' or [re.sub(r'\s+','',label).upper() for label in labels[1:]] != [f'HR{n}' for n in range(1,len(headers))]):
             continue
         for row in rows[1:4001]:
             cells = own_cells(row)
-            if len(cells) != len(headers) or 'date-column' not in cells[0].get('class',[]):
+            if len(cells)!=len(headers) or any(cell.find('table') for cell in cells):
                 continue
             try:
                 # Verified on this particular date/hour layout, not guessed for
@@ -73,7 +79,8 @@ def parse_attendance_grid(soup):
                     continue
                 status = {'P':'present','A':'absent','OD':'on-duty'}[mark[2]]
                 classes = set(cell.get('class',[]))
-                if status not in classes or classes & {'present','absent','on-duty','no-class'} != {status}:
+                known=classes & {'present','absent','on-duty','no-class'}
+                if known and known!={status}:
                     continue
                 records.append({'subjectCode':mark[1],'subjectName':names[mark[1]],'date':date,
                                 'period':str(period),'status':status})

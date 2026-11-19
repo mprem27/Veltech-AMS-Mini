@@ -1,6 +1,6 @@
-# v1.2.4 update
+# v1.2.5 update
 
-Current delivery: **v1.2.4 / Android test preview 20328**. Start with [the merge/run guide](docs/UPGRADE-v1.2.4.md), [release notes](docs/RELEASE-v1.2.4.md), [code review](docs/CODE-REVIEW-v1.2.4.md) and [current verification](docs/VERIFICATION.md). Stories publish directly; only flagged post/reel checks enter review. Failed checks remain private for retry. Preserve your existing database, private configuration and production signing key. Older version notes below are historical.
+Current delivery: **v1.2.5 / Android test preview 20329**. Read [the merge/run guide](docs/UPGRADE-v1.2.5.md), [AWS content-check recovery](docs/MODERATION-RECOVERY-v1.2.5.md), [release notes](docs/RELEASE-v1.2.5.md) and [verification](docs/VERIFICATION.md). The unavailable-checker screenshot requires the server worker to be configured and ready; an APK alone cannot enable it. Saved eligible checks resume automatically after recovery. Stories remain direct. [AWS/Azure planning](deploy/multicloud/README.md) is opt-in; Azure is not created and no live routing was changed. The new features use free/open-source software and no paid AI or load-balancing service; read [hosting limits](docs/FREE-SELF-HOSTING-v1.2.5.md). Preserve your private configuration, data and production signing key. Older notes below are historical.
 
 # Veltech Mini AMS v1.2.2
 
@@ -26,11 +26,11 @@ For an existing installation, back up and retain its configuration, keys, upload
 
 - Source for React/Vite, Campus Node API, Academic FastAPI and the existing Android shell.
 - Compiled web files under `frontend/dist` in the full delivery ZIP.
-- `android/out/veltech-ams-mini-v1.2.4-preview.apk` and its SHA-256 receipt.
+- `android/out/veltech-ams-mini-v1.2.5-preview.apk` and its SHA-256 receipt.
 - Community tabs above Stories, retained campus bottom navigation, consistent photo/reel cards and an embedded Reels page.
 - Readable phone credit/results cards, settings switches, account identity fixes, custom event questions and admin-editable feedback topics.
 
-The APK is a **test-signed preview** using package `in.velstudents.veltechams`, version **1.2.4 / 20328**. A compatible update to the existing installed app requires the original private signing key. The matching backend must be deployed for connected features; this delivery does not publish to production.
+The APK is a **test-signed preview** using package `in.velstudents.veltechams`, version **1.2.5 / 20329**. A compatible update to the existing installed app requires the original private signing key. The matching backend must be deployed for connected features; this delivery does not publish to production.
 
 AMS remains the authority for student data and its CAPTCHA. A fresh student login normally verifies AMS. During a college outage, recently verified students may use bounded application access with their last verified password and a fresh app code; this does not create an AMS session. No CAPTCHA bypass, uninterrupted university session, physical-phone acceptance or impossible-to-hack guarantee is claimed.
 

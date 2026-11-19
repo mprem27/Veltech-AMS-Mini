@@ -55,7 +55,7 @@ export async function validatePublicationMedia(user,kind,payload){
 }
 export async function approveDirectMedia(user,assets,ids){
  const {CampusMedia}=await import('./media-store.js');
- if(assets.some(item=>item.moderationRestricted)||await CommunitySubmission.exists({mediaIds:{$in:ids},restricted:true,state:{$in:['pending','approving','rejected']}}))fail(403,'This file is restricted and cannot be published.');
+ if(assets.some(item=>item.moderationRestricted)||await CommunitySubmission.exists({mediaIds:{$in:ids},restricted:true,state:{$in:['pending','approving','rejected']}}))throw Object.assign(new Error('This file is restricted and cannot be published.'),{status:403,restrictedMedia:true});
  if(ids.length)await CampusMedia.updateMany({_id:{$in:ids},owner:user._id,moderationRestricted:{$ne:true}},{$set:{screeningState:'approved',screenedAt:new Date()}});
 }
 export async function reviewPublication(user,kind,payload,config,{editTarget,legacy=false,targetId}={}){
@@ -78,7 +78,7 @@ export async function reviewPublication(user,kind,payload,config,{editTarget,leg
  const configured=!!config.moderationUrl && typeof config.moderationKey==='string' && config.moderationKey.length>=32;
  const restricted=assets.some(item=>item.moderationRestricted);
  const row=await CommunitySubmission.create({restricted,owner:user._id,kind,operation:editTarget?'edit':'create',target:targetId || editTarget || new mongoose.Types.ObjectId(),payload,mediaIds:ids,scanState:restricted?'complete':configured?'queued':'failed',scanNextAt:new Date(),reviewReady:restricted,moderationDetails:restricted?{flags:['child_safety_concern']}:configured?undefined:{flags:['screening_not_configured']}});
- return {pendingReview:true,id:String(row._id),status:restricted?'review':configured?'checking':'failed',message:restricted?'This content needs campus review.':configured?'Your content is being checked before publishing.':'Content checking is unavailable. Your submission is saved privately for retry.'};
+ return {pendingReview:true,id:String(row._id),status:restricted?'review':configured?'checking':'failed',message:restricted?'This content needs campus review.':configured?'Your content is being checked before publishing.':'Your submission is saved privately. Content checking will retry automatically when the service is ready.'};
 }
 export async function queueComment(user,payload,config,{editTarget}={}){
  const verdict=config.reviewPublication?await config.reviewPublication({user,kind:'comment',payload,assets:[]}):null;
@@ -97,13 +97,13 @@ export async function finalizeSubmission(row,actor,{approve=true,reason=''}={}){
   let removed=false;
   if(approve){
    const owner=await User.findOne({_id:row.owner,isActive:{$ne:false}});if(!owner)fail(409,'The author account is no longer active.');
-   await validatePublicationMedia(owner,row.kind,row.payload);removed=(await publishSubmission(row,owner))?.removed===true;
+   const {assets,ids}=await validatePublicationMedia(owner,row.kind,row.payload);if(!actor)await approveDirectMedia(owner,assets,ids);removed=(await publishSubmission(row,owner))?.removed===true;
   }
   await CommunitySubmission.updateOne(fence,{$set:{state:approve?'approved':'rejected',reviewedBy:actor?._id,reason,notificationPending:!removed && !['asset','comment'].includes(row.kind),...(row.appeal?.status==='open'?{'appeal.status':'resolved'}:{})},$unset:{lease:1,leaseUntil:1}});
   await Audit.create({actor:actor?._id,action:actor?'community.review.'+(approve?'approve':'reject'):'community.scan.'+(approve?'approve':'reject'),target:row.id,details:reason});
   await deliverReviewNotifications(row.owner).catch(()=>{});
   return {reviewed:true,state:approve?'approved':'rejected'};
- }catch(error){await CommunitySubmission.updateOne(fence,{$set:{state:'pending',reviewReady:true},$unset:{lease:1,leaseUntil:1}});throw error;}
+ }catch(error){await CommunitySubmission.updateOne(fence,{$set:{state:'pending',reviewReady:!!actor||!!error.restrictedMedia,...(actor?{}:error.restrictedMedia?{scanState:'complete',restricted:true,'moderationDetails.flags':['child_safety_concern']}:{scanState:'failed','moderationDetails.flags':['publication_failed'],'moderationDetails.errorCode':'publication_failed'})},$unset:{lease:1,leaseUntil:1}});throw error;}
 }
 
 export async function deliverReviewNotifications(owner){

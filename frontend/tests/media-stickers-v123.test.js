@@ -43,3 +43,11 @@ test('selecting a sticker in the preview edits that same layer in the text tools
  await act(async()=>view.root.findByProps({'aria-label':'Selected overlay text'}).props.onChange({target:{value:'Edited sticker'}}));assert.equal(saved.text,'Main caption');assert.equal(saved.textStickers[0].text,'Edited sticker');
  }finally{await act(async()=>view.unmount());}
 });
+
+test('a story text layer edits on tap or keyboard but not after dragging',async()=>{
+ let edits=0,view;await act(async()=>{view=create(React.createElement(DraggableOverlay,{draft:{text:'Campus'},setDraft:()=>{},onEdit:()=>edits++}));});
+ try{const button=view.root.findByType('button'),target={parentElement:{getBoundingClientRect:()=>({left:0,top:0,width:200,height:400})},setPointerCapture(){}},event=x=>({button:0,pointerId:1,clientX:x,clientY:100,preventDefault(){},currentTarget:target});
+ await act(async()=>button.props.onPointerDown(event(20)));await act(async()=>button.props.onPointerUp(event(20)));await act(async()=>button.props.onClick({detail:1}));assert.equal(edits,1);
+ await act(async()=>button.props.onPointerDown(event(20)));await act(async()=>button.props.onPointerMove(event(80)));await act(async()=>button.props.onPointerUp(event(80)));await act(async()=>button.props.onClick({detail:1}));assert.equal(edits,1);await act(async()=>button.props.onClick({detail:0}));assert.equal(edits,2);
+ }finally{await act(async()=>view.unmount());}
+});

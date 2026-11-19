@@ -8,20 +8,18 @@ import {checkedScanReport,moderationDecision} from '../../../../shared/moderatio
 import {createNotification} from './notifications.js';
 import {Audit} from '../models.js';
 
-export function serviceUrl(config,endpoint){
- const url=new URL(config.moderationUrl);
- if(url.username || url.password || url.search || url.hash || !['http:','https:'].includes(url.protocol) || url.protocol==='http:' && !['moderation','localhost','127.0.0.1','[::1]'].includes(url.hostname))throw new Error('Use a private local moderation service or an authenticated HTTPS endpoint.');
- url.pathname=endpoint;return url;
+import {serviceUrl,jsonResponse,moderationHealth} from './moderation-transport.js';
+export {serviceUrl,moderationHealth} from './moderation-transport.js';
+const recoveryHealth=new WeakMap();
+async function checkerReady(config){
+ let health=recoveryHealth.get(config);if(!health||health.until<Date.now()){const value=config.moderationScan?{ready:true}:await moderationHealth(config);health={...value,until:Date.now()+15000};recoveryHealth.set(config,health);}return health.ready;
 }
-async function jsonResponse(response){
- if(!response.ok || !response.headers.get('content-type')?.includes('application/json'))throw Object.assign(new Error('local_screening_unavailable'),{busy:response.status===429});
- const reader=response.body.getReader();let size=0;const chunks=[];
- try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>131072)throw new Error('screening_response_limit');chunks.push(value);}}finally{await reader.cancel().catch(()=>{});}
- return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-}
-export async function moderationHealth(config){
- if(!config.moderationUrl || typeof config.moderationKey!=='string' || config.moderationKey.length<32)return {configured:false,ready:false};
- try{const response=await fetch(serviceUrl(config,'/health'),{redirect:'error',signal:AbortSignal.timeout(3000),headers:{'X-Moderation-Key':config.moderationKey}});const value=await jsonResponse(response);return {configured:true,ready:value.status==='ready',localInference:value.localInference===true};}catch{return {configured:true,ready:false};}
+async function recoverSavedCheck(config){
+ const row=await CommunitySubmission.findOne({state:'pending',scanState:'failed',restricted:{$ne:true},'moderationDetails.flags':{$in:['screening_not_configured','screening_failed']},'moderationDetails.errorCode':{$nin:['media_unavailable','invalid_media','media_changed']},$or:[{scanNextAt:{$lte:new Date()}},{scanNextAt:{$exists:false}}]}).select('_id');
+ if(!row)return;
+ if(!await checkerReady(config))return;
+ const updated=await CommunitySubmission.updateOne({_id:row._id,state:'pending',scanState:'failed',restricted:{$ne:true}},{$set:{scanState:'queued',scanAttempts:0,scanNextAt:new Date(),reviewReady:false}});
+ if(updated.modifiedCount)await Audit.create({action:'community.scan.recovered',target:String(row._id),details:'Saved content automatically queued after checker recovery.'});
 }
 async function assetsFor(row,config){
  const root=path.resolve(config.mediaDirectory || config.mediaDir || process.env.CAMPUS_MEDIA_DIR || '.campus-media');
@@ -48,6 +46,7 @@ export async function processModerationJobs(config){
   return 1;
  }
  if(!config.moderationUrl || typeof config.moderationKey!=='string' || config.moderationKey.length<32)return 0;
+ await recoverSavedCheck(config);
  // Resume a crash between persisted scan results and publication. Never reclaim an active publication.
  const completed=await CommunitySubmission.findOne({state:'pending',scanState:'complete',reviewReady:false}).select('+payload +moderationDetails');
  if(completed){
@@ -62,6 +61,8 @@ export async function processModerationJobs(config){
   }catch{await CommunitySubmission.updateOne({_id:ready._id,state:'approving',lease:publicationLease},{$set:{state:'pending',reviewReady:false,scanState:'failed'},$unset:{lease:1}});}
   return 1;
  }
+ // Wait through cold starts/outages without spending a submission's attempts.
+ if(!await checkerReady(config))return 0;
  const now=new Date(),lease=crypto.randomBytes(20).toString('hex');
  // Only inference leases may be reclaimed: inference never publishes or writes media.
  // Every returned result is fenced to this exact claim before a publication claim.
@@ -87,8 +88,9 @@ export async function processModerationJobs(config){
   if(ready)await finalizeSubmission(ready,null,{approve:decision.decision==='approved',reason:decision.decision==='approved'?'Approved by local campus screening.':'Content did not meet the configured community guidelines.'});
   return 1;
  }catch(error){
+  const permanent=['media_missing','invalid_media','media_changed'].includes(error.message),errorCode=permanent?'media_unavailable':'local_screening_failed';
   const attempts=error.busy?Math.max(0,(row.scanAttempts || 1)-1):row.scanAttempts || 1,failed=!error.busy && attempts>=3;
-  await CommunitySubmission.updateOne(fence,{$set:{scanAttempts:attempts,scanState:failed?'failed':'queued',reviewReady:false,scanNextAt:new Date(Date.now()+Math.min(300000,15000*2**attempts)),moderationDetails:{flags:['screening_failed'],errorCode:'local_screening_failed',checkedAt:new Date()}},$unset:{scanLease:1,scanLeaseUntil:1}});
+  await CommunitySubmission.updateOne(fence,{$set:{scanAttempts:attempts,scanState:failed?'failed':'queued',reviewReady:false,scanNextAt:new Date(Date.now()+Math.min(300000,15000*2**attempts)),moderationDetails:{flags:['screening_failed'],errorCode,checkedAt:new Date()}},$unset:{scanLease:1,scanLeaseUntil:1}});
   await Audit.create({action:'community.scan.retry',target:row.id,details:JSON.stringify({attempts,heldForReview:false,awaitingScreeningRecovery:failed})});return 1;
  }
 }

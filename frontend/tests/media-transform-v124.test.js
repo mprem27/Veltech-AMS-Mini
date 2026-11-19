@@ -30,3 +30,13 @@ test('the actual touch surface supports two captured fingers and releases the ge
  await act(async()=>surface.props.onPointerMove({pointerId:2,clientX:160,clientY:200}));assert.equal(draft.mediaScale,2);await act(async()=>surface.props.onPointerCancel({pointerId:2,currentTarget:target}));await act(async()=>surface.props.onPointerUp({pointerId:1,currentTarget:target}));const previous=draft;await act(async()=>surface.props.onPointerMove({pointerId:2,clientX:999,clientY:999}));assert.equal(draft,previous);
  }finally{await act(async()=>view.unmount());}
 });
+
+test('story text opens on a simple media tap but never after a drag, pinch or cancelled gesture',async()=>{
+ let taps=0,view;await act(async()=>{view=create(React.createElement(MediaTransformSurface,{draft:{mediaScale:1},setDraft:()=>{},onTap:()=>{taps++;}}));});
+ try{const surface=view.root.findByProps({'aria-label':'Pinch to zoom and drag media'}),target={getBoundingClientRect:()=>box,setPointerCapture(){}},event=(pointerId,x)=>({button:0,pointerId,clientX:x,clientY:100,currentTarget:target,preventDefault(){}});
+ await act(async()=>surface.props.onPointerDown(event(1,40)));await act(async()=>surface.props.onPointerUp(event(1,40)));assert.equal(taps,1);
+ await act(async()=>surface.props.onPointerDown(event(1,40)));await act(async()=>surface.props.onPointerMove(event(1,80)));await act(async()=>surface.props.onPointerUp(event(1,80)));assert.equal(taps,1);
+ await act(async()=>surface.props.onPointerDown(event(1,40)));await act(async()=>surface.props.onPointerDown(event(2,80)));await act(async()=>surface.props.onPointerUp(event(2,80)));await act(async()=>surface.props.onPointerUp(event(1,40)));assert.equal(taps,1);
+ await act(async()=>surface.props.onPointerDown(event(1,40)));await act(async()=>surface.props.onPointerCancel(event(1,40)));assert.equal(taps,1);
+ }finally{await act(async()=>view.unmount());}
+});

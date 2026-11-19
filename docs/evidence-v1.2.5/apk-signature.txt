@@ -1,0 +1,4 @@
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: 58c2ec1e6d895ae974f57dea3a8a64783953717f1f13abcc9c61067e37136945
+Signer #1 certificate SHA-1 digest: 1f3d83f6a1d4cdda83fc10c8a05d414cec4a068e
+Signer #1 certificate MD5 digest: 20933511cd78ac00a63d1e825d4b51cf

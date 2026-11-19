@@ -13,7 +13,7 @@ const replacements={
  '../context/CampusContext':moduleUrl('export const useCampus=()=>globalThis.__storyCampus;'),
  '../lib/api':moduleUrl('export const request=(...args)=>globalThis.__storyRequest(...args);'),
  './SocialComposer':moduleUrl("export const OverlayOptions=()=>null;export const OverlayText=()=>null;export const overlayDefaults={text:''};export const uploadSocialFile=(...args)=>globalThis.__storyUpload(...args);export const validateFile=f=>f.type.startsWith('video/')?'video':'image';export const safeLink=x=>x;"),
- './UI':moduleUrl(`import {createElement as h} from ${react};export const Avatar=()=>null;export const Button=({children,...p})=>h('button',p,children);export const Field=({children,label,...p})=>h('label',null,label,children||h('input',p));export const Feedback=({error})=>h('p',{'role':'alert'},error);`)
+ './UI':moduleUrl(`import {createElement as h} from ${react};export const Dialog=({children,title,onClose})=>h('section',{role:'dialog','aria-label':title},h('button',{onClick:onClose},'Close'),children);export const Avatar=()=>null;export const Button=({children,...p})=>h('button',p,children);export const Field=({children,label,...p})=>h('label',null,label,children||h('input',p));export const Feedback=({error})=>h('p',{'role':'alert'},error);`)
 };
 let source=(await fs.readFile(file,'utf8')).replace(/from\s+(['"])([^'"]+)\1/g,(_,q,p)=>`from ${JSON.stringify(replacements[p]||(p.startsWith('.')?new URL(p+(/\.(?:m?js|jsx)$/.test(p)?'':'.js'),file).href:import.meta.resolve(p)))}`);
 const {code}=await transformWithOxc(source,file.pathname,{jsx:{runtime:'automatic'}}),{default:Studio}=await import(moduleUrl(code.replace(/from "react\/jsx-runtime"/g,`from ${JSON.stringify(import.meta.resolve('react/jsx-runtime'))}`)));
@@ -48,4 +48,8 @@ test('account changes cancel an upload and discard the previous private draft',a
 test('a rapid second Share does not publish twice during the same operation',async()=>{
  let release,sends=0;const f=await fixture({request:async()=>{sends++;await new Promise(r=>{release=r;});}});
  try{await act(async()=>f.view.root.findByType('textarea').props.onChange({target:{value:'Fictional story'}}));let pending;await act(async()=>{pending=f.view.root.findByType('form').props.onSubmit({preventDefault(){}});await settle();});await act(async()=>f.view.root.findByType('form').props.onSubmit({preventDefault(){}}));assert.equal(sends,1);release();await pending;}finally{await f.close();}
+});
+
+test('tapping the empty story canvas offers camera, phone gallery and text without auto-opening a camera',async()=>{
+ const f=await fixture();try{await act(async()=>f.view.root.findByProps({'aria-label':'Choose how to create your story'}).props.onClick());assert.equal(f.view.root.findByProps({role:'dialog'}).props['aria-label'],'Create your story');const textButton=f.view.root.findByProps({role:'dialog'}).findAllByType('button').find(node=>node.children.includes('Text story'));await act(async()=>textButton.props.onClick());assert.equal(f.view.root.findAllByProps({role:'dialog'}).length,0);assert.equal(f.view.root.findByProps({'aria-label':'Create your story'}).props['data-tool'],'text');}finally{await f.close();}
 });

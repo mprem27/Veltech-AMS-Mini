@@ -34,21 +34,28 @@ export function academicClient(baseURL,serviceKey='',{now=Date.now}={}) {
   },
   async internal(path,body,routing={}) {
    if(!serviceKey)fail(503,'The academic connection is not available. Contact your administrator.');
-   const node=select({...routing,routingKey:routing.routingKey || body?.owner});
-   const login=path.startsWith('/campus/portal-login/');
-   if(login && node.unavailableUntil>now())fail(503,'The college connection is temporarily unavailable. Please try again shortly.');
-   try{
-    const data=(await node.client.post(path,body,{headers:{'X-Campus-Service-Key':serviceKey},...(path==='/campus/bridge/exams/planning-parse'?{timeout:270000,maxBodyLength:60*1024*1024}:path==='/campus/bridge/exams/parse'?{timeout:165000}:path==='/campus/portal-login/session'?{timeout:45000}:{})})).data;
-    if(login)node.unavailableUntil=0;
-    return path==='/campus/portal-login/session'?{...data,sourceNode:node.id}:data;
-   }catch(error){
-    const status=error.response?.status || 502;
-    // A short circuit avoids repeatedly waiting on an unavailable college service.
-    // Authentication errors and explicit admission cooldowns never open it.
-    if(login && [502,503,504,520,521,522,523,524].includes(status) && !error.response?.headers?.['retry-after'])node.unavailableUntil=now()+15000;
-    upstreamFailure(error,status,'The college connection is temporarily unavailable. Please try again shortly.');
+   const key=routing.routingKey||body?.owner,node=select({...routing,routingKey:key}),login=path.startsWith('/campus/portal-login/');
+   // Only a NEW challenge can move clouds. Never replay a CAPTCHA login, refresh,
+   // authenticated read or other operation onto a different session-owning node.
+   const fresh=path==='/campus/portal-login/session'&&!routing.nodeId;
+   const order=fresh?[node,...nodes.filter(other=>other!==node).sort((a,b)=>createHash('sha256').update(String(key)+':'+b.id).digest('hex').localeCompare(createHash('sha256').update(String(key)+':'+a.id).digest('hex')))]:[node];
+   let last;const deadline=performance.now()+45000;
+   for(const candidate of order){
+    if(fresh&&performance.now()>=deadline)break;
+    if(login&&candidate.unavailableUntil>now()){last=Object.assign(new Error('Academic node cooling down'),{response:{status:503}});continue;}
+    try{
+     const data=(await candidate.client.post(path,body,{headers:{'X-Campus-Service-Key':serviceKey},...(path==='/campus/bridge/exams/planning-parse'?{timeout:270000,maxBodyLength:60*1024*1024}:path==='/campus/bridge/exams/parse'?{timeout:165000}:path==='/campus/portal-login/session'?{timeout:fresh?Math.max(1,Math.min(15000,Math.ceil(deadline-performance.now()))):45000}:{})})).data;
+     if(login)candidate.unavailableUntil=0;
+     return path==='/campus/portal-login/session'?{...data,sourceNode:candidate.id}:data;
+    }catch(error){
+     const status=error.response?.status||502,transient=[502,503,504,520,521,522,523,524].includes(status)&&!error.response?.headers?.['retry-after'];
+     if(login&&transient)candidate.unavailableUntil=now()+15000;
+     last=error;if(!fresh||!transient)break;
+    }
    }
+   upstreamFailure(last,last?.response?.status||502,'The college connection is temporarily unavailable. Please try again shortly.');
   },
+
   async login(email,password){
    const client=nodes[0].client,{data}=await client.post('/auth/login',{email,password});
    const token=data.accessToken,me=await client.get('/auth/me',{headers:{Authorization:`Bearer ${token}`}});

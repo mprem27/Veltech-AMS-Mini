@@ -1,0 +1,50 @@
+{
+  "version": "1.2.5",
+  "suites": {
+    "frontend": {
+      "passed": 593,
+      "failed": 0,
+      "skipped": 0,
+      "tests": 593
+    },
+    "campus": {
+      "passed": 562,
+      "failed": 0,
+      "skipped": 0,
+      "tests": 562
+    },
+    "academic": {
+      "passed": 311,
+      "failed": 0,
+      "skipped": 1,
+      "tests": 312
+    },
+    "android": {
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "tests": 28
+    },
+    "moderation": {
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0,
+      "tests": 29
+    }
+  },
+  "totalPassed": 1523,
+  "totalSkipped": 1,
+  "totalFailed": 0,
+  "authenticatedRealPortalComparison": false,
+  "physicalAndroidAcceptance": false,
+  "newVisualScreenshots": false,
+  "realModelCalibration": false,
+  "newModelsTrained": false,
+  "liveCloudFailoverExecuted": false,
+  "azureCreated": false,
+  "productionDeploymentPerformed": false,
+  "paidAiOrLoadBalancerRequired": false,
+  "freeOnlyPlanFinalized": true,
+  "sourceBaseCommit": "0d0e5e5a4d2437dac0a860a1fc11fbf5ef17b925",
+  "freeOnlyChangesInWorkingTree": true
+}

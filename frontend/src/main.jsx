@@ -47,3 +47,4 @@ import './release-v122.css';
 import './media-studio-v123.css';
 
 import './release-v124.css';
+import './release-v125.css';
