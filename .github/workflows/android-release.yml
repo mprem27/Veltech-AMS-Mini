@@ -87,6 +87,13 @@ jobs:
             exit 1
           fi
           chmod 600 "$RUNNER_TEMP/android-private/velstudents-release.keystore"
+      - name: Rebuild frontend for Android release
+        shell: bash
+        run: |
+          npm --prefix frontend ci --no-audit --no-fund
+          npm --prefix frontend run build
+          node scripts/sync-web-build-version.mjs --dist
+          node -e 'const fs=require("node:fs"); const a=JSON.parse(fs.readFileSync("android/config.release.json","utf8")); const b=JSON.parse(fs.readFileSync("frontend/dist/app-build.json","utf8")); if(a.versionName!==b.version)process.exit(1);'
       - name: Generate and verify a signed release
         working-directory: ${{ steps.project.outputs.source }}
         shell: bash
