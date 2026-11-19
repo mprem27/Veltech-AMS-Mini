@@ -121,7 +121,7 @@ def parse_ams_profile(html: str) -> dict[str, Any]:
         # VTU number / AMS login username: VTU00000
         "MainContent_lblID": "vtuNumber",
 
-        # Actual college roll / registration number: 23UECS0000
+        # Actual college roll / registration number: 23UECS1039
         "MainContent_lblRollNo": "rollNumber",
         "MainContent_lblgender": "gender",
         "MainContent_lblFathername": "fatherName",
@@ -138,8 +138,6 @@ def parse_ams_profile(html: str) -> dict[str, Any]:
         "MainContent_Label45": "semester",
         "MainContent_lblstatus": "registrationStatus",
         "MainContent_lblMentorName": "mentorName",
-        "MainContent_MentorNamelbl": "mentorName",
-        "MainContent_Mentornolbl": "mentorPhone",
         "MainContent_lblMentor": "mentorName",
         "MainContent_lblBatch": "batch",
     }
@@ -167,7 +165,7 @@ def parse_ams_profile(html: str) -> dict[str, Any]:
         'degree':'degree', 'branch':'branch', 'department':'department', 'section':'section',
         'year':'year', 'academicyear':'academicYear', 'semester':'semester', 'batch':'batch',
         'regulation':'regulation', 'regulationname':'regulation',
-        'mentorname':'mentorName', 'mentor':'mentorName', 'mentorphonenumber':'mentorPhone', 'mentorcontact':'mentorPhone', 'mentornumber':'mentorPhone', 'community':'community',
+        'mentorname':'mentorName', 'mentor':'mentorName', 'community':'community',
         'religion':'religion', 'nationality':'nationality', 'aadhaarnumber':'aadhaarNumber',
         'aadharnumber':'aadhaarNumber', 'mobilenumber':'phoneNumber', 'contactnumber':'phoneNumber',
         'collegeemail':'amsEmail', 'institutionalemail':'amsEmail', 'email':'amsEmail',
@@ -192,7 +190,7 @@ def parse_ams_profile(html: str) -> dict[str, Any]:
     # =====================================================
     # Project rule:
     #   VTU number / AMS username = VTU00000
-    #   Roll / registration       = 23UECS0000
+    #   Roll / registration       = 23UECS1039
     #
     # Never use the roll/registration number as the
     # Parent Portal login username.

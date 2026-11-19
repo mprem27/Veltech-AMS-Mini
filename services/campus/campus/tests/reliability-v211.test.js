@@ -47,7 +47,6 @@ test('academic push waits for an owner-authorized cached inbox read',async()=>{
 test('public push configuration never exposes service credentials',()=>{const value=pushPublicConfig({FIREBASE_WEB_API_KEY:'public-key',FIREBASE_APP_ID:'public-app',FIREBASE_PROJECT_ID:'public-project',FIREBASE_SENDER_ID:'12345',FIREBASE_SERVICE_ACCOUNT_JSON:'private-test-secret'});assert.equal(value.configured,true);assert.doesNotMatch(JSON.stringify(value),/private-test-secret/);});
 
 test('closed-app refresh requires a live opted-in session, throttles source reads and falls back with its own identity',async()=>{
- await UniversitySource.create({key:'secondary-results',enabled:true});
  await login(student);const session=await Session.findOne({user:student._id});
  const device=await NativePushDevice.create({installationId:'fixture-installation-0004',user:student._id,session:session._id,token:'fictional-token',enabledAt:new Date(0),expiresAt:new Date(Date.now()+60000)});
  let sourceReads=0;const config={linkKey:key,academic:{request:async(_token,path)=>{if(path==='/campus/ams/refresh'){sourceReads++;throw Object.assign(new Error('Source expired'),{status:401});}return [];},internal:async(path,body)=>{calls.push({path,body});return {queued:true};}}},provider={configured:true,async send(){assert.fail('No notification was created');}};

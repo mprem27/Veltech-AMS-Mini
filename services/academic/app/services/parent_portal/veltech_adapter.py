@@ -37,11 +37,11 @@ class VeltechAdapter(CollegeDataAdapter):
         NOT REQUIRED
 
     College roll / registration number:
-        23UECS0000
+        23UECS1039
 
     IMPORTANT:
         VTU00000 MUST be used as Stu_id.
-        23UECS0000 MUST NEVER be used as Stu_id.
+        23UECS1039 MUST NEVER be used as Stu_id.
     """
 
     LOGIN_PATH = "miniapps/parent_login.php"
@@ -124,13 +124,13 @@ class VeltechAdapter(CollegeDataAdapter):
         # CRITICAL:
         #
         # username = VTU00000
-        # vtu_number = 23UECS0000
+        # vtu_number = 23UECS1039
         #
         # Parent Portal MUST receive:
         #
         # Stu_id = VTU00000
         #
-        # Never send 23UECS0000 as Stu_id.
+        # Never send 23UECS1039 as Stu_id.
         # -----------------------------------------------------
 
         parent_vtu = str(

@@ -95,8 +95,6 @@ jobs:
           CAMPUS_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           REQUIRE_DOMAIN: ${{ inputs.require_domain_association }}
         run: |
-          npm --prefix frontend run build
-          node scripts/sync-web-build-version.mjs --dist
           export CAMPUS_ANDROID_KEY_DIRECTORY="$RUNNER_TEMP/android-private"
           node scripts/android-prepare.mjs --config android/config.release.json --local-web frontend/dist
           if [ "$REQUIRE_DOMAIN" = true ]; then

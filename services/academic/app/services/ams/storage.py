@@ -30,10 +30,6 @@ def store_academic_rows(db, student_id, data, *, previous=None):
     new_absences=[]
     now=datetime.now(timezone.utc).isoformat()
     updates={};accepted={'summary':0,'records':0,'results':0}
-    if data.get('records') and data.get('attendanceSummaryMissing') is True:
-        # Keep the old official summary for recovery, but do not present its old
-        # totals as current when a fresh matrix explicitly has no summary.
-        updates['amsAttendanceSummaryMissing']=True
     specs=(('summary','amsAttendanceSummary',('subjectCode',)),
            ('records','amsClassRecords',('subjectCode','date','period')),
            ('results','results',('courseCode','semester','resultType','examinationSession','sourceSelection')))
@@ -89,8 +85,6 @@ def store_academic_rows(db, student_id, data, *, previous=None):
                 new_absences.append(merged[key])
             accepted[kind]+=1
         updates[field]=list(merged.values())[-COLLECTED_ROW_LIMITS[kind]:]
-    if accepted['summary']:
-        updates['amsAttendanceSummaryMissing']=False
     if data.get('availableTerms'):
         updates['amsAvailableTerms']=list(dict.fromkeys([*existing.get('amsAvailableTerms',[]),*data['availableTerms']]))[-60:]
     if data.get('resultSummary'):

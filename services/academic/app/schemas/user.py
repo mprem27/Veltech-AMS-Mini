@@ -139,7 +139,7 @@ class UserCreate(BaseModel):
 
         Roll number remains separate:
 
-            rollNumber = 23UECS0000
+            rollNumber = 23UECS1039
 
         AMS credentials themselves are optional during
         student creation.

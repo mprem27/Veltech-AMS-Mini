@@ -18,16 +18,6 @@ _FORMS = {
 }
 
 
-def _term_priority(choice):
-    term=choice.get('semester',choice['value'])
-    match=re.fullmatch(r'(SSS|SWS|SS|WS|SW)(\d{2})(\d{2})',term)
-    if match:return int(match[2])*2+int(match[1].startswith('SS'))
-    if term.isdigit():return int(term)
-    match=re.fullmatch(r'(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.(20\d{2})',term)
-    if match:return int(match[2])*12+('Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec').index(match[1])
-    return 0
-
-
 def report_choices(html,url):
     spec = _FORMS.get(urlsplit(url).path.lower())
     if not spec or urlsplit(url).query:
@@ -64,14 +54,7 @@ def report_choices(html,url):
                 'name':'ctl00$MainContent$group1','value':f'RadioButton{number}'})
             text = form.find('label',attrs={'for':f'MainContent_RadioButton{number}'})
             handler = f"javascript:setTimeout('__doPostBack(\\'ctl00$MainContent$RadioButton{number}\\',\\'\\')', 0)"
-            # ASP.NET omits the postback handler on the currently checked radio.
-            # Keep that mode selectable for its other months. Requiring the
-            # handler here dropped Regular after the first Regular report and
-            # stopped the remaining history from being read.
-            checked=form.select('input[type="radio"][name="ctl00$MainContent$group1"]:checked')
-            selected_without_handler=(radio is not None and radio.has_attr('checked')
-                                      and len(checked)==1 and not radio.get('onclick'))
-            if radio and text and text.get_text(' ',strip=True) == title and (radio.get('onclick') == handler or selected_without_handler):
+            if radio and text and text.get_text(' ',strip=True) == title and radio.get('onclick') == handler:
                 modes.append({'resultType':title,'radioValue':f'RadioButton{number}',
                               'eventTarget':f'ctl00$MainContent$RadioButton{number}'})
         if not modes:
@@ -105,10 +88,7 @@ def report_payload(html,url,value,result_type=None):
         fields[button]=str(node.get('value',node.get_text(' ',strip=True)))
     if choice.get('radioValue'):
         fields['ctl00$MainContent$group1'] = choice['radioValue']
-        radio=form.find('input',attrs={'type':'radio','name':'ctl00$MainContent$group1','value':choice['radioValue']})
-        # Changing month while keeping a checked mode is the select's observed
-        # postback, not a synthetic click on a radio with no handler.
-        fields['__EVENTTARGET'] = name if radio.has_attr('checked') else choice['eventTarget']
+        fields['__EVENTTARGET'] = choice['eventTarget']
     return fields
 
 
@@ -142,15 +122,8 @@ async def iter_read_only_reports(session,response,adapter,budget,deadline):
         seen[identity(selected)]=now
     # Unread history is first. Completed historic selections are rechecked after
     # five minutes; the default/current report is fetched fresh on each sync.
-    current_choices=[choice for choice in choices if choice.get('resultType') in (None,'Regular')]
-    fresh=max(current_choices,key=_term_priority) if current_choices else None
-    pending=[choice for choice in choices if now-seen.get(identity(choice),float('-inf'))>=300
-             or choice==fresh and not (selected==fresh and response.extensions.get('ams_report_validated'))]
-    # Current assessments arrive before old history even when AMS lists its
-    # semesters oldest first. Recheck the latest report on each admitted sync;
-    # the five-minute history cooldown must not hide current mark changes.
-    pending.sort(key=lambda choice:(choice!=fresh,identity(choice) in seen,seen.get(identity(choice),0),
-                                   -_term_priority(choice) if choice['kind']!='semester-grades' else 0))
+    pending=[choice for choice in choices if now-seen.get(identity(choice),float('-inf'))>=300]
+    pending.sort(key=lambda choice:(identity(choice) in seen,seen.get(identity(choice),0)))
     state=session.setdefault('_ams_report_pending',{});state[url]=len(pending)
     for choice in pending:
         if budget[0]>=MAX_REPORT_VIEWS:break

@@ -37,14 +37,14 @@ class StudentService:
             VTU00000
 
     College roll / registration number:
-        23UECS0000
+        23UECS1039
 
     IMPORTANT:
-        VTU00000 and 23UECS0000 are different values.
+        VTU00000 and 23UECS1039 are different values.
 
         portalUsername = VTU00000
         vtuNumber      = VTU00000
-        rollNumber      = 23UECS0000
+        rollNumber      = 23UECS1039
     """
 
     def __init__(self, db: Database):
@@ -209,7 +209,7 @@ class StudentService:
     # =========================================================
     #
     # Example:
-    # 23UECS0000
+    # 23UECS1039
     #
     # NEVER use this for Parent Portal login.
     # =========================================================
@@ -220,7 +220,7 @@ class StudentService:
     ) -> str:
         """
         College roll/registration number.
-        Example: 23UECS0000.
+        Example: 23UECS1039.
 
         VTU00000 must never be treated as this value.
         """
@@ -506,7 +506,7 @@ class StudentService:
     #
     # NOT:
     #
-    #     username = 23UECS0000
+    #     username = 23UECS1039
     #
     # =========================================================
 
@@ -778,7 +778,6 @@ class StudentService:
                 "registration_status",
             ),
             "mentorName": ("mentorName", "mentor", "facultyAdvisor", "advisorName"),
-            "mentorPhone": ("mentorPhone", "mentorContact", "mentorPhoneNumber"),
         }
 
         for target, keys in mappings.items():

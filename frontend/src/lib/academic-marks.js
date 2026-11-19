@@ -3,7 +3,7 @@ import {resultAssessmentFields,hasResultMark,resultReportLabel,resultReportGroup
 
 export const marksDivisions={
  unit:{label:'Unit tests',fields:Object.keys(resultAssessmentFields).filter(key=>/^(?:testMark|midTestMark)/.test(key))},
- lab:{label:'Lab',fields:Object.keys(resultAssessmentFields).filter(key=>/^(?:labMark|modelLabMark)/.test(key))},
+ lab:{label:'Lab',fields:Object.keys(resultAssessmentFields).filter(key=>/^labMark/.test(key))},
  internal:{label:'Internal',fields:Object.keys(resultAssessmentFields).filter(key=>/^(?:assignmentMark|internalMark)/.test(key))},
 };
 export function academicSemesterKey(value){

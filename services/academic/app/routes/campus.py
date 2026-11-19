@@ -21,7 +21,7 @@ router = APIRouter(prefix="/campus", tags=["campus"])
 
 PROFILE_FIELDS = (
     "name", "email", "portalUsername", "photoDataUri", "vtuNumber", "rollNumber", "phoneNumber", "branch",
-    "degree", "year", "semester", "section", "batch", "regulation", "mentorName", "mentorPhone", "photoUrl",
+    "degree", "year", "semester", "section", "batch", "regulation", "mentorName", "photoUrl",
     "gender", "dateOfBirth", "fatherName", "motherName", "parentName", "parentPhone",
     "academicBankCreditsId", "portalSynced", "lastSyncedAt", "source",
     "community", "religion", "nationality", "aadhaarNumber", "registrationStatus", "amsEmail", "academicYear",
@@ -176,7 +176,7 @@ def snapshot(current_user: dict = Depends(get_current_user), db: Database = Depe
             "identity": {"verifiedPrincipal": current_user.get('portalVerifiedPrincipal') if current_user.get('portalPrincipalVerifiedAt') else None,
                          "verifiedAt": current_user.get('portalPrincipalVerifiedAt')}}
     if current_user.get('amsAttendanceSummary') is not None:
-        result['attendanceSummary']=[] if current_user.get('amsAttendanceSummaryMissing') is True else current_user['amsAttendanceSummary']
+        result['attendanceSummary']=current_user['amsAttendanceSummary']
     if current_user.get('amsClassRecords') is not None:
         result['attendanceRecords']=current_user['amsClassRecords']
     return serialize_document(result)
