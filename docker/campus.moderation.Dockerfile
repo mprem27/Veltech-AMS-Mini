@@ -8,6 +8,7 @@ RUN --mount=type=secret,id=proxy_ca \
 COPY frontend/ ./
 COPY shared/ /shared/
 RUN npm run build
+RUN node -e 'const fs=require("node:fs");const p="/build/dist/app-build.json";const d=JSON.parse(fs.readFileSync(p,"utf8").replace(/^\uFEFF/,""));const pkg=JSON.parse(fs.readFileSync("/build/package.json","utf8").replace(/^\uFEFF/,""));if(pkg.version!=="1.3.11")throw Error("Wrong frontend source version");d.version=pkg.version;fs.writeFileSync(p,JSON.stringify(d)+"\n");console.log("Production web version:",d.version);'
 
 FROM node:24-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && ffprobe -version >/dev/null && rm -rf /var/lib/apt/lists/*

@@ -1,6 +1,6 @@
 """Preserve primary grades without hiding complementary secondary assessments."""
-ASSESSMENTS=('testMark1','testMark2','testMark3','midTestMark1','midTestMark2','labMark','assignmentMark','internalMark')
-ASSESSMENTS=tuple(dict.fromkeys((*ASSESSMENTS,*(prefix+str(i) for prefix in ('testMark','midTestMark','labMark','assignmentMark') for i in range(1,11)))))
+ASSESSMENTS=('testMark1','testMark2','testMark3','midTestMark1','midTestMark2','labMark','modelLabMark','assignmentMark','internalMark')
+ASSESSMENTS=tuple(dict.fromkeys((*ASSESSMENTS,*(prefix+str(i) for prefix in ('testMark','midTestMark','labMark','modelLabMark','assignmentMark') for i in range(1,11)))))
 GRADES=('grade','gradePoints','gradePoint','credits','gpa','cgpa','sgpa','overallPercentage','status')
 def published(value):
  return value is not None and str(value).strip().casefold() not in {'','?','--','-','n/a','not published','not updated'}

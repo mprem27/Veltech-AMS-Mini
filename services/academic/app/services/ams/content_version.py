@@ -10,7 +10,10 @@ def publish_content_version(db,sid):
         if isinstance(value,dict):return {k:clean(v) for k,v in value.items() if k not in {'_id','sourceUpdatedAt','updatedAt','createdAt','lastSyncedAt','checkedAt','verifiedAt','portalPrincipalVerifiedAt','lastAttemptAt','lastSuccessAt','sourceCheckedAt','amsSync'}}
         if isinstance(value,list):return [clean(row) for row in value]
         return value
-    fields=['amsAvailableTerms','secondaryResults','amsAttendanceSummary','amsClassRecords','results','resultSummary','credits','creditSummary','fees','examinations','documents','requests','officialAcademic','name','branch','semester','degree','batch','regulation','photoDataUri']
+    fields=['amsAvailableTerms','secondaryResults','amsAttendanceSummary','amsAttendanceSummaryMissing','amsClassRecords','results','resultSummary','credits','creditSummary','fees','examinations','documents','requests','officialAcademic','name','branch','semester','degree','batch','regulation','photoDataUri','mentorPhone']
+    fields.extend(['vtuNumber','rollNumber','phoneNumber','gender','dateOfBirth','fatherName','motherName',
+                   'community','religion','nationality','aadhaarNumber','academicBankCreditsId',
+                   'registrationStatus','amsEmail','academicYear','year','section','mentorName'])
     from app.models.timetable import TIMETABLE
     timetable=list(db[TIMETABLE].find({'studentId':sid,'active':{'$ne':False}}))
     content={'timetable':timetable,'student':{k:user.get(k) for k in fields},'metadata':{k:metadata.get(k) for k in ['courses','registeredCourses','gradeScale','creditDetails','fees','examinations','documents']}}

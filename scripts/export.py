@@ -1,5 +1,5 @@
 """Export one self-contained source project and its built PWA, never private state."""
-import argparse, hashlib, json, re, zipfile
+import argparse, hashlib, json, re, zipfile, os
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -9,13 +9,25 @@ def allowed(path):
  relative=path.relative_to(ROOT)
  return not relative.as_posix().startswith('services/moderation/models/') and not path.is_symlink() and not any(part in EXCLUDED or part.startswith('.generated-') for part in relative.parts) and path.name not in {'.progress.md','.env'} and not path.name.startswith('.env.') and path.suffix.lower() not in {'.log','.pyc','.zip','.jks','.keystore','.p12','.apk','.aab','.dump','.db','.sqlite','.sqlite3','.bak'} and path.name not in {'config.local.json','local.properties','keystore.properties'}
 
+def source_files():
+ # Prune before descent, not after traversing dependencies/private directories.
+ # Windows dependency junctions can otherwise add minutes to an export.
+ for directory,dirs,names in os.walk(ROOT,followlinks=False):
+  parent=Path(directory)
+  dirs[:]=[name for name in dirs if name not in EXCLUDED and not name.startswith('.generated-')
+           and not (parent/name).is_symlink() and not (parent/name).is_junction()
+           and (parent/name).relative_to(ROOT).as_posix()!='services/moderation/models']
+  for name in names:
+   path=parent/name
+   if path.is_file() and not path.is_symlink():yield path
+
 def export_full(destination,include_preview_apk=False):
  version=json.loads((ROOT/'package.json').read_text(encoding='utf-8'))['version']
  dist=ROOT/'frontend/dist'
  if not (dist/'index.html').is_file() or json.loads((dist/'app-build.json').read_text(encoding='utf-8')).get('version')!=version:raise RuntimeError('Build the current frontend before exporting.')
  preview=ROOT/f'android/out/veltech-ams-mini-v{version}-preview.apk'
  if include_preview_apk and not preview.is_file():raise RuntimeError('Build and verify the current preview APK first.')
- files=[path for path in ROOT.rglob('*') if path.is_file() and (allowed(path) or path in {ROOT/'.env.example',ROOT/'.env.production.example',ROOT/'.env.tunnel.example'})]
+ files=[path for path in source_files() if allowed(path) or path in {ROOT/'.env.example',ROOT/'.env.production.example',ROOT/'.env.tunnel.example'}]
  files.extend(path for path in dist.rglob('*') if path.is_file() and not path.is_symlink())
  if include_preview_apk:
   with zipfile.ZipFile(preview) as apk:
@@ -44,7 +56,7 @@ def export(destination, include_preview_apk=False):
  preview_member='veltech-ams-mini/android/out/'+preview.name
  if include_preview_apk and not preview.is_file():raise RuntimeError('Build and verify the preview APK first: scripts/android-preview.ps1')
  with zipfile.ZipFile(source,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
-  for path in sorted(ROOT.rglob('*')):
+  for path in sorted(source_files()):
    if path.is_file() and (allowed(path) or path in {ROOT/'.env.example',ROOT/'.env.production.example',ROOT/'.env.tunnel.example'}):
     archive.write(path,'veltech-ams-mini/'+path.relative_to(ROOT).as_posix())
   if include_preview_apk:

@@ -36,12 +36,32 @@ export function classesNeeded(present,total,target=75) {
   if(target===100) return Infinity;
   return Math.max(0,Math.ceil((target/100*total-present)/(1-target/100)-1e-9));
 }
+// Missing university totals must not hide explicit dated class records.
+// These totals describe only the available P/A periods, not an official summary.
+export function attendanceFromPeriods(records=[],subjects=[],summaries=[],today=campusDate()) {
+ const official=new Set(summaries.map(row=>row.code).filter(Boolean)),periods=new Map(),groups=new Map();
+ for(const row of records){
+  const code=String(row.subjectCode || '').trim(),date=String(row.date || ''),period=String(row.period ?? '').trim();
+  if(!code || official.has(code) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date>today || !period)continue;
+  const parsed=new Date(date+'T12:00:00Z');if(!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0,10)!==date)continue;
+  const raw=String(row.status || '').toLowerCase(),status={p:'present',a:'absent'}[raw] || raw,key=JSON.stringify([code,date,period]);
+  const previous=periods.get(key);periods.set(key,previous && previous.status!==status?{...row,status:'unknown'}:{...row,status});
+ }
+ for(const row of periods.values()){
+  const code=String(row.subjectCode).trim();let group=groups.get(code);
+  if(!group){const subject=subjects.find(item=>item.code===code || item.subjectCode===code) || {};group={id:subject.id || code,code,name:subject.name || subject.subjectName || row.subjectName || code,present:0,total:0,excludedCount:0,calculated:true,basis:'available-period-records',source:row.source || 'period-records',firstRecordDate:row.date,lastRecordDate:row.date,sourceUpdatedAt:row.sourceUpdatedAt};groups.set(code,group);}
+  group.firstRecordDate=group.firstRecordDate<row.date?group.firstRecordDate:row.date;group.lastRecordDate=group.lastRecordDate>row.date?group.lastRecordDate:row.date;
+  if(row.status==='present' || row.status==='absent'){group.total++;if(row.status==='present')group.present++;}else group.excludedCount++;
+ }
+ return [...groups.values()].filter(group=>group.total>0).map(group=>({...group,percent:attendancePercent(group.present,group.total)}));
+}
 export function normalizeAcademic(data={}) {
-  const profile=data.profile || {},subjects=data.subjects || [];
+  const profile=data.profile || {},subjects=[...(Array.isArray(data.subjects)?data.subjects:[]),...(Array.isArray(data.academic?.courses)?data.academic.courses:[])].map(normalizeCourse);
   const summaries=(Array.isArray(data.summary)?data.summary:[]).map(s=>{
     const subject=subjects.find(x=>(s.subjectId && x.id===s.subjectId) || (s.subjectCode && x.code===s.subjectCode)) || {};
     const present=Number(s.presentCount ?? s.present ?? s.attended ?? 0),total=Number(s.totalCount ?? s.total ?? s.totalClasses ?? 0);
     return {id:s.subjectId || s.id || s.subjectCode,code:s.subjectCode || subject.code || '',name:s.subjectName || subject.name || 'Subject',present,total,percent:attendancePercent(present,total) ?? (s.percentage!=null && Number.isFinite(Number(s.percentage)) && Number(s.percentage)>=0 && Number(s.percentage)<=100?Number(s.percentage):null),source:s.source || data.source,sourceUpdatedAt:s.sourceUpdatedAt};
   });
+  summaries.push(...attendanceFromPeriods(Array.isArray(data.records)?data.records:[],subjects,summaries));
   return {profile:{...profile,name:profile.name || '',studentId:profile.studentId || profile.vtuNumber || profile.rollNumber,department:profile.department || profile.branch,mentor:profile.mentor || profile.mentorName,photo:profile.photo || profile.photoDataURI || profile.photoDataUri || profile.photoUrl},subjects:summaries,records:Array.isArray(data.records)?data.records.map(r=>({...r,id:r.id || [r.subjectCode,r.date,r.period || r.startTime || 'day'].join(':')})):[],timetable:Array.isArray(data.timetable)?data.timetable:[],academic:data.academic || {},notifications:Array.isArray(data.notifications)?data.notifications:[],lastSyncedAt:data.lastSyncedAt,errors:data.errors || {}};
 }

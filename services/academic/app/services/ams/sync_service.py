@@ -27,6 +27,8 @@ async def sync_authenticated_records(db,sid,session,adapter,profile=None):
     profile = profile if isinstance(profile, dict) else {}
     official_fields = {'name', 'rollNumber', 'branch', 'degree', 'semester', 'gender', 'mentorName', 'batch',
                        'phoneNumber', 'fatherName', 'motherName', 'dateOfBirth', 'photoDataUri', 'vtuNumber', 'studentId', 'department', 'year', 'section', 'mentor', 'photo'}
+    official_fields.update({'community','religion','nationality','aadhaarNumber','academicBankCreditsId',
+                            'regulation','registrationStatus','amsEmail','academicYear','mentorPhone'})
     field_count = sum(1 for key in official_fields if profile.get(key) not in (None, ''))
     if field_count:
         StudentService(db)._save_ams_profile(sid,profile)
