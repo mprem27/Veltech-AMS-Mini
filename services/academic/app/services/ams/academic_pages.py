@@ -505,7 +505,7 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
     fetched_modules.sort(key=lambda page:(page['url'] in attempted,attempted.get(page['url'],0),page['kind']!='attendance',urlsplit(page['url']).path!='/SemesterMark.aspx'))
     async def collect_module(page):
         report_budget=[0]
-        report_deadline=asyncio.get_running_loop().time()+REPORT_SECONDS
+        report_deadline=None
         if budget[0] >= MAX_PAGES:
             return
         page.update(status='unavailable', error='Data not available: AMS page could not be loaded.', checkedAt=datetime.now().astimezone().isoformat())
@@ -515,6 +515,9 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
         failure = None
         try:
             async for response in iter_module_views(session, page, adapter, budget):
+                # A slow initial GET must not consume the time reserved for
+                # reading the report's semesters and pages.
+                if report_deadline is None:report_deadline=asyncio.get_running_loop().time()+REPORT_SECONDS
                 from app.services.ams.report_views import selected_report_choice,report_choices
                 for choice in report_choices(response.text,str(response.url)):
                     term=choice.get('semester',choice['value'])

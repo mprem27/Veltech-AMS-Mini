@@ -149,7 +149,8 @@ async def iter_read_only_reports(session,response,adapter,budget,deadline):
     # Current assessments arrive before old history even when AMS lists its
     # semesters oldest first. Recheck the latest report on each admitted sync;
     # the five-minute history cooldown must not hide current mark changes.
-    pending.sort(key=lambda choice:(choice!=fresh,identity(choice) in seen,seen.get(identity(choice),0),
+    attempted=session.setdefault('_ams_report_attempted',{})
+    pending.sort(key=lambda choice:(choice!=fresh,identity(choice) in seen,attempted.get(identity(choice),0),seen.get(identity(choice),0),
                                    -_term_priority(choice) if choice['kind']!='semester-grades' else 0))
     state=session.setdefault('_ams_report_pending',{});state[url]=len(pending)
     for choice in pending:
@@ -158,6 +159,7 @@ async def iter_read_only_reports(session,response,adapter,budget,deadline):
         if remaining<=0:break
         payload=report_payload(current.text,url,choice['value'],choice.get('resultType'))
         if payload is None:break
+        attempted[identity(choice)]=asyncio.get_running_loop().time()
         budget[0]+=1
         try:
             async with asyncio.timeout(remaining):
@@ -187,3 +189,5 @@ async def iter_read_only_reports(session,response,adapter,budget,deadline):
     # This map contains selectors and timestamps only, never report HTML.
     if len(seen)>300:
         for key in sorted(seen,key=seen.get)[:-300]:seen.pop(key,None)
+    if len(attempted)>300:
+        for key in sorted(attempted,key=attempted.get)[:-300]:attempted.pop(key,None)

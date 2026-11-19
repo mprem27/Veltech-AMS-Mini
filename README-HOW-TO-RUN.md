@@ -1,3 +1,9 @@
+# v1.2.7 academic sync and returning-student update
+
+Current version: **1.2.7 / Android preview 20331**. Read [upgrade and run steps](docs/UPGRADE-v1.2.7.md), [release notes and live-check limitation](docs/RELEASE-v1.2.7.md), [implementation plan](docs/PLAN-v1.2.7.md), and [verification](docs/VERIFICATION.md). The ZIP includes the full project, built web files and a matching test-signed preview APK. No production deployment was performed.
+
+Older release notes follow.
+
 # v1.2.6 academic extraction update
 
 Current version: **1.2.6 / Android preview 20330**. Read [merge/run instructions](docs/UPGRADE-v1.2.6.md), [source coverage and limitations](docs/AMS-COVERAGE-v1.2.6.md), [release notes](docs/RELEASE-v1.2.6.md) and [verification](docs/VERIFICATION.md). Original logo, package, stored data and production configuration are preserved. The ZIP includes a matching test-signed APK. Older notes below describe previous releases.

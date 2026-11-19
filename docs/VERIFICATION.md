@@ -1,31 +1,33 @@
-# v1.2.6 verification - 19 November 2026
+# v1.2.7 verification — 19 November 2026
 
 | Suite | Passed | Skipped | Failed |
-|---|---:|---:|---:|
-| Frontend | 597 | 0 | 0 |
-| Campus | 563 | 0 | 0 |
-| Academic | 320 | 1 | 0 |
-| Android | 28 | 0 | 0 |
+| --- | ---: | ---: | ---: |
+| Frontend | 600 | 0 | 0 |
+| Campus API | 574 | 0 | 0 |
+| Academic API | 332 | 1 | 0 |
+| Android generator and JVM policies | 28 | 0 | 0 |
 | Moderation | 29 | 0 | 0 |
-| Total | 1537 | 1 | 0 |
+| Total | 1563 | 1 | 0 |
 
-The skip is the existing optional PDF fixture. Full suites use fictional records, temporary media and an isolated local MongoDB. An initial frontend run exposed an unnecessary empty model-lab option; it was fixed and the full suite passed again. An initial Campus run exposed a test relying on automatic default results-source enablement; the fixture now explicitly opts in, and the complete final Campus run passes all 563 tests. No remaining test failures were ignored. The final Academic run passes after checking month changes against the observed dropdown postback and adding stale-summary/profile-content regressions.
+Tests use fictional identities, isolated local MongoDB databases and temporary media. The existing optional PDF fixture is skipped. After the full Campus suite, its 11 re-entry tests also passed after widening returning-student recognition to verified delegated student roles without restoring old privileges. Windows symlink tests were rerun outside the restricted sandbox and all passed. The moderation suite also passed outside the sandbox after its in-process HTTP client stalled in the restricted run. No test failure was waived.
 
-The actual web build and native Android build succeed. APK signature verification passes; aapt confirms package in.velstudents.veltechams, version1.2.6/code20330. All 183 bundled web files match the built frontend byte for byte. The original supplied logo hash is unchanged. The signer is a debug/test certificate, not a production signing key. See evidence-v1.2.6/verification.json for the machine-readable receipt and APK hash.
+## Multi-student and request-count checks
 
-A read-only inspection of one explicitly authorized live AMS account also reproduced the attendance and result-selector failures. See AMS-COVERAGE-v1.2.6.md for precise per-selection counts and source-only limitations. Regression fixtures contain fictional data. The private saved HTML remains outside the repository and delivery. A scan of the 1287 releasable source files present at the audit step found no matching inspected personal-field values; pre-existing real-looking sample roll numbers in comments/docstrings were replaced with a fictional sample. Release ZIP CRC, manifest, nested APK assets and excluded-file checks are performed after packaging.
+- 128 distinct retained owners queued independently; at most four synthetic source jobs ran at once. Duplicate jobs coalesced, over-capacity admission was rejected, and sessions did not cross owners.
+- 64 fictional student records started with different missing data. Attendance and grades were filled into their own existing records, changed test marks replaced earlier marks, and unrelated history was preserved.
+- A bounded read-only report fixture made three POSTs on a cold read. A new owner-verified session restored completion receipts and made one POST for the latest report. This is a deterministic request-count comparison, not a real portal latency or college-wide load benchmark.
+- New tests cover empty-history rotation, slow first-page retrieval, short receipt expiry, database outage fallback, source refusal/timeout messages, raster-image isolation, encrypted photo retention, re-entry approval permissions and interrupted deletion recovery.
 
-Packaging now prunes dependency/private/model/build directories before traversing them. Its source list matched the Git source inventory with zero omissions/extras; an isolated fixture verified private uploads, credentials, model weights and key files were not candidates. This avoids walking Windows dependency junctions during export.
+## Source samples and live limitation
 
-## Retained security and moderation boundaries
+The private previously saved official pages parse into **384 attendance period records**, **7 assessment rows** for the selected term, **6 internal rows** for the selected term, **11 final-result rows** for the selected result selection, **71 credit rows** and **21 populated profile values**. Marks and internal forms each expose seven supported term choices; the result form exposes 18 month/mode choices. These counts describe one authorized account and selected saved reports, not all terms for all students. The saved HTML and personal values are excluded from the repository and delivery.
 
-Owner-qualified snapshots, immutable academic links, CSRF, role restrictions, pinned CAPTCHA/session completion, secure credential handling, source URL restrictions, read-only report allowlists and bounded pagination remain tested. Posts/reels retain complete automatic screening, private failed checks and flagged review. Story direct publication, author-only Seen by, quarantine and posting restrictions retain their existing tests. No trained model was replaced and no real-world classifier accuracy claim is made.
+This turn's browser attendance inspection confirmed 384 explicit period marks and an absent percentage-summary table. The source session expired on further navigation. The local project's fresh sign-in then received **HTTP 403, “Open in a browser”**, on the official AMS login page before credentials were sent. Fresh end-to-end university data retrieval remains **unverified on this connection**. It requires permitted backend access and a fresh user-completed CAPTCHA. The release does not bypass this refusal, synthesize official records or guarantee compatibility with future layouts. Source-only document/form coverage limitations from `AMS-COVERAGE-v1.2.6.md` still apply.
 
-## Acceptance still required before student-wide publication
+## Build and artifact checks
 
-- Validate representative university accounts/programs and every offered semester against AMS. The current inspection covers one account and selected reports; future layouts and unpublished values cannot be guaranteed.
-- Course-material cascading selectors are not automatically traversed. The fee landing contains payment entry rather than statement history, and the inspected account links no examination-schedule report. Missing source data is not invented.
-- Upstream university session expiry and CAPTCHA requirements remain authoritative. Valid connections refresh at the existing bounded minimum, not with a full portal scrape each second.
-- The real AWS content worker/readiness, closed-app push/provider delivery, cloud routing/failover, storage durability, load capacity and physical-phone behavior were not verified by these local tests. Azure is not created. Existing production configuration and signing/deployment files are unchanged, and no publication/deployment occurred.
+Web and Gradle builds passed. APK package is `in.velstudents.veltechams`, version **1.2.7**, code **20331**, minimum Android API 24 and target API 36. Its v2 APK signature verifies with the same test certificate as the preceding preview. The supplied original logo SHA-256 remains `6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154`.
 
-Read UPGRADE-v1.2.6.md before merging and retain existing data, secrets, volumes, original signing keys and node IDs. Updating the APK alone does not update the deployed Academic backend or enable the moderation worker.
+All **184** bundled APK web files match `frontend/dist` byte for byte. APK SHA-256: `dbf1069b816dd77471396744e1af37e4413076e49d58427f58c47bcd6c2ba8be`. This is a test-signed preview, not a production-signed release. A physical Android device, notification-provider delivery, production cloud routing and live college capacity were not tested. No production deployment, key rotation or database migration was performed.
+
+Machine-readable evidence is in `evidence-v1.2.7/verification.json`. ZIP CRC, all manifest hashes, source inventory, private-data exclusions and nested APK assets are checked after export; the resulting archive receipt is kept alongside the local delivery artifacts.

@@ -1,3 +1,4 @@
+import {registerStudentReentry,markStudentRemoval,acknowledgeStudentActivation} from '../services/student-reentry.js';
 import {permanentlyDeleteAccount} from '../services/permanent-account.js';
 import {sameDepartment} from '../../../../shared/publishing-directory.mjs';
 import {syncAdminAccount} from '../services/admin-records.js';
@@ -9,6 +10,7 @@ import {Audit,Notice,Session,AcademicLink} from '../models.js';
 import {ROLES,campusRole,publicUser,canManageEvent} from '../policy.js';
 import {fail,validateId,httpUrl} from '../security.js';
 export function registerManagement(router,config) {
+  registerStudentReentry(router,config);
   router.post('/management/users/:id/permanent-delete',config.auth,async(req,res)=>res.json(await permanentlyDeleteAccount(req.user,req.params.id,req.body,config)));
   const admin=(req,_res,next)=>{if(campusRole(req.user)!=='admin')fail(403,'Administrator access required');next();};
   const requirePermission=(user,key,action='view')=>{if(!hasAdminAction(user,key,action))fail(403,'This administrator account is not assigned that permission.');};
@@ -19,7 +21,7 @@ export function registerManagement(router,config) {
     if(permissions.some(key=>!hasAdminPermission(actor,key)))fail(403,'You cannot grant permissions you do not hold.');
     return permissions;
   };
-  async function targetAccount(req){validateId(req.params.id);const user=await User.findById(req.params.id);if(!user)fail(404,'User not found');return user;}
+  async function targetAccount(req){validateId(req.params.id);const user=await User.findById(req.params.id).select('+permanentDeletionPending');if(!user)fail(404,'User not found');return user;}
   function manageTarget(actor,target,wantsAdmin=false,action='update'){
     if(campusRole(target)==='admin' || wantsAdmin){
       requirePermission(actor,'administrators',action);
@@ -45,6 +47,8 @@ export function registerManagement(router,config) {
     if(isAdminOwner(target) && (role!=='admin' || req.body.adminPermissions!==undefined))fail(409,'Owner administrator access is protected. Configure a limited administrator instead.');
     if(target.id===req.user.id && role!=='admin')fail(409,'Ask another administrator to change your own administrator role');
     const fields={campusRole:role,role:role==='admin'?'admin':accountRole,department:department.trim(),club:club.trim()};
+    if(req.body.canReviewStudentReentry!==undefined){if(typeof req.body.canReviewStudentReentry!=='boolean' || !hasAdminAction(req.user,'accounts','update'))fail(403,'Account update access is required to assign student access reviewers.');fields.canReviewStudentReentry=accountRole==='faculty' && req.body.canReviewStudentReentry;}
+    if(accountRole!=='faculty')fields.canReviewStudentReentry=false;
     if(role==='admin' && !isAdminOwner(target)){fields.adminPermissions=grant(req.user,req.body.adminPermissions ?? target.adminPermissions ?? []);fields.adminActionPermissions=validateAdminActions(req.user,fields.adminPermissions,req.body.adminActionPermissions ?? target.adminActionPermissions);fields.adminAccessRole=validateAdminRole(req.body.adminAccessRole ?? target.adminAccessRole,fields.adminPermissions,fields.adminActionPermissions);fields.adminCreatedBy=target.adminCreatedBy || req.user._id;}
     if(role!=='admin'){fields.adminPermissions=[];fields.adminActionPermissions={};fields.adminAccessRole='custom';}
     const user=await User.findByIdAndUpdate(target.id,{$set:fields},{returnDocument:'after'});await Session.deleteMany({user:user._id});await syncAdminAccount(user);
@@ -54,7 +58,9 @@ export function registerManagement(router,config) {
     const user=await targetAccount(req);manageTarget(req.user,user,false,active?'update':'delete');
     if(!active && isAdminOwner(user))fail(409,'Owner administrator accounts cannot be deactivated here');
     if(!active && user.id===req.user.id)fail(409,'You cannot deactivate your own account');
-    await User.updateOne({_id:user._id},{$set:{isActive:active}});if(!active)await Session.deleteMany({user:user._id});await syncAdminAccount({...user.toObject(),isActive:active});
+    if(!active)await markStudentRemoval(user,config);
+    if(active && user.permanentDeletionPending)fail(409,'Finish or retry permanent deletion before changing this account.');
+    await User.updateOne({_id:user._id},{$set:{isActive:active}});if(active)await acknowledgeStudentActivation(user,config);if(!active)await Session.deleteMany({user:user._id});await syncAdminAccount({...user.toObject(),isActive:active});
     await Audit.create({actor:req.user._id,action:active?'user.activate':'user.deactivate',target:user.id});res.json({id:user.id,isActive:active,deactivated:!active});
   }
   router.patch('/management/users/:id/status',config.auth,admin,async(req,res)=>{if(typeof req.body?.active!=='boolean')fail(400,'Choose an active state');await setAccountActive(req,res,req.body.active);});
