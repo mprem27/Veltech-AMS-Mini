@@ -1,0 +1,53 @@
+{
+  "version": "1.2.6",
+  "date": "2026-11-19",
+  "branch": "codex/v1.2.6-ams-source-coverage",
+  "baseCommit": "d162351",
+  "suites": {
+    "frontend": {
+      "passed": 597,
+      "skipped": 0,
+      "failed": 0
+    },
+    "campus": {
+      "passed": 563,
+      "skipped": 0,
+      "failed": 0
+    },
+    "academic": {
+      "passed": 320,
+      "skipped": 1,
+      "failed": 0
+    },
+    "android": {
+      "passed": 28,
+      "skipped": 0,
+      "failed": 0
+    },
+    "moderation": {
+      "passed": 29,
+      "skipped": 0,
+      "failed": 0
+    }
+  },
+  "totalPassed": 1537,
+  "totalSkipped": 1,
+  "totalFailed": 0,
+  "android": {
+    "packageId": "in.velstudents.veltechams",
+    "versionName": "1.2.6",
+    "versionCode": 20330,
+    "signing": "test/debug",
+    "signerSha256": "58c2ec1e6d895ae974f57dea3a8a64783953717f1f13abcc9c61067e37136945",
+    "apkSha256": "026f58be909d81472f3c804539c089c99daffe4b54b817bc421de89258a87619",
+    "webFilesMatched": 183
+  },
+  "logoSha256": "6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154",
+  "privacy": {
+    "rawCapturesIncluded": false,
+    "credentialsIncluded": false,
+    "productionKeysIncluded": false,
+    "knownPersonalFieldSourceMatches": 0
+  },
+  "productionDeploymentChanged": false
+}

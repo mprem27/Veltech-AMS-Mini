@@ -1,0 +1,18 @@
+{
+  "campus": {
+    "tests": 531,
+    "pass": 531,
+    "fail": 0,
+    "skipped": 0
+  },
+  "academic": {
+    "tests": 279,
+    "pass": 278,
+    "fail": 0,
+    "skipped": 1
+  },
+  "frontendAndroidModeration": "Unchanged runtime code and APK; prior 563 + 27 + 22 passing checks retained",
+  "overallPass": 1421,
+  "overallSkipped": 1,
+  "liveProductionData": "Not accessed or deleted"
+}

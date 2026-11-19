@@ -574,7 +574,7 @@ class AmsAdapter:
 
         if photo_url:
             from app.services.ams.safe_photo import fetch_source_photo
-            photo = await fetch_source_photo(client, photo_url,cache=session.setdefault('_ams_photo_cache',{}))
+            photo = await fetch_source_photo(client, photo_url)
             if photo:
                 profile['photoDataUri'] = photo
             else:

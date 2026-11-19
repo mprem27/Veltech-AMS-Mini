@@ -1,0 +1,14 @@
+[
+  {
+    "path": "services/academic/app/routes/campus_bridge.py",
+    "sha256": "08e92e2512a2552faeb2063d0d63e09a30e2cf5abe0e27003428fd34de5c7db2"
+  },
+  {
+    "path": "services/academic/app/services/campus_bridge.py",
+    "sha256": "6230f36b73f19035270e02d7e05ba823bd3f0f4196451d62d37c9b6697c43b0a"
+  },
+  {
+    "path": "services/campus/campus/services/permanent-account.js",
+    "sha256": "587040c195d959aac68e70fdbba6a16e1b48cb229b09ad51aff8d008dd2ec8e3"
+  }
+]

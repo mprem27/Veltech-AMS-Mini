@@ -7,6 +7,8 @@ RUN --mount=type=secret,id=proxy_ca \
     npm ci --strict-ssl=true --no-audit --no-fund
 COPY frontend/ ./
 COPY shared/ /shared/
+COPY scripts/sync-web-build-version.mjs /scripts/sync-web-build-version.mjs
+RUN ln -s /build /frontend
 RUN npm run build
 
 FROM node:24-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20

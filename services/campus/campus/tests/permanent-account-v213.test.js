@@ -7,7 +7,7 @@ import User from '../../models/User.js';
 import {CommunitySubmission,CommunityRestriction} from '../services/community-review.js';
 import {Session,AcademicLink,CampusPost,Audit} from '../models.js';
 let app,owner,student,staff,upstream,failUpstream=false,upstreamReply;
-before(async()=>{app=await harness('permanent_v213',(router,config)=>registerManagement(router,{...config,linkKey:'d'.repeat(64),academic:{internal:async(path,body,routing)=>{if(failUpstream)throw Object.assign(new Error('Fictional academic outage'),{status:503});upstream.push({path,body,routing});return upstreamReply;}}}));});
+before(async()=>{app=await harness('permanent_v213',(router,config)=>registerManagement(router,{...config,academic:{internal:async(path,body,routing)=>{if(failUpstream)throw Object.assign(new Error('Fictional academic outage'),{status:503});upstream.push({path,body,routing});return upstreamReply;}}}));});
 after(async()=>app.close());
 beforeEach(async()=>{await clearCollections();upstream=[];failUpstream=false;upstreamReply={deleted:true};owner=await member('owner',{role:'admin',isAdminOwner:true,password:await bcrypt.hash('Fictional-admin-42',4)});student=await member('student');staff=await member('staff',{role:'admin',adminRole:'limited',adminPermissions:['accounts']});});
 const remove=(actor,id,more={})=>app.call('/management/users/'+id+'/permanent-delete',{user:actor,method:'POST',body:{confirmation:'student',password:'Fictional-admin-42',...more}});

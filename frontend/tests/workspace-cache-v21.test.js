@@ -50,17 +50,3 @@ test('source report identity, academic download identifiers and room selectors s
   const value=(await cache.readRememberedWorkspace()).data;assert.deepEqual(value.academic,academic);assert.equal(value.roomOverrides[0].sourceRoom,'Old');assert.equal(value.profile.officialProfile.studentId,'VTU100');assert.equal(value.profile.officialProfile.fatherName,undefined);
  }finally{await cache.clearWorkspaceCache();browser.restore();delete globalThis.indexedDB;}
 });
-
-test('a complete bounded source photo survives encrypted cache while external or executable image URLs do not',async()=>{
- const browser=browserFixture();globalThis.indexedDB=indexedDB;
- try{
-  const photo='data:image/png;base64,'+'AAAA'.repeat(2000);
-  await cache.rememberVerifiedWorkspace('photo-owner',{...student,profile:{...student.profile,id:'photo-owner',photoDataUri:photo,photo:'https://ams.veltech.edu.in/photo?token=PRIVATE'}});
-  const saved=(await cache.readRememberedWorkspace()).data.profile;
-  assert.equal(saved.photoDataUri,photo);assert.equal(saved.photo,null);
-  for(const unsafe of ['data:image/svg+xml;base64,PHN2Zz4=','https://foreign.test/photo','data:image/png;base64,'+'AAAA'.repeat(80000)]){
-   await cache.rememberVerifiedWorkspace('photo-owner',{...student,profile:{...student.profile,id:'photo-owner',photoDataUri:unsafe}});
-   assert.equal((await cache.readRememberedWorkspace()).data.profile.photoDataUri,null);
-  }
- }finally{await cache.clearWorkspaceCache();browser.restore();delete globalThis.indexedDB;}
-});

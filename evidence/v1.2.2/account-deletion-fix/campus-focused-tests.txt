@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: permanent deletion requires owner, exact target and password, and protects owner accounts
+ok 1 - permanent deletion requires owner, exact target and password, and protects owner accounts
+  ---
+  duration_ms: 1040.7321
+  type: 'test'
+  ...
+# Subtest: deleting a fictional account removes its sessions, posts and bound academic link while preserving other users
+ok 2 - deleting a fictional account removes its sessions, posts and bound academic link while preserving other users
+  ---
+  duration_ms: 152.758
+  type: 'test'
+  ...
+# Subtest: failed academic cleanup disables access and preserves the identity/link for an explicit retry
+ok 3 - failed academic cleanup disables access and preserves the identity/link for an explicit retry
+  ---
+  duration_ms: 89.688
+  type: 'test'
+  ...
+# Subtest: direct AMS deletion sends only persisted verified identity and the saved source node
+ok 4 - direct AMS deletion sends only persisted verified identity and the saved source node
+  ---
+  duration_ms: 100.8585
+  type: 'test'
+  ...
+# Subtest: direct AMS proof remains available on retry after an earlier failed deletion disabled the account
+ok 5 - direct AMS proof remains available on retry after an earlier failed deletion disabled the account
+  ---
+  duration_ms: 106.4388
+  type: 'test'
+  ...
+# Subtest: a conflicting academic ID cannot be repaired or purged using a principal or email match
+ok 6 - a conflicting academic ID cannot be repaired or purged using a principal or email match
+  ---
+  duration_ms: 64.5563
+  type: 'test'
+  ...
+# Subtest: unverified legacy identity does not become a portal ownership assertion
+ok 7 - unverified legacy identity does not become a portal ownership assertion
+  ---
+  duration_ms: 91.8772
+  type: 'test'
+  ...
+# Subtest: missing academic deletion acknowledgement preserves the account and its content for retry
+ok 8 - missing academic deletion acknowledgement preserves the account and its content for retry
+  ---
+  duration_ms: 57.3774
+  type: 'test'
+  ...
+# Subtest: permanent deletion removes pending moderation records only for the chosen owner
+ok 9 - permanent deletion removes pending moderation records only for the chosen owner
+  ---
+  duration_ms: 73.4566
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11122.3407

@@ -1,0 +1,83 @@
+{
+  "webFilesMatched": 184,
+  "apkBytes": 14236468,
+  "apkSHA256": "dbf1069b816dd77471396744e1af37e4413076e49d58427f58c47bcd6c2ba8be",
+  "logoSHA256": "6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154",
+  "package": "in.velstudents.veltechams",
+  "version": "1.2.7",
+  "versionCode": 20331,
+  "testSignerSHA256": "58c2ec1e6d895ae974f57dea3a8a64783953717f1f13abcc9c61067e37136945",
+  "date": "2026-11-19",
+  "branch": "codex/v1.2.7-reentry-sync-reliability",
+  "baseCommit": "b2593d6e2018cd6bfcf36971a45812d49f2809c0",
+  "suites": {
+    "frontend": {
+      "passed": 600,
+      "skipped": 0
+    },
+    "campus": {
+      "passed": 574,
+      "skipped": 0
+    },
+    "academic": {
+      "passed": 332,
+      "skipped": 1
+    },
+    "android": {
+      "passed": 28,
+      "skipped": 0
+    },
+    "moderation": {
+      "passed": 29,
+      "skipped": 0
+    }
+  },
+  "totalPassed": 1563,
+  "totalSkipped": 1,
+  "newMultiStudentChecks": {
+    "queuedOwners": 128,
+    "maxActiveSourceJobs": 4,
+    "differentMissingRecordOwners": 64
+  },
+  "syntheticReconnectBenchmark": {
+    "historicChoices": 2,
+    "latestChoices": 1,
+    "coldReportPosts": 3,
+    "reconnectedReportPosts": 1,
+    "currentReportAlwaysChecked": true
+  },
+  "freshLiveAppVerification": {
+    "complete": false,
+    "blocker": "Official AMS login GET returned HTTP 403 with Open in a browser page before sending credentials."
+  },
+  "savedSourceCounts": {
+    "attendance": {
+      "summary": 0,
+      "records": 384,
+      "results": 0
+    },
+    "marks-current": {
+      "summary": 0,
+      "records": 0,
+      "results": 7,
+      "choices": 7
+    },
+    "internal-winter": {
+      "summary": 0,
+      "records": 0,
+      "results": 6,
+      "choices": 7
+    },
+    "results-regular": {
+      "summary": 0,
+      "records": 0,
+      "results": 11,
+      "choices": 18
+    },
+    "profileFields": 21,
+    "credits": {
+      "credits": 71,
+      "creditSummary": 0
+    }
+  }
+}

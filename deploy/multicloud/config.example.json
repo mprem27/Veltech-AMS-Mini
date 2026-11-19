@@ -1,0 +1,5 @@
+{
+  "publicUrl":"https://app.veltech-mini-ams.me",
+  "clouds":[{"name":"aws","url":"https://aws-origin.example.com","weight":50},{"name":"azure","url":"https://azure-origin.example.com","weight":50}],
+  "sharedStateConfirmed":{"database":false,"secrets":false,"media":false,"academicRouting":false}
+}
