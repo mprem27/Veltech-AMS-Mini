@@ -1,0 +1,3726 @@
+TAP version 13
+# Subtest: Saturday source classes make a working day; empty Sunday remains a weekend
+ok 1 - Saturday source classes make a working day; empty Sunday remains a weekend
+  ---
+  duration_ms: 44.4005
+  type: 'test'
+  ...
+# Subtest: a holiday suppresses all ordinary source rows
+ok 2 - a holiday suppresses all ordinary source rows
+  ---
+  duration_ms: 0.9391
+  type: 'test'
+  ...
+# Subtest: follow-day copies only recurring source rows onto the actual date without inventing attendance
+ok 3 - follow-day copies only recurring source rows onto the actual date without inventing attendance
+  ---
+  duration_ms: 0.8599
+  type: 'test'
+  ...
+# Subtest: targeted special classes override a college holiday without affecting other dates
+ok 4 - targeted special classes override a college holiday without affecting other dates
+  ---
+  duration_ms: 1.6098
+  type: 'test'
+  ...
+# Subtest: department takes priority over college, newest update breaks equal priority deterministically
+ok 5 - department takes priority over college, newest update breaks equal priority deterministically
+  ---
+  duration_ms: 112.8079
+  type: 'test'
+  ...
+# Subtest: dated source rows belong only to their date, and valid dates are required
+ok 6 - dated source rows belong only to their date, and valid dates are required
+  ---
+  duration_ms: 4.8968
+  type: 'test'
+  ...
+# Subtest: date-specific source rows replace recurring rows on that date without duplicating periods
+ok 7 - date-specific source rows replace recurring rows on that date without duplicating periods
+  ---
+  duration_ms: 1.035
+  type: 'test'
+  ...
+# Subtest: academic files get the extension for their verified MIME type without trusting a misleading title
+ok 8 - academic files get the extension for their verified MIME type without trusting a misleading title
+  ---
+  duration_ms: 9.4119
+  type: 'test'
+  ...
+# Subtest: unrecognized file types are not given a fabricated academic extension
+ok 9 - unrecognized file types are not given a fabricated academic extension
+  ---
+  duration_ms: 2.202
+  type: 'test'
+  ...
+# Subtest: private seating/template downloads work while external or arbitrary paths never fetch
+ok 10 - private seating/template downloads work while external or arbitrary paths never fetch
+  ---
+  duration_ms: 63.6068
+  type: 'test'
+  ...
+# Subtest: semester controls select Roman and Arabic source labels together without losing raw divisions
+ok 11 - semester controls select Roman and Arabic source labels together without losing raw divisions
+  ---
+  duration_ms: 17.7423
+  type: 'test'
+  ...
+# Subtest: subject, source, session and individual assessment filters operate on the same visible selection
+ok 12 - subject, source, session and individual assessment filters operate on the same visible selection
+  ---
+  duration_ms: 5.2657
+  type: 'test'
+  ...
+# Subtest: zero, absence and unpublished marks keep honest text; maxima are field-specific source facts
+ok 13 - zero, absence and unpublished marks keep honest text; maxima are field-specific source facts
+  ---
+  duration_ms: 4.9403
+  type: 'test'
+  ...
+# Subtest: conflicting and malformed mark cells never become a made-up numeric score
+ok 14 - conflicting and malformed mark cells never become a made-up numeric score
+  ---
+  duration_ms: 1.9957
+  type: 'test'
+  ...
+# Subtest: PDF and Excel use exactly the visible source records and selected mark division
+ok 15 - PDF and Excel use exactly the visible source records and selected mark division
+  ---
+  duration_ms: 85.1389
+  type: 'test'
+  ...
+# Subtest: a malformed competing maximum withholds the denominator and explains unavailable metadata
+ok 16 - a malformed competing maximum withholds the denominator and explains unavailable metadata
+  ---
+  duration_ms: 0.8317
+  type: 'test'
+  ...
+# Subtest: saved academic marks keep bounded assessment maxima and strip private or unrelated metadata
+ok 17 - saved academic marks keep bounded assessment maxima and strip private or unrelated metadata
+  ---
+  duration_ms: 14.0968
+  type: 'test'
+  ...
+# Subtest: an explicit regulation never borrows unsupported letters from a selected generic scale
+ok 18 - an explicit regulation never borrows unsupported letters from a selected generic scale
+  ---
+  duration_ms: 33.6065
+  type: 'test'
+  ...
+# Subtest: an unknown programme or explicit unknown regulation cannot select generic course points
+ok 19 - an unknown programme or explicit unknown regulation cannot select generic course points
+  ---
+  duration_ms: 4.1072
+  type: 'test'
+  ...
+# Subtest: source numeric course points and source scales retain precedence for an otherwise unsupported letter
+ok 20 - source numeric course points and source scales retain precedence for an otherwise unsupported letter
+  ---
+  duration_ms: 3.0714
+  type: 'test'
+  ...
+# Subtest: documented grade scales and percentage conversions stay specific to the explicit programme and regulation
+ok 21 - documented grade scales and percentage conversions stay specific to the explicit programme and regulation
+  ---
+  duration_ms: 1.9536
+  type: 'test'
+  ...
+# Subtest: explicit zero-credit noncredit rows do not suppress selected or semester averages
+ok 22 - explicit zero-credit noncredit rows do not suppress selected or semester averages
+  ---
+  duration_ms: 1.2006
+  type: 'test'
+  ...
+# Subtest: one semester average includes equivalent Roman and numeric source semester labels
+ok 23 - one semester average includes equivalent Roman and numeric source semester labels
+  ---
+  duration_ms: 0.8574
+  type: 'test'
+  ...
+# Subtest: selecting a source semester keeps equivalent numeric and Roman records visible
+ok 24 - selecting a source semester keeps equivalent numeric and Roman records visible
+  ---
+  duration_ms: 4.862
+  type: 'test'
+  ...
+# Subtest: GPA calculations and published summaries reject values above the ten-point range without losing raw records
+ok 25 - GPA calculations and published summaries reject values above the ten-point range without losing raw records
+  ---
+  duration_ms: 4.394
+  type: 'test'
+  ...
+# Subtest: Home explicitly names a generic CGPA estimate and avoids claiming a complete semester history
+ok 26 - Home explicitly names a generic CGPA estimate and avoids claiming a complete semester history
+  ---
+  duration_ms: 106.8906
+  type: 'test'
+  ...
+# Subtest: Home distinguishes published CGPA and unavailable percentage from calculated values
+ok 27 - Home distinguishes published CGPA and unavailable percentage from calculated values
+  ---
+  duration_ms: 28.5346
+  type: 'test'
+  ...
+# Subtest: Results gives its overall estimate the same explicit provenance as Home
+ok 28 - Results gives its overall estimate the same explicit provenance as Home
+  ---
+  duration_ms: 190.4593
+  type: 'test'
+  ...
+# Subtest: year and semester labels handle Arabic and Roman source terms without repeating raw numbering
+ok 29 - year and semester labels handle Arabic and Roman source terms without repeating raw numbering
+  ---
+  duration_ms: 8.3138
+  type: 'test'
+  ...
+# Subtest: question marks are treated as unpublished assessment marks
+ok 30 - question marks are treated as unpublished assessment marks
+  ---
+  duration_ms: 1.7097
+  type: 'test'
+  ...
+# Subtest: final grades and assessment reports remain separate and source semester labels survive
+ok 31 - final grades and assessment reports remain separate and source semester labels survive
+  ---
+  duration_ms: 6.8836
+  type: 'test'
+  ...
+# Subtest: GPA uses explicitly sourced credits and grade definitions, without a built-in university conversion
+ok 32 - GPA uses explicitly sourced credits and grade definitions, without a built-in university conversion
+  ---
+  duration_ms: 4.0705
+  type: 'test'
+  ...
+# Subtest: conflicting credit definitions and repeated course attempts cannot fabricate a CGPA
+ok 33 - conflicting credit definitions and repeated course attempts cannot fabricate a CGPA
+  ---
+  duration_ms: 1.7384
+  type: 'test'
+  ...
+# Subtest: report groups preserve report, source semester and examination session without mixing assessments
+ok 34 - report groups preserve report, source semester and examination session without mixing assessments
+  ---
+  duration_ms: 5.2044
+  type: 'test'
+  ...
+# Subtest: numeric trend uses only selected source rows and leaves incomplete semesters as gaps
+ok 35 - numeric trend uses only selected source rows and leaves incomplete semesters as gaps
+  ---
+  duration_ms: 5.8562
+  type: 'test'
+  ...
+# Subtest: credit course ledger, category summaries and semester summaries never share a section or calculated total
+ok 36 - credit course ledger, category summaries and semester summaries never share a section or calculated total
+  ---
+  duration_ms: 3.7632
+  type: 'test'
+  ...
+# Subtest: credit headings use exact source labels only when the section agrees on the label
+ok 37 - credit headings use exact source labels only when the section agrees on the label
+  ---
+  duration_ms: 1.8395
+  type: 'test'
+  ...
+# Subtest: year filters retain original cumulative semester numbers and equivalent Roman terms
+ok 38 - year filters retain original cumulative semester numbers and equivalent Roman terms
+  ---
+  duration_ms: 3.4001
+  type: 'test'
+  ...
+# Subtest: AMS source years remain readable and do not invent a numeric student semester
+ok 39 - AMS source years remain readable and do not invent a numeric student semester
+  ---
+  duration_ms: 62.4259
+  type: 'test'
+  ...
+# Subtest: student rules use the official profile and show an exact regulation source without inferring batch
+ok 40 - student rules use the official profile and show an exact regulation source without inferring batch
+  ---
+  duration_ms: 150.1802
+  type: 'test'
+  ...
+# Subtest: legacy edit requires an explicit department scope and preserves the original record identity
+ok 41 - legacy edit requires an explicit department scope and preserves the original record identity
+  ---
+  duration_ms: 336.2108
+  type: 'test'
+  ...
+# Subtest: official handoff permits only secure exact AMS origin, never lookalikes or credentials
+ok 42 - official handoff permits only secure exact AMS origin, never lookalikes or credentials
+  ---
+  duration_ms: 19.4466
+  type: 'test'
+  ...
+# Subtest: section provenance is independent for imports, AMS and missing results
+ok 43 - section provenance is independent for imports, AMS and missing results
+  ---
+  duration_ms: 1.7227
+  type: 'test'
+  ...
+# Subtest: unsupported discovered sections stay distinct from missing and available records
+ok 44 - unsupported discovered sections stay distinct from missing and available records
+  ---
+  duration_ms: 4.3347
+  type: 'test'
+  ...
+# Subtest: source text dates survive ambiguous formatting without invented day/month interpretation
+ok 45 - source text dates survive ambiguous formatting without invented day/month interpretation
+  ---
+  duration_ms: 244.5752
+  type: 'test'
+  ...
+# Subtest: connected grades fees and documents display only AMS source rows; preview remains labeled samples
+ok 46 - connected grades fees and documents display only AMS source rows; preview remains labeled samples
+  ---
+  duration_ms: 4.6657
+  type: 'test'
+  ...
+# Subtest: cached source downloads use only own authenticated API paths with valid IDs
+ok 47 - cached source downloads use only own authenticated API paths with valid IDs
+  ---
+  duration_ms: 4.8727
+  type: 'test'
+  ...
+# Subtest: credit summaries and grade definitions in connected views require AMS provenance
+ok 48 - credit summaries and grade definitions in connected views require AMS provenance
+  ---
+  duration_ms: 1.2461
+  type: 'test'
+  ...
+# Subtest: the shared summary keeps source calculations apart from the labelled 10-point estimate
+ok 49 - the shared summary keeps source calculations apart from the labelled 10-point estimate
+  ---
+  duration_ms: 15.7755
+  type: 'test'
+  ...
+# Subtest: published numeric values win over source scales, verified regulations and project estimates
+ok 50 - published numeric values win over source scales, verified regulations and project estimates
+  ---
+  duration_ms: 4.7901
+  type: 'test'
+  ...
+# Subtest: unofficial credits and editable profile regulation cannot choose a connected-account scale
+ok 51 - unofficial credits and editable profile regulation cannot choose a connected-account scale
+  ---
+  duration_ms: 2.7591
+  type: 'test'
+  ...
+# Subtest: verified regulation grades are distinct from estimates and cannot replace even invalid source scale entries
+ok 52 - verified regulation grades are distinct from estimates and cannot replace even invalid source scale entries
+  ---
+  duration_ms: 11.8676
+  type: 'test'
+  ...
+# Subtest: official programme, branch and verified principal survive snapshot without changing numeric academic meaning
+ok 53 - official programme, branch and verified principal survive snapshot without changing numeric academic meaning
+  ---
+  duration_ms: 26.0835
+  type: 'test'
+  ...
+# Subtest: unknown administrator policy availability withholds derived conversion but retains published percentages
+ok 54 - unknown administrator policy availability withholds derived conversion but retains published percentages
+  ---
+  duration_ms: 8.4646
+  type: 'test'
+  ...
+# Subtest: known non-credit grades cannot fall through a project scale or complete a contradictory credited average
+ok 55 - known non-credit grades cannot fall through a project scale or complete a contradictory credited average
+  ---
+  duration_ms: 11.2575
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: hook distinguishes a successful empty policy list from unavailable remount and malformed response
+ok 56 - hook distinguishes a successful empty policy list from unavailable remount and malformed response
+  ---
+  duration_ms: 125.4145
+  type: 'test'
+  ...
+# Subtest: an offline summary does not query policy metadata and reconnect checks it again
+ok 57 - an offline summary does not query policy metadata and reconnect checks it again
+  ---
+  duration_ms: 22.7462
+  type: 'test'
+  ...
+# Subtest: legacy snapshots missing programme cannot reinterpret a known regulation through a project grade scale
+ok 58 - legacy snapshots missing programme cannot reinterpret a known regulation through a project grade scale
+  ---
+  duration_ms: 6.1885
+  type: 'test'
+  ...
+# Subtest: official programme names with an explicit department suffix still identify the degree without inventing dual-degree scope
+ok 59 - official programme names with an explicit department suffix still identify the degree without inventing dual-degree scope
+  ---
+  duration_ms: 11.3637
+  type: 'test'
+  ...
+# WebSocket server error: Port 24678 is already in use
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: Marks semester and division controls change visible subjects without merging source records
+ok 60 - Marks semester and division controls change visible subjects without merging source records
+  ---
+  duration_ms: 278.9401
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: unit-test subjects do not show an unrelated empty mid-term block and mid-term subjects do not show empty tests
+ok 61 - unit-test subjects do not show an unrelated empty mid-term block and mid-term subjects do not show empty tests
+  ---
+  duration_ms: 60.5666
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: Results keeps semester search and overall figures visible, with advanced controls in a closed disclosure
+ok 62 - Results keeps semester search and overall figures visible, with advanced controls in a closed disclosure
+  ---
+  duration_ms: 264.4058
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: Results year selection renders source semester tables and their subjects
+ok 63 - Results year selection renders source semester tables and their subjects
+  ---
+  duration_ms: 358.7102
+  type: 'test'
+  ...
+# Subtest: Marks year selection keeps lab and assignment rows in the correct academic year
+ok 64 - Marks year selection keeps lab and assignment rows in the correct academic year
+  ---
+  duration_ms: 89.9083
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: real reel menu opens, exposes owner actions, and routes Delete to confirmation
+ok 65 - real reel menu opens, exposes owner actions, and routes Delete to confirmation
+  ---
+  duration_ms: 163.7318
+  type: 'test'
+  ...
+# Subtest: delete dialog cancels without deleting and rejects rapid double submit while busy
+ok 66 - delete dialog cancels without deleting and rejects rapid double submit while busy
+  ---
+  duration_ms: 36.8167
+  type: 'test'
+  ...
+# Subtest: action layers stay above the existing fullscreen reel and academic details disclosure is removed
+ok 67 - action layers stay above the existing fullscreen reel and academic details disclosure is removed
+  ---
+  duration_ms: 9.7669
+  type: 'test'
+  ...
+# Subtest: all eight original notification tones normalize and have matching native WAV resources
+ok 68 - all eight original notification tones normalize and have matching native WAV resources
+  ---
+  duration_ms: 142.6897
+  type: 'test'
+  ...
+# Subtest: one sign-in opens a useful permitted workspace for students, faculty, owners and limited administrators
+ok 69 - one sign-in opens a useful permitted workspace for students, faculty, owners and limited administrators
+  ---
+  duration_ms: 7.2124
+  type: 'test'
+  ...
+# Subtest: limited admin module access does not grant unassigned update or delete actions
+ok 70 - limited admin module access does not grant unassigned update or delete actions
+  ---
+  duration_ms: 6.0713
+  type: 'test'
+  ...
+# Subtest: all active administrator roles can publish their own community content
+ok 71 - all active administrator roles can publish their own community content
+  ---
+  duration_ms: 1.0402
+  type: 'test'
+  ...
+# Subtest: owners and existing module-only grants remain compatible while new action maps fail closed
+ok 72 - owners and existing module-only grants remain compatible while new action maps fail closed
+  ---
+  duration_ms: 4.0869
+  type: 'test'
+  ...
+# Subtest: new action grants cannot exceed the grantor and unknown grants are rejected
+ok 73 - new action grants cannot exceed the grantor and unknown grants are rejected
+  ---
+  duration_ms: 8.9472
+  type: 'test'
+  ...
+# Subtest: named administrator roles include only actions the creating admin may grant
+ok 74 - named administrator roles include only actions the creating admin may grant
+  ---
+  duration_ms: 3.0216
+  type: 'test'
+  ...
+# Subtest: role labels cannot disguise permissions outside that role or create an owner
+ok 75 - role labels cannot disguise permissions outside that role or create an owner
+  ---
+  duration_ms: 2.0749
+  type: 'test'
+  ...
+# Subtest: admin post and reel composer routes have the right type, title and return path
+ok 76 - admin post and reel composer routes have the right type, title and return path
+  ---
+  duration_ms: 93.6899
+  type: 'test'
+  ...
+# Subtest: administrator navigation groups assigned modules and keeps nested exam pages selected
+ok 77 - administrator navigation groups assigned modules and keeps nested exam pages selected
+  ---
+  duration_ms: 16.9695
+  type: 'test'
+  ...
+# Subtest: overview data resources never request unassigned modules or actions
+ok 78 - overview data resources never request unassigned modules or actions
+  ---
+  duration_ms: 12.2736
+  type: 'test'
+  ...
+# Subtest: active administrator roles expose both own post and reel routes
+ok 79 - active administrator roles expose both own post and reel routes
+  ---
+  duration_ms: 2.1914
+  type: 'test'
+  ...
+# Subtest: overview metrics require both authorized access and real numeric data
+ok 80 - overview metrics require both authorized access and real numeric data
+  ---
+  duration_ms: 2.3116
+  type: 'test'
+  ...
+# Subtest: permission search finds module groups and only exposes grantable actions
+ok 81 - permission search finds module groups and only exposes grantable actions
+  ---
+  duration_ms: 3.5542
+  type: 'test'
+  ...
+# Subtest: permission changes keep legacy grants within the grantor action ceiling
+ok 82 - permission changes keep legacy grants within the grantor action ceiling
+  ---
+  duration_ms: 2.7423
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: album controls reorder the cover and remove a photo without changing file content
+ok 83 - album controls reorder the cover and remove a photo without changing file content
+  ---
+  duration_ms: 348.4011
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: foreground rechecks after cooldown, coalesces events and honours release Later
+ok 84 - foreground rechecks after cooldown, coalesces events and honours release Later
+  ---
+  duration_ms: 258.0471
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: a failed foreground check recovers on a later return without a 15-minute wait or event storm
+ok 85 - a failed foreground check recovers on a later return without a 15-minute wait or event storm
+  ---
+  duration_ms: 53.5566
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: APK action hands the pinned same-origin attachment to the browser without creating a blob or claiming it was saved
+ok 86 - APK action hands the pinned same-origin attachment to the browser without creating a blob or claiming it was saved
+  ---
+  duration_ms: 667.7926
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: unverified release metadata never exposes an APK download link
+ok 87 - unverified release metadata never exposes an APK download link
+  ---
+  duration_ms: 32.0508
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: unpublished releases show retry without a download or installed claim
+ok 88 - unpublished releases show retry without a download or installed claim
+  ---
+  duration_ms: 36.2191
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: sharing uses the branded public install page and copying uses the own-domain APK attachment
+ok 89 - sharing uses the branded public install page and copying uses the own-domain APK attachment
+  ---
+  duration_ms: 62.6181
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: dismissed sharing is quiet and unavailable clipboard leaves the visible domain link usable
+ok 90 - dismissed sharing is quiet and unavailable clipboard leaves the visible domain link usable
+  ---
+  duration_ms: 52.07
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: browsers without a share sheet copy the public guide URL
+ok 91 - browsers without a share sheet copy the public guide URL
+  ---
+  duration_ms: 40.9565
+  type: 'test'
+  ...
+# Subtest: overlapping private GET consumers share transport while cancellation stays local
+ok 92 - overlapping private GET consumers share transport while cancellation stays local
+  ---
+  duration_ms: 44.9513
+  type: 'test'
+  ...
+# Subtest: same-path reads never coalesce across account generations
+ok 93 - same-path reads never coalesce across account generations
+  ---
+  duration_ms: 6.4215
+  type: 'test'
+  ...
+# Subtest: read-only snapshots and offline state cannot authorize mutations
+ok 94 - read-only snapshots and offline state cannot authorize mutations
+  ---
+  duration_ms: 10.7214
+  type: 'test'
+  ...
+# Subtest: a definitive protected 401 clears encrypted data before notifying the workspace
+ok 95 - a definitive protected 401 clears encrypted data before notifying the workspace
+  ---
+  duration_ms: 114.9607
+  type: 'test'
+  ...
+# Subtest: a response started for a previous account cannot return its private records
+ok 96 - a response started for a previous account cannot return its private records
+  ---
+  duration_ms: 23.6807
+  type: 'test'
+  ...
+# Subtest: rejected university verification retains saved records; revoked app authentication clears them
+ok 97 - rejected university verification retains saved records; revoked app authentication clears them
+  ---
+  duration_ms: 102.5796
+  type: 'test'
+  ...
+# Subtest: an old-account conflict cannot trigger restoration after another account was adopted
+ok 98 - an old-account conflict cannot trigger restoration after another account was adopted
+  ---
+  duration_ms: 4.5735
+  type: 'test'
+  ...
+# Subtest: Axios uploads keep FormData and use the memory CSRF token
+ok 99 - Axios uploads keep FormData and use the memory CSRF token
+  ---
+  duration_ms: 26.4176
+  type: 'test'
+  ...
+# Subtest: HTML proxy fallback is not interpreted as successful student data
+ok 100 - HTML proxy fallback is not interpreted as successful student data
+  ---
+  duration_ms: 7.2984
+  type: 'test'
+  ...
+# Subtest: Cloudflare errors show a connection message and retain a diagnostic reference
+ok 101 - Cloudflare errors show a connection message and retain a diagnostic reference
+  ---
+  duration_ms: 16.3528
+  type: 'test'
+  ...
+# Subtest: upstream tracebacks and filesystem paths never appear in the login error
+ok 102 - upstream tracebacks and filesystem paths never appear in the login error
+  ---
+  duration_ms: 5.2195
+  type: 'test'
+  ...
+# Subtest: feedback payload includes only the authored text and optional rating
+ok 103 - feedback payload includes only the authored text and optional rating
+  ---
+  duration_ms: 8.1973
+  type: 'test'
+  ...
+# Subtest: feedback rejects empty and oversized submissions without silently truncating
+ok 104 - feedback rejects empty and oversized submissions without silently truncating
+  ---
+  duration_ms: 2.1589
+  type: 'test'
+  ...
+# Subtest: feedback rejects unsupported categories and nonintegral or out-of-range ratings
+ok 105 - feedback rejects unsupported categories and nonintegral or out-of-range ratings
+  ---
+  duration_ms: 1.3896
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# (node:18668) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: launch animation keeps app inert until the assembled logo is complete then releases it; route rerender does not replay
+ok 106 - launch animation keeps app inert until the assembled logo is complete then releases it; route rerender does not replay
+  ---
+  duration_ms: 146.0998
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: disabled motion bypasses animation and a reload in the same browser tab stays ready
+ok 107 - disabled motion bypasses animation and a reload in the same browser tab stays ready
+  ---
+  duration_ms: 22.4236
+  type: 'test'
+  ...
+# Subtest: reduced motion shows a short static mark and never waits for a network response
+ok 108 - reduced motion shows a short static mark and never waits for a network response
+  ---
+  duration_ms: 9.7277
+  type: 'test'
+  ...
+# Subtest: launch fades the intact overlay before releasing focus to the app
+ok 109 - launch fades the intact overlay before releasing focus to the app
+  ---
+  duration_ms: 16.6415
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# (node:37412) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: first browser opening shows the original logo; subsequent document reloads skip the splash
+ok 110 - first browser opening shows the original logo; subsequent document reloads skip the splash
+  ---
+  duration_ms: 118.8808
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: ordinary route rerenders do not replay or remount a drafted form
+ok 111 - ordinary route rerenders do not replay or remount a drafted form
+  ---
+  duration_ms: 24.1864
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: a native return after 30 seconds preserves the screen without replaying the splash
+ok 112 - a native return after 30 seconds preserves the screen without replaying the splash
+  ---
+  duration_ms: 14.6592
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: short native returns, permission pickers and malformed resumes leave the form available
+ok 113 - short native returns, permission pickers and malformed resumes leave the form available
+  ---
+  duration_ms: 13.5096
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: duplicate native resume notifications do not extend an active opening
+ok 114 - duplicate native resume notifications do not extend an active opening
+  ---
+  duration_ms: 12.1678
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: reduced motion uses a brief static logo only for fresh openings ({"motion":"reduced"})
+ok 115 - reduced motion uses a brief static logo only for fresh openings ({"motion":"reduced"})
+  ---
+  duration_ms: 9.9062
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: reduced motion uses a brief static logo only for fresh openings ({"reduced":true})
+ok 116 - reduced motion uses a brief static logo only for fresh openings ({"reduced":true})
+  ---
+  duration_ms: 8.2607
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: disabled openings never block fresh or native use and toggling the preference releases an active launch
+ok 117 - disabled openings never block fresh or native use and toggling the preference releases an active launch
+  ---
+  duration_ms: 10.5018
+  type: 'test'
+  ...
+# Subtest: normal motion reaches a settled phase before fading and releases interaction after the fade
+ok 118 - normal motion reaches a settled phase before fading and releases interaction after the fade
+  ---
+  duration_ms: 12.4881
+  type: 'test'
+  ...
+# Subtest: download metadata must bind a same-origin APK endpoint to its checksum
+ok 119 - download metadata must bind a same-origin APK endpoint to its checksum
+  ---
+  duration_ms: 5.3111
+  type: 'test'
+  ...
+# Subtest: APK download fails closed when bytes are incomplete or checksum differs
+ok 120 - APK download fails closed when bytes are incomplete or checksum differs
+  ---
+  duration_ms: 32.1815
+  type: 'test'
+  ...
+# Subtest: unknown Android apps cannot establish this app installation without matching package
+ok 121 - unknown Android apps cannot establish this app installation without matching package
+  ---
+  duration_ms: 2.9123
+  type: 'test'
+  ...
+# Subtest: web launch query alone never claims the APK is installed
+ok 122 - web launch query alone never claims the APK is installed
+  ---
+  duration_ms: 5.1564
+  type: 'test'
+  ...
+# Subtest: Android launcher version distinguishes up-to-date, newer and unknown states
+ok 123 - Android launcher version distinguishes up-to-date, newer and unknown states
+  ---
+  duration_ms: 1.5708
+  type: 'test'
+  ...
+# Subtest: a stationary touch opens once and suppresses its following pointer click
+ok 124 - a stationary touch opens once and suppresses its following pointer click
+  ---
+  duration_ms: 6.9699
+  type: 'test'
+  ...
+# Subtest: pointer up, movement, cancellation and disposal clear the hold timer
+ok 125 - pointer up, movement, cancellation and disposal clear the hold timer
+  ---
+  duration_ms: 1.621
+  type: 'test'
+  ...
+# Subtest: other pointers and tiny movement do not cancel; mouse cannot initiate a hold
+ok 126 - other pointers and tiny movement do not cancel; mouse cannot initiate a hold
+  ---
+  duration_ms: 2.0499
+  type: 'test'
+  ...
+# Subtest: keyboard and a new gesture stay available after a hold and suppression expires
+ok 127 - keyboard and a new gesture stay available after a hold and suppression expires
+  ---
+  duration_ms: 3.6749
+  type: 'test'
+  ...
+# Subtest: planning returns the largest safe absence allowance and smallest recovery count
+ok 128 - planning returns the largest safe absence allowance and smallest recovery count
+  ---
+  duration_ms: 38.4549
+  type: 'test'
+  ...
+# Subtest: planning validates counts and handles empty totals and endpoint targets explicitly
+ok 129 - planning validates counts and handles empty totals and endpoint targets explicitly
+  ---
+  duration_ms: 1.8406
+  type: 'test'
+  ...
+# Subtest: subject summary never invents absences or trusts rounded source percentages
+ok 130 - subject summary never invents absences or trusts rounded source percentages
+  ---
+  duration_ms: 0.9943
+  type: 'test'
+  ...
+# Subtest: subject routes encode course identifiers and record matching never mixes different subjects
+ok 131 - subject routes encode course identifiers and record matching never mixes different subjects
+  ---
+  duration_ms: 3.3916
+  type: 'test'
+  ...
+# Subtest: calendar preserves repeated periods, marks missing days as no records, and handles leap months
+ok 132 - calendar preserves repeated periods, marks missing days as no records, and handles leap months
+  ---
+  duration_ms: 51.6939
+  type: 'test'
+  ...
+# Subtest: record filters combine exact date, range, subject query and canonical status without mutation
+ok 133 - record filters combine exact date, range, subject query and canonical status without mutation
+  ---
+  duration_ms: 2.5731
+  type: 'test'
+  ...
+# Subtest: report whitelists attendance fields and exported workbook is real OOXML with safe text cells
+ok 134 - report whitelists attendance fields and exported workbook is real OOXML with safe text cells
+  ---
+  duration_ms: 41.9316
+  type: 'test'
+  ...
+# Subtest: PDF has valid byte offsets, paginates all attendance records, and escapes PDF text
+ok 135 - PDF has valid byte offsets, paginates all attendance records, and escapes PDF text
+  ---
+  duration_ms: 12.6837
+  type: 'test'
+  ...
+# Subtest: month cells preserve source periods in order, with complete weeks and no inferred marks
+ok 136 - month cells preserve source periods in order, with complete weeks and no inferred marks
+  ---
+  duration_ms: 2.9329
+  type: 'test'
+  ...
+# Subtest: confirmed present and absent use their source states
+ok 137 - confirmed present and absent use their source states
+  ---
+  duration_ms: 6.0112
+  type: 'test'
+  ...
+# Subtest: future unmarked classes are upcoming and past unmarked classes remain unknown
+ok 138 - future unmarked classes are upcoming and past unmarked classes remain unknown
+  ---
+  duration_ms: 3.8772
+  type: 'test'
+  ...
+# Subtest: zero classes has no invented percentage
+ok 139 - zero classes has no invented percentage
+  ---
+  duration_ms: 1.3285
+  type: 'test'
+  ...
+# Subtest: calculator finds enough consecutive classes to reach 75 percent
+ok 140 - calculator finds enough consecutive classes to reach 75 percent
+  ---
+  duration_ms: 1.4487
+  type: 'test'
+  ...
+# Subtest: missing course identifiers never cause unrelated attendance to match
+ok 141 - missing course identifiers never cause unrelated attendance to match
+  ---
+  duration_ms: 1.3279
+  type: 'test'
+  ...
+# Subtest: portal timetable tolerates unknown class times without crashing
+ok 142 - portal timetable tolerates unknown class times without crashing
+  ---
+  duration_ms: 42.904
+  type: 'test'
+  ...
+# Subtest: AMS course field names normalize consistently for display and export
+ok 143 - AMS course field names normalize consistently for display and export
+  ---
+  duration_ms: 0.7772
+  type: 'test'
+  ...
+# Subtest: repeated courses require a matching period and conflicting records remain unknown
+ok 144 - repeated courses require a matching period and conflicting records remain unknown
+  ---
+  duration_ms: 0.7617
+  type: 'test'
+  ...
+# Subtest: on duty remains distinct from present and absent
+ok 145 - on duty remains distinct from present and absent
+  ---
+  duration_ms: 0.8787
+  type: 'test'
+  ...
+# Subtest: administrator rules require the stated programme, batch, regulation and department
+ok 146 - administrator rules require the stated programme, batch, regulation and department
+  ---
+  duration_ms: 16.0442
+  type: 'test'
+  ...
+# Subtest: only documented programme and explicit regulation select a catalogue formula
+ok 147 - only documented programme and explicit regulation select a catalogue formula
+  ---
+  duration_ms: 2.379
+  type: 'test'
+  ...
+# Subtest: published finite percentages win including zero; malformed values cannot masquerade as published
+ok 148 - published finite percentages win including zero; malformed values cannot masquerade as published
+  ---
+  duration_ms: 4.9977
+  type: 'test'
+  ...
+# Subtest: overlapping departments and duplicate rules block official and project fallback
+ok 149 - overlapping departments and duplicate rules block official and project fallback
+  ---
+  duration_ms: 2.3557
+  type: 'test'
+  ...
+# Subtest: all-department rules are explicit and malformed matching rules block fallback
+ok 150 - all-department rules are explicit and malformed matching rules block fallback
+  ---
+  duration_ms: 3.5649
+  type: 'test'
+  ...
+# Subtest: legacy cohort rules remain labelled and never override a conflicting explicit regulation
+ok 151 - legacy cohort rules remain labelled and never override a conflicting explicit regulation
+  ---
+  duration_ms: 1.8157
+  type: 'test'
+  ...
+# Subtest: project estimate stays explicit, accepts genuine zero and rejects malformed CGPA
+ok 152 - project estimate stays explicit, accepts genuine zero and rejects malformed CGPA
+  ---
+  duration_ms: 2.2439
+  type: 'test'
+  ...
+# Subtest: regulation grade scale changes meaning without inferring a cohort or guessing other programmes
+ok 153 - regulation grade scale changes meaning without inferring a cohort or guessing other programmes
+  ---
+  duration_ms: 2.1014
+  type: 'test'
+  ...
+# Subtest: academic rule context explains unknown conversion and exposes real clauses without a guessed batch
+ok 154 - academic rule context explains unknown conversion and exposes real clauses without a guessed batch
+  ---
+  duration_ms: 2.6977
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: shared APK page opens without mounting the private account workspace
+ok 155 - shared APK page opens without mounting the private account workspace
+  ---
+  duration_ms: 157.9953
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: shared logo keeps the university emblem intact in a single undistorted image
+ok 156 - shared logo keeps the university emblem intact in a single undistorted image
+  ---
+  duration_ms: 77.1389
+  type: 'test'
+  ...
+# Subtest: event calendar uses the entered class time in India Standard Time
+ok 157 - event calendar uses the entered class time in India Standard Time
+  ---
+  duration_ms: 101.3868
+  type: 'test'
+  ...
+# Subtest: stored UTC dates resolve to their actual university calendar day
+ok 158 - stored UTC dates resolve to their actual university calendar day
+  ---
+  duration_ms: 1.8781
+  type: 'test'
+  ...
+# Subtest: calendar refuses missing dates or unknown event times
+ok 159 - calendar refuses missing dates or unknown event times
+  ---
+  duration_ms: 2.1851
+  type: 'test'
+  ...
+# Subtest: camera recovery transfers bounded chunks with the same opaque account binding then discards the native copy
+ok 160 - camera recovery transfers bounded chunks with the same opaque account binding then discards the native copy
+  ---
+  duration_ms: 70.8888
+  type: 'test'
+  ...
+# Subtest: changed camera metadata rejects the result without clearing it; account cancellation stops transfer
+ok 161 - changed camera metadata rejects the result without clearing it; account cancellation stops transfer
+  ---
+  duration_ms: 36.0087
+  type: 'test'
+  ...
+# Subtest: student document rows preserve actual AMS fields and explicit independent staff source
+ok 162 - student document rows preserve actual AMS fields and explicit independent staff source
+  ---
+  duration_ms: 5.8062
+  type: 'test'
+  ...
+# Subtest: campus publications refresh only their independent lists and preserve old sections on failure
+ok 163 - campus publications refresh only their independent lists and preserve old sections on failure
+  ---
+  duration_ms: 27.8421
+  type: 'test'
+  ...
+# Subtest: manual-only campus preferences schedule no list polling
+ok 164 - manual-only campus preferences schedule no list polling
+  ---
+  duration_ms: 1.4848
+  type: 'test'
+  ...
+# Subtest: home examination reminders display only server-matched administrator examinations
+ok 165 - home examination reminders display only server-matched administrator examinations
+  ---
+  duration_ms: 195.663
+  type: 'test'
+  ...
+# Subtest: upcoming calendar reminders choose the closest actual date and show weekday plus followed timetable
+ok 166 - upcoming calendar reminders choose the closest actual date and show weekday plus followed timetable
+  ---
+  duration_ms: 29.2203
+  type: 'test'
+  ...
+# Subtest: Sunday holiday reminder states the actual day and removes stale schedule publications
+ok 167 - Sunday holiday reminder states the actual day and removes stale schedule publications
+  ---
+  duration_ms: 35.3583
+  type: 'test'
+  ...
+# Subtest: calendar follow-day keeps actual-date attendance distinct from the source weekday
+ok 168 - calendar follow-day keeps actual-date attendance distinct from the source weekday
+  ---
+  duration_ms: 7.6108
+  type: 'test'
+  ...
+# Subtest: calendar reads coalesce concurrent workspace and policy refreshes and abort on account change
+ok 169 - calendar reads coalesce concurrent workspace and policy refreshes and abort on account change
+  ---
+  duration_ms: 3.3002
+  type: 'test'
+  ...
+# Subtest: lightweight refresh updates calendar and rooms with academic refresh disabled and cleans up focus/interval
+ok 170 - lightweight refresh updates calendar and rooms with academic refresh disabled and cleans up focus/interval
+  ---
+  duration_ms: 39.5785
+  type: 'test'
+  ...
+# Subtest: an in-flight lightweight refresh never overwrites a changed account
+ok 171 - an in-flight lightweight refresh never overwrites a changed account
+  ---
+  duration_ms: 10.0067
+  type: 'test'
+  ...
+# Subtest: home never attaches a different examination session seat to its reminder
+ok 172 - home never attaches a different examination session seat to its reminder
+  ---
+  duration_ms: 14.408
+  type: 'test'
+  ...
+# Subtest: home layout retains chosen order and visibility without duplicate or unknown sections
+ok 173 - home layout retains chosen order and visibility without duplicate or unknown sections
+  ---
+  duration_ms: 8.9856
+  type: 'test'
+  ...
+# Subtest: published earned-credit totals take priority over overlapping course and bucket reports
+ok 174 - published earned-credit totals take priority over overlapping course and bucket reports
+  ---
+  duration_ms: 4.8062
+  type: 'test'
+  ...
+# Subtest: credit totals do not double count repeated courses or invent missing values
+ok 175 - credit totals do not double count repeated courses or invent missing values
+  ---
+  duration_ms: 1.5082
+  type: 'test'
+  ...
+# Subtest: legacy primary and secondary successful commits invalidate a saved workspace; progress alone does not
+ok 176 - legacy primary and secondary successful commits invalidate a saved workspace; progress alone does not
+  ---
+  duration_ms: 1.6554
+  type: 'test'
+  ...
+# Subtest: stale academic data refreshes promptly, fresh data waits, and future source clocks cannot postpone forever
+ok 177 - stale academic data refreshes promptly, fresh data waits, and future source clocks cannot postpone forever
+  ---
+  duration_ms: 1.6093
+  type: 'test'
+  ...
+# Subtest: an older snapshot returned during a commit is retried instead of being marked current
+ok 178 - an older snapshot returned during a commit is retried instead of being marked current
+  ---
+  duration_ms: 7.9313
+  type: 'test'
+  ...
+# Subtest: returning from Android recent apps checks committed records without replaying login or source authentication
+ok 179 - returning from Android recent apps checks committed records without replaying login or source authentication
+  ---
+  duration_ms: 24.4467
+  type: 'test'
+  ...
+# Subtest: CAPTCHA supports private raster data and visible text without accepting active or foreign URLs
+ok 180 - CAPTCHA supports private raster data and visible text without accepting active or foreign URLs
+  ---
+  duration_ms: 14.4672
+  type: 'test'
+  ...
+# Subtest: additional numbered marks reach the relevant report rather than disappearing
+ok 181 - additional numbered marks reach the relevant report rather than disappearing
+  ---
+  duration_ms: 190.0742
+  type: 'test'
+  ...
+# Subtest: published percentage punctuation and chronological report sessions remain accurate
+ok 182 - published percentage punctuation and chronological report sessions remain accurate
+  ---
+  duration_ms: 71.6469
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: on-first binary preferences show the correct switch state and toggle off
+ok 183 - on-first binary preferences show the correct switch state and toggle off
+  ---
+  duration_ms: 100.8853
+  type: 'test'
+  ...
+# Subtest: non-boolean two-option settings remain explicit choices, including fragment children
+ok 184 - non-boolean two-option settings remain explicit choices, including fragment children
+  ---
+  duration_ms: 24.5243
+  type: 'test'
+  ...
+# Subtest: staff sign-in does not attempt to open a student AMS workspace
+ok 185 - staff sign-in does not attempt to open a student AMS workspace
+  ---
+  duration_ms: 12.8483
+  type: 'test'
+  ...
+# Subtest: old session reads cannot apply CSRF after another account transition
+ok 186 - old session reads cannot apply CSRF after another account transition
+  ---
+  duration_ms: 4.655
+  type: 'test'
+  ...
+# Subtest: switching to demo invalidates unfinished account connections and refreshes
+ok 187 - switching to demo invalidates unfinished account connections and refreshes
+  ---
+  duration_ms: 0.6945
+  type: 'test'
+  ...
+# Subtest: only the latest refresh can publish its result
+ok 188 - only the latest refresh can publish its result
+  ---
+  duration_ms: 0.5314
+  type: 'test'
+  ...
+# Subtest: portal display fields cannot replace campus account or organizer scope
+ok 189 - portal display fields cannot replace campus account or organizer scope
+  ---
+  duration_ms: 2.667
+  type: 'test'
+  ...
+# Subtest: official source snapshot stays separate from editable social identity
+ok 190 - official source snapshot stays separate from editable social identity
+  ---
+  duration_ms: 125.227
+  type: 'test'
+  ...
+# Subtest: unconnected official fields do not fall back to editable account information
+ok 191 - unconnected official fields do not fall back to editable account information
+  ---
+  duration_ms: 2.588
+  type: 'test'
+  ...
+# Subtest: concurrent duplicate demo registrations share one ticket and one reservation
+ok 192 - concurrent duplicate demo registrations share one ticket and one reservation
+  ---
+  duration_ms: 135.9957
+  type: 'test'
+  ...
+# Subtest: commit rechecks capacity changed while the ticket was generated
+ok 193 - commit rechecks capacity changed while the ticket was generated
+  ---
+  duration_ms: 23.8083
+  type: 'test'
+  ...
+# Subtest: duplicate demo cancellation releases capacity once
+ok 194 - duplicate demo cancellation releases capacity once
+  ---
+  duration_ms: 2.74
+  type: 'test'
+  ...
+# Subtest: demo reset invalidates delayed registration work
+ok 195 - demo reset invalidates delayed registration work
+  ---
+  duration_ms: 5.0204
+  type: 'test'
+  ...
+# Subtest: archived demo events cannot reuse a ticket or commit an unfinished registration
+ok 196 - archived demo events cannot reuse a ticket or commit an unfinished registration
+  ---
+  duration_ms: 43.3039
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: queued comment removes the optimistic row and never says it was posted
+ok 197 - queued comment removes the optimistic row and never says it was posted
+  ---
+  duration_ms: 261.9572
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: published check refreshes the actual server conversation
+ok 198 - published check refreshes the actual server conversation
+  ---
+  duration_ms: 71.4618
+  type: 'test'
+  ...
+# Subtest: late screening responses cannot update another signed-in account
+ok 199 - late screening responses cannot update another signed-in account
+  ---
+  duration_ms: 66.0142
+  type: 'test'
+  ...
+# Subtest: campus navigation highlights Community throughout its social views
+ok 200 - campus navigation highlights Community throughout its social views
+  ---
+  duration_ms: 48.91
+  type: 'test'
+  ...
+# Subtest: login offers installation only in a regular browser
+ok 201 - login offers installation only in a regular browser
+  ---
+  duration_ms: 1.3119
+  type: 'test'
+  ...
+# Subtest: an Android update prompt requires a known older installation of the same package
+ok 202 - an Android update prompt requires a known older installation of the same package
+  ---
+  duration_ms: 1.3025
+  type: 'test'
+  ...
+# Subtest: appended pages preserve existing positions and coalesce repeated boundaries
+ok 203 - appended pages preserve existing positions and coalesce repeated boundaries
+  ---
+  duration_ms: 20.6038
+  type: 'test'
+  ...
+# Subtest: reel residency is bounded independently of list length including endpoints
+ok 204 - reel residency is bounded independently of list length including endpoints
+  ---
+  duration_ms: 1.6524
+  type: 'test'
+  ...
+# Subtest: filter intensity preserves original presets and approaches neutral safely
+ok 205 - filter intensity preserves original presets and approaches neutral safely
+  ---
+  duration_ms: 1.5471
+  type: 'test'
+  ...
+# Subtest: published alignment and width are bounded and retained-score provenance is visible
+ok 206 - published alignment and width are bounded and retained-score provenance is visible
+  ---
+  duration_ms: 5.358
+  type: 'test'
+  ...
+# Subtest: Android back closes the highest overlay before history and cleans up listeners
+ok 207 - Android back closes the highest overlay before history and cleans up listeners
+  ---
+  duration_ms: 2.0545
+  type: 'test'
+  ...
+# Subtest: Community view navigation stays above content and never becomes a phone bottom overlay
+ok 208 - Community view navigation stays above content and never becomes a phone bottom overlay
+  ---
+  duration_ms: 1198.9731
+  type: 'test'
+  ...
+# Subtest: a route render failure shows recovery actions and retry can recover without restarting the app
+ok 209 - a route render failure shows recovery actions and retry can recover without restarting the app
+  ---
+  duration_ms: 701.5321
+  type: 'test'
+  ...
+# Subtest: community swipe accepts deliberate horizontal movement and preserves vertical scrolling
+ok 210 - community swipe accepts deliberate horizontal movement and preserves vertical scrolling
+  ---
+  duration_ms: 4.7097
+  type: 'test'
+  ...
+# Subtest: double click likes once and cancels delayed single playback action
+ok 211 - double click likes once and cancels delayed single playback action
+  ---
+  duration_ms: 7.8043
+  type: 'test'
+  ...
+# Subtest: single click pauses or plays after the double tap window and cleanup cancels it
+ok 212 - single click pauses or plays after the double tap window and cleanup cancels it
+  ---
+  duration_ms: 1.5358
+  type: 'test'
+  ...
+# Subtest: touch double tap likes once without its synthesized click pausing video
+ok 213 - touch double tap likes once without its synthesized click pausing video
+  ---
+  duration_ms: 1.4952
+  type: 'test'
+  ...
+# Subtest: demo activity scopes archive, filters hidden bookmarks, and restores original data
+ok 214 - demo activity scopes archive, filters hidden bookmarks, and restores original data
+  ---
+  duration_ms: 5.8379
+  type: 'test'
+  ...
+# Subtest: mixed feed excludes archives and interleaves a ranked run of posts with available reels
+ok 215 - mixed feed excludes archives and interleaves a ranked run of posts with available reels
+  ---
+  duration_ms: 5.7264
+  type: 'test'
+  ...
+# Subtest: owner comment edits expire exactly five minutes after creation and never unlock another author
+ok 216 - owner comment edits expire exactly five minutes after creation and never unlock another author
+  ---
+  duration_ms: 5.4977
+  type: 'test'
+  ...
+# Subtest: mixed feed resolves current data and includes items missing from recommendations without duplicates
+ok 217 - mixed feed resolves current data and includes items missing from recommendations without duplicates
+  ---
+  duration_ms: 6.0665
+  type: 'test'
+  ...
+# Subtest: refresh changes a multi-item order while preserving every item
+ok 218 - refresh changes a multi-item order while preserving every item
+  ---
+  duration_ms: 5.8265
+  type: 'test'
+  ...
+# Subtest: suggestions appear between content and do not repeat members
+ok 219 - suggestions appear between content and do not repeat members
+  ---
+  duration_ms: 2.211
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: multi-photo composer publishes a stable ordered album after all uploads
+ok 220 - multi-photo composer publishes a stable ordered album after all uploads
+  ---
+  duration_ms: 546.8323
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: failed album upload preserves the caption and does not publish a partial post
+ok 221 - failed album upload preserves the caption and does not publish a partial post
+  ---
+  duration_ms: 222.4781
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: leaving the composer cancels a pending upload before publication
+ok 222 - leaving the composer cancels a pending upload before publication
+  ---
+  duration_ms: 211.0738
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: retry reuses a completed upload within the same composer and preserves photo order
+ok 223 - retry reuses a completed upload within the same composer and preserves photo order
+  ---
+  duration_ms: 292.7947
+  type: 'test'
+  ...
+# Subtest: Add more photos appends a new selection instead of replacing the album
+ok 224 - Add more photos appends a new selection instead of replacing the album
+  ---
+  duration_ms: 237.6274
+  type: 'test'
+  ...
+# Subtest: known overlaps are flagged, adjacent periods are allowed and credits are not invented
+ok 225 - known overlaps are flagged, adjacent periods are allowed and credits are not invented
+  ---
+  duration_ms: 9.3676
+  type: 'test'
+  ...
+# Subtest: duplicate selections count credits once; missing times remain unknown and source limits are checked
+ok 226 - duplicate selections count credits once; missing times remain unknown and source limits are checked
+  ---
+  duration_ms: 0.8611
+  type: 'test'
+  ...
+# Subtest: saved registration retains only university course rows and their original timestamp
+ok 227 - saved registration retains only university course rows and their original timestamp
+  ---
+  duration_ms: 7.4037
+  type: 'test'
+  ...
+# Subtest: saved registered records never become new offerings or an active registration window
+ok 228 - saved registered records never become new offerings or an active registration window
+  ---
+  duration_ms: 1.2406
+  type: 'test'
+  ...
+# Subtest: unknown or absent source rows stay unavailable without fabricated sync dates
+ok 229 - unknown or absent source rows stay unavailable without fabricated sync dates
+  ---
+  duration_ms: 1.0595
+  type: 'test'
+  ...
+# Subtest: community data export excludes author identity, credentials, private attachments and source student records
+ok 230 - community data export excludes author identity, credentials, private attachments and source student records
+  ---
+  duration_ms: 4.6199
+  type: 'test'
+  ...
+# Subtest: snapshot excludes profiles, contact, family, credentials, document details and file bytes
+ok 231 - snapshot excludes profiles, contact, family, credentials, document details and file bytes
+  ---
+  duration_ms: 7.6259
+  type: 'test'
+  ...
+# Subtest: AES device envelope unlocks only with correct passphrase and contains no plaintext records
+ok 232 - AES device envelope unlocks only with correct passphrase and contains no plaintext records
+  ---
+  duration_ms: 497.4852
+  type: 'test'
+  ...
+# Subtest: expiry and tampered metadata cannot be bypassed
+ok 233 - expiry and tampered metadata cannot be bypassed
+  ---
+  duration_ms: 295.8069
+  type: 'test'
+  ...
+# Subtest: only selected sections are saved and unsupported section names cannot select private data
+ok 234 - only selected sections are saved and unsupported section names cannot select private data
+  ---
+  duration_ms: 3.0011
+  type: 'test'
+  ...
+# Subtest: connected offline results preserve source filtering and source-only percentages need no invented totals
+ok 235 - connected offline results preserve source filtering and source-only percentages need no invented totals
+  ---
+  duration_ms: 1.8692
+  type: 'test'
+  ...
+# Subtest: remote download storage deduplicates source URL within one owner only
+ok 236 - remote download storage deduplicates source URL within one owner only
+  ---
+  duration_ms: 88.6928
+  type: 'test'
+  ...
+# Subtest: offline remote download serves only a previously downloaded active owner file without fetching
+ok 237 - offline remote download serves only a previously downloaded active owner file without fetching
+  ---
+  duration_ms: 27.5991
+  type: 'test'
+  ...
+# Subtest: online authorization failure never falls back to a saved private file and account change does not save it
+ok 238 - online authorization failure never falls back to a saved private file and account change does not save it
+  ---
+  duration_ms: 14.2756
+  type: 'test'
+  ...
+# Subtest: account-bound remote storage queued before an owner switch cannot write after revocation
+ok 239 - account-bound remote storage queued before an owner switch cannot write after revocation
+  ---
+  duration_ms: 10.5542
+  type: 'test'
+  ...
+# Subtest: a remote download cannot resume after signing away and back to the same owner during transfer
+ok 240 - a remote download cannot resume after signing away and back to the same owner during transfer
+  ---
+  duration_ms: 12.1857
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: download failures reach the current page and its listener is removed on unmount
+ok 241 - download failures reach the current page and its listener is removed on unmount
+  ---
+  duration_ms: 117.4434
+  type: 'test'
+  ...
+# Subtest: event edit round trip preserves college details, legacy blank end time and publication dates
+ok 242 - event edit round trip preserves college details, legacy blank end time and publication dates
+  ---
+  duration_ms: 122.4476
+  type: 'test'
+  ...
+# Subtest: new event payload has exact supported fields and explicit free or paid pricing
+ok 243 - new event payload has exact supported fields and explicit free or paid pricing
+  ---
+  duration_ms: 2.1164
+  type: 'test'
+  ...
+# Subtest: event workflow catches invalid times, meeting URLs and registration deadline in their steps
+ok 244 - event workflow catches invalid times, meeting URLs and registration deadline in their steps
+  ---
+  duration_ms: 5.8563
+  type: 'test'
+  ...
+# Subtest: audience choices follow the staff role ceiling and retain an existing event scope
+ok 245 - audience choices follow the staff role ceiling and retain an existing event scope
+  ---
+  duration_ms: 1.3393
+  type: 'test'
+  ...
+# Subtest: publication validation accepts complete schedules and rejects missing exact codes
+ok 246 - publication validation accepts complete schedules and rejects missing exact codes
+  ---
+  duration_ms: 26.759
+  type: 'test'
+  ...
+# Subtest: publication validation rejects nonexistent dates and reversed sessions
+ok 247 - publication validation rejects nonexistent dates and reversed sessions
+  ---
+  duration_ms: 2.4493
+  type: 'test'
+  ...
+# Subtest: overlapping sessions for the same exact course and overlapping audience require correction
+ok 248 - overlapping sessions for the same exact course and overlapping audience require correction
+  ---
+  duration_ms: 2.6804
+  type: 'test'
+  ...
+# Subtest: review requires metadata and at least one schedule row
+ok 249 - review requires metadata and at least one schedule row
+  ---
+  duration_ms: 1.1534
+  type: 'test'
+  ...
+# Subtest: saving a draft sends only editable metadata and rows with the current revision
+ok 250 - saving a draft sends only editable metadata and rows with the current revision
+  ---
+  duration_ms: 2.0004
+  type: 'test'
+  ...
+# Subtest: publication persists the reviewed draft before publishing its returned revision
+ok 251 - publication persists the reviewed draft before publishing its returned revision
+  ---
+  duration_ms: 3.2623
+  type: 'test'
+  ...
+# Subtest: publication cannot send a request without explicit review or valid rows
+ok 252 - publication cannot send a request without explicit review or valid rows
+  ---
+  duration_ms: 3.7039
+  type: 'test'
+  ...
+# Subtest: a stale draft save aborts publication and surfaces the server error
+ok 253 - a stale draft save aborts publication and surfaces the server error
+  ---
+  duration_ms: 1.5177
+  type: 'test'
+  ...
+# Subtest: a published revision of zero is saved and republished using the new returned revision
+ok 254 - a published revision of zero is saved and republished using the new returned revision
+  ---
+  duration_ms: 3.5378
+  type: 'test'
+  ...
+# Subtest: registry date ranges use the list API summary when full rows are omitted
+ok 255 - registry date ranges use the list API summary when full rows are omitted
+  ---
+  duration_ms: 3.7251
+  type: 'test'
+  ...
+# Subtest: publication review flags malformed course codes before a server request
+ok 256 - publication review flags malformed course codes before a server request
+  ---
+  duration_ms: 1.6835
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: rendered connected feed appends older photos after existing reels without interleaving them above the viewport
+ok 257 - rendered connected feed appends older photos after existing reels without interleaving them above the viewport
+  ---
+  duration_ms: 322.2346
+  type: 'test'
+  ...
+# Subtest: a media post keeps its author above the photo and places its caption after actions
+ok 258 - a media post keeps its author above the photo and places its caption after actions
+  ---
+  duration_ms: 19.0196
+  type: 'test'
+  ...
+# Subtest: camera/manual check-in rejects wrong events and incomplete or oversized QR payloads
+ok 259 - camera/manual check-in rejects wrong events and incomplete or oversized QR payloads
+  ---
+  duration_ms: 15.4327
+  type: 'test'
+  ...
+# Subtest: browser location preserves timestamp and accuracy for server validation
+ok 260 - browser location preserves timestamp and accuracy for server validation
+  ---
+  duration_ms: 1.3407
+  type: 'test'
+  ...
+# Subtest: form builder serializes typed options and empty conditions without proof bytes
+ok 261 - form builder serializes typed options and empty conditions without proof bytes
+  ---
+  duration_ms: 4.631
+  type: 'test'
+  ...
+# Subtest: form author affordances follow faculty account role even with a student campus role
+ok 262 - form author affordances follow faculty account role even with a student campus role
+  ---
+  duration_ms: 10.6646
+  type: 'test'
+  ...
+# Subtest: camera capture reads a ready live video frame, bounds dimensions and rejects absent frames
+ok 263 - camera capture reads a ready live video frame, bounds dimensions and rejects absent frames
+  ---
+  duration_ms: 6.0056
+  type: 'test'
+  ...
+# Subtest: Excel form exports are actual XLSX archives and keep hostile answers as literal text
+ok 264 - Excel form exports are actual XLSX archives and keep hostile answers as literal text
+  ---
+  duration_ms: 74.7881
+  type: 'test'
+  ...
+# Subtest: GPA uses course-credit weights and semester totals rather than averaging GPAs
+ok 265 - GPA uses course-credit weights and semester totals rather than averaging GPAs
+  ---
+  duration_ms: 6.6058
+  type: 'test'
+  ...
+# Subtest: missing numeric points, aggregate GPA rows, zero credits and malformed inputs never fabricate a CGPA
+ok 266 - missing numeric points, aggregate GPA rows, zero credits and malformed inputs never fabricate a CGPA
+  ---
+  duration_ms: 1.1907
+  type: 'test'
+  ...
+# Subtest: percentage requires an explicit valid user factor and stays within percentage range
+ok 267 - percentage requires an explicit valid user factor and stays within percentage range
+  ---
+  duration_ms: 2.2885
+  type: 'test'
+  ...
+# Subtest: requested CGPA offset formula gives 79 percent for 8.4 and rejects negative or oversized percentages
+ok 268 - requested CGPA offset formula gives 79 percent for 8.4 and rejects negative or oversized percentages
+  ---
+  duration_ms: 0.944
+  type: 'test'
+  ...
+# Subtest: source repeat attempts are excluded rather than counted twice or choosing an unofficial grade
+ok 269 - source repeat attempts are excluded rather than counted twice or choosing an unofficial grade
+  ---
+  duration_ms: 1.1606
+  type: 'test'
+  ...
+# Subtest: new own seating announces an old far-away exam for 24h as one actionable row
+ok 270 - new own seating announces an old far-away exam for 24h as one actionable row
+  ---
+  duration_ms: 116.3419
+  type: 'test'
+  ...
+# Subtest: own seating is independently actionable when the matched exam read is unavailable
+ok 271 - own seating is independently actionable when the matched exam read is unavailable
+  ---
+  duration_ms: 3.4764
+  type: 'test'
+  ...
+# Subtest: a known owner mismatch, missing own seat and withdrawn seat cannot announce or attach a seat
+ok 272 - a known owner mismatch, missing own seat and withdrawn seat cannot announce or attach a seat
+  ---
+  duration_ms: 9.1506
+  type: 'test'
+  ...
+# Subtest: canonical duplicate exam sessions and seating publications collapse into the latest own assignment
+ok 273 - canonical duplicate exam sessions and seating publications collapse into the latest own assignment
+  ---
+  duration_ms: 5.3029
+  type: 'test'
+  ...
+# Subtest: recent audience-filtered notices appear once and expired or old staff news stays out of the hub
+ok 274 - recent audience-filtered notices appear once and expired or old staff news stays out of the hub
+  ---
+  duration_ms: 2.961
+  type: 'test'
+  ...
+# Subtest: hub class status follows IST across the UTC midnight boundary
+ok 275 - hub class status follows IST across the UTC midnight boundary
+  ---
+  duration_ms: 41.7411
+  type: 'test'
+  ...
+# Subtest: holiday override removes even stale current classes and finds the next working day
+ok 276 - holiday override removes even stale current classes and finds the next working day
+  ---
+  duration_ms: 3.4555
+  type: 'test'
+  ...
+# Subtest: follow-day uses actual date and the next class switches exactly at class end
+ok 277 - follow-day uses actual date and the next class switches exactly at class end
+  ---
+  duration_ms: 6.5952
+  type: 'test'
+  ...
+# Subtest: unknown timetable times stay unknown and demo uses its explicit sample date
+ok 278 - unknown timetable times stay unknown and demo uses its explicit sample date
+  ---
+  duration_ms: 2.86
+  type: 'test'
+  ...
+# Subtest: hub renders one bounded reminder area with exact own seat and retained data during background refresh
+ok 279 - hub renders one bounded reminder area with exact own seat and retained data during background refresh
+  ---
+  duration_ms: 1925.096
+  type: 'test'
+  ...
+# Subtest: staff special-class overrides cannot be replaced by retained timetable fields with the same id
+ok 280 - staff special-class overrides cannot be replaced by retained timetable fields with the same id
+  ---
+  duration_ms: 5.0569
+  type: 'test'
+  ...
+# Subtest: expired exams and seats stay hidden even if a staff member republished seating today
+ok 281 - expired exams and seats stay hidden even if a staff member republished seating today
+  ---
+  duration_ms: 11.752
+  type: 'test'
+  ...
+# Subtest: authentic AMS meridiem intervals yield current and next classes in IST
+ok 282 - authentic AMS meridiem intervals yield current and next classes in IST
+  ---
+  duration_ms: 118.6253
+  type: 'test'
+  ...
+# Subtest: source time normalization handles noon midnight and single-digit hours without guessing
+ok 283 - source time normalization handles noon midnight and single-digit hours without guessing
+  ---
+  duration_ms: 1.658
+  type: 'test'
+  ...
+# Subtest: published upcoming special classes work without an AMS timetable
+ok 284 - published upcoming special classes work without an AMS timetable
+  ---
+  duration_ms: 3.646
+  type: 'test'
+  ...
+# Subtest: stale resolved day cannot suppress refreshed authoritative source rows
+ok 285 - stale resolved day cannot suppress refreshed authoritative source rows
+  ---
+  duration_ms: 3.316
+  type: 'test'
+  ...
+# Subtest: whitespace in a source weekday does not hide an otherwise confirmed class
+ok 286 - whitespace in a source weekday does not hide an otherwise confirmed class
+  ---
+  duration_ms: 3.5303
+  type: 'test'
+  ...
+# Subtest: revalidation retains successful rows and distinguishes initial loading from refreshing across tab toggles
+ok 287 - revalidation retains successful rows and distinguishes initial loading from refreshing across tab toggles
+  ---
+  duration_ms: 146.7375
+  type: 'test'
+  ...
+# Subtest: private rows disappear immediately on owner/path change and late replies cannot cross owners
+ok 288 - private rows disappear immediately on owner/path change and late replies cannot cross owners
+  ---
+  duration_ms: 33.0187
+  type: 'test'
+  ...
+# Subtest: same-owner consumers share a read and background focus skips hidden/offline tabs then reconnects
+ok 289 - same-owner consumers share a read and background focus skips hidden/offline tabs then reconnects
+  ---
+  duration_ms: 30.7003
+  type: 'test'
+  ...
+# Subtest: offline hooks restore only their remembered owner resource without making network requests
+ok 290 - offline hooks restore only their remembered owner resource without making network requests
+  ---
+  duration_ms: 81.7751
+  type: 'test'
+  ...
+# Subtest: focus and visibility events respect transient-error backoff while manual reload can retry
+ok 291 - focus and visibility events respect transient-error backoff while manual reload can retry
+  ---
+  duration_ms: 19.0756
+  type: 'test'
+  ...
+# Subtest: mounting a hidden resource waits for visibility before starting network work
+ok 292 - mounting a hidden resource waits for visibility before starting network work
+  ---
+  duration_ms: 14.3468
+  type: 'test'
+  ...
+# Subtest: provider uses granular academic refresh, coalesces manual source sync and fences same-owner reauthentication
+ok 293 - provider uses granular academic refresh, coalesces manual source sync and fences same-owner reauthentication
+  ---
+  duration_ms: 382.6026
+  type: 'test'
+  ...
+# Subtest: frontend preserves bounded Retry-After for busy and rate-limited admission
+ok 294 - frontend preserves bounded Retry-After for busy and rate-limited admission
+  ---
+  duration_ms: 12.0915
+  type: 'test'
+  ...
+# Subtest: automatic refresh starts a real source job then reloads only committed academic changes
+ok 295 - automatic refresh starts a real source job then reloads only committed academic changes
+  ---
+  duration_ms: 48.9912
+  type: 'test'
+  ...
+# Subtest: manual-only, hidden and offline preferences never schedule automatic source writes
+ok 296 - manual-only, hidden and offline preferences never schedule automatic source writes
+  ---
+  duration_ms: 9.825
+  type: 'test'
+  ...
+# Subtest: manual refresh shares the automatic in-flight source request and stops on expiry
+ok 297 - manual refresh shares the automatic in-flight source request and stops on expiry
+  ---
+  duration_ms: 8.4663
+  type: 'test'
+  ...
+# Subtest: source admission backs off busy and rate-limited responses without advancing success time
+ok 298 - source admission backs off busy and rate-limited responses without advancing success time
+  ---
+  duration_ms: 14.8949
+  type: 'test'
+  ...
+# Subtest: expired, revoked and forbidden source sessions stop automatic attempts
+ok 299 - expired, revoked and forbidden source sessions stop automatic attempts
+  ---
+  duration_ms: 17.8377
+  type: 'test'
+  ...
+# Subtest: logout and account generation changes fence a delayed source response
+ok 300 - logout and account generation changes fence a delayed source response
+  ---
+  duration_ms: 4.0421
+  type: 'test'
+  ...
+# Subtest: a logout before queued admission begins prevents dispatching the source POST
+ok 301 - a logout before queued admission begins prevents dispatching the source POST
+  ---
+  duration_ms: 2.723
+  type: 'test'
+  ...
+# Subtest: manual-only still permits one explicit sync and offline explicit sync performs no write
+ok 302 - manual-only still permits one explicit sync and offline explicit sync performs no write
+  ---
+  duration_ms: 2.1926
+  type: 'test'
+  ...
+# Subtest: unavailable source capability retains bounded status checks without inventing a new success time
+ok 303 - unavailable source capability retains bounded status checks without inventing a new success time
+  ---
+  duration_ms: 8.4897
+  type: 'test'
+  ...
+# Subtest: manual-only idle sessions do no background status reads, including focus events
+ok 304 - manual-only idle sessions do no background status reads, including focus events
+  ---
+  duration_ms: 6.5284
+  type: 'test'
+  ...
+# Subtest: an authoritative status without capability cannot reuse old active status for automatic source work
+ok 305 - an authoritative status without capability cannot reuse old active status for automatic source work
+  ---
+  duration_ms: 8.1182
+  type: 'test'
+  ...
+# Subtest: manual job progress survives an older idle status response and an overlapping progress timer
+ok 306 - manual job progress survives an older idle status response and an overlapping progress timer
+  ---
+  duration_ms: 5.6872
+  type: 'test'
+  ...
+# Subtest: manual job retries a transient progress-read failure and applies completed records
+ok 307 - manual job retries a transient progress-read failure and applies completed records
+  ---
+  duration_ms: 5.3344
+  type: 'test'
+  ...
+# Subtest: a rejected university session cannot be revived by an older active status reply
+ok 308 - a rejected university session cannot be revived by an older active status reply
+  ---
+  duration_ms: 6.0356
+  type: 'test'
+  ...
+# Subtest: completed jobs clear queued UI state and secondary cooldown never looks like an active job
+ok 309 - completed jobs clear queued UI state and secondary cooldown never looks like an active job
+  ---
+  duration_ms: 6.5941
+  type: 'test'
+  ...
+# Subtest: saved-password recovery still runs when the secondary source is disabled
+ok 310 - saved-password recovery still runs when the secondary source is disabled
+  ---
+  duration_ms: 4.8189
+  type: 'test'
+  ...
+# Subtest: secondary checks wait for AMS completion and respect automatic check intervals
+ok 311 - secondary checks wait for AMS completion and respect automatic check intervals
+  ---
+  duration_ms: 4.8747
+  type: 'test'
+  ...
+# Subtest: manual-only and unverified accounts never automatically submit secondary checks
+ok 312 - manual-only and unverified accounts never automatically submit secondary checks
+  ---
+  duration_ms: 4.3242
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: login omits university step explanations and installation links inside Android
+ok 313 - login omits university step explanations and installation links inside Android
+  ---
+  duration_ms: 123.1122
+  type: 'test'
+  ...
+# Subtest: wrong CAPTCHA reloads a fresh challenge while retaining the entered password for retry
+ok 314 - wrong CAPTCHA reloads a fresh challenge while retaining the entered password for retry
+  ---
+  duration_ms: 154.296
+  type: 'test'
+  ...
+# Subtest: saved-session validation is bounded and does not retry into a long startup gate
+ok 315 - saved-session validation is bounded and does not retry into a long startup gate
+  ---
+  duration_ms: 24.0044
+  type: 'test'
+  ...
+# Subtest: persistent timeouts give an actionable message instead of a raw Axios duration
+ok 316 - persistent timeouts give an actionable message instead of a raw Axios duration
+  ---
+  duration_ms: 4.3896
+  type: 'test'
+  ...
+# Subtest: credential and CAPTCHA POSTs are never automatically resubmitted
+ok 317 - credential and CAPTCHA POSTs are never automatically resubmitted
+  ---
+  duration_ms: 6.4072
+  type: 'test'
+  ...
+# Subtest: overlapping first-load and sync-poll reads share only the same in-flight owner request
+ok 318 - overlapping first-load and sync-poll reads share only the same in-flight owner request
+  ---
+  duration_ms: 33.751
+  type: 'test'
+  ...
+# Subtest: the welcome may open main records before optional sections finish without claiming sync completion
+ok 319 - the welcome may open main records before optional sections finish without claiming sync completion
+  ---
+  duration_ms: 2.1502
+  type: 'test'
+  ...
+# Subtest: retained or unsupported source sections are not counted as updated
+ok 320 - retained or unsupported source sections are not counted as updated
+  ---
+  duration_ms: 0.7008
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: stickers validate bounded text, IDs, positions and style without trusting arbitrary markup
+ok 321 - stickers validate bounded text, IDs, positions and style without trusting arbitrary markup
+  ---
+  duration_ms: 10.3102
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: drag preserves the initial finger offset, clamps to the frame and stops on cancel
+ok 322 - drag preserves the initial finger offset, clamps to the frame and stops on cancel
+  ---
+  duration_ms: 79.7798
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: keyboard moves only the focused sticker and never changes the main text
+ok 323 - keyboard moves only the focused sticker and never changes the main text
+  ---
+  duration_ms: 21.1064
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: published renderer includes the primary overlay and every separately positioned sticker
+ok 324 - published renderer includes the primary overlay and every separately positioned sticker
+  ---
+  duration_ms: 13.9819
+  type: 'test'
+  ...
+# Subtest: movement remains normalized across phone and desktop frames
+ok 325 - movement remains normalized across phone and desktop frames
+  ---
+  duration_ms: 4.6482
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: emoji tool adds an independent layer and preserves the existing draft
+ok 326 - emoji tool adds an independent layer and preserves the existing draft
+  ---
+  duration_ms: 53.2127
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: selecting a sticker in the preview edits that same layer in the text tools
+ok 327 - selecting a sticker in the preview edits that same layer in the text tools
+  ---
+  duration_ms: 50.2464
+  type: 'test'
+  ...
+# Subtest: a story text layer edits on tap or keyboard but not after dragging
+ok 328 - a story text layer edits on tap or keyboard but not after dragging
+  ---
+  duration_ms: 11.4642
+  type: 'test'
+  ...
+# Subtest: quarter turns swap the fitted media box and keep uploaded contents within its frame
+ok 329 - quarter turns swap the fitted media box and keep uploaded contents within its frame
+  ---
+  duration_ms: 7.7364
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: pinch zoom keeps the touched midpoint anchored and is bounded
+ok 330 - pinch zoom keeps the touched midpoint anchored and is bounded
+  ---
+  duration_ms: 6.9414
+  type: 'test'
+  ...
+# Subtest: dragging zoomed media uses frame-relative coordinates and clamps empty edges
+ok 331 - dragging zoomed media uses frame-relative coordinates and clamps empty edges
+  ---
+  duration_ms: 4.0961
+  type: 'test'
+  ...
+# Subtest: published media applies the same stored pan, zoom and rotation as its editor
+ok 332 - published media applies the same stored pan, zoom and rotation as its editor
+  ---
+  duration_ms: 3.4168
+  type: 'test'
+  ...
+# Subtest: suggestion cards exclude self, duplicates, followed members and pending requests
+ok 333 - suggestion cards exclude self, duplicates, followed members and pending requests
+  ---
+  duration_ms: 2.6418
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: the actual touch surface supports two captured fingers and releases the gesture on cancel
+ok 334 - the actual touch surface supports two captured fingers and releases the gesture on cancel
+  ---
+  duration_ms: 89.2083
+  type: 'test'
+  ...
+# Subtest: story text opens on a simple media tap but never after a drag, pinch or cancelled gesture
+ok 335 - story text opens on a simple media tap but never after a drag, pinch or cancelled gesture
+  ---
+  duration_ms: 16.4359
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: rendered inbox immediately marks read, resets filters on account switch, and ignores late rollback
+ok 336 - rendered inbox immediately marks read, resets filters on account switch, and ignores late rollback
+  ---
+  duration_ms: 248.8642
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: mobile settings route selects index/detail and install category without replacing history links
+ok 337 - mobile settings route selects index/detail and install category without replacing history links
+  ---
+  duration_ms: 175.241
+  type: 'test'
+  ...
+# Subtest: mobile page swipe moves between adjacent root student tabs only
+ok 338 - mobile page swipe moves between adjacent root student tabs only
+  ---
+  duration_ms: 6.0734
+  type: 'test'
+  ...
+# Subtest: scrolls, slow gestures and short movements do not navigate
+ok 339 - scrolls, slow gestures and short movements do not navigate
+  ---
+  duration_ms: 1.1988
+  type: 'test'
+  ...
+# Subtest: native back edges, inputs, media, content menus and horizontal suggestions retain their gestures
+ok 340 - native back edges, inputs, media, content menus and horizontal suggestions retain their gestures
+  ---
+  duration_ms: 1.2926
+  type: 'test'
+  ...
+# Subtest: multi-cloud plan balances healthy origins and allocates to the remaining healthy cloud
+ok 341 - multi-cloud plan balances healthy origins and allocates to the remaining healthy cloud
+  ---
+  duration_ms: 18.6824
+  type: 'test'
+  ...
+# Subtest: multi-cloud generation enforces stable shared state and rejects routing loops and unsafe input
+ok 342 - multi-cloud generation enforces stable shared state and rejects routing loops and unsafe input
+  ---
+  duration_ms: 3.922
+  type: 'test'
+  ...
+# Subtest: generated edges preserve TLS, affinity, health checks and do not replay writes
+ok 343 - generated edges preserve TLS, affinity, health checks and do not replay writes
+  ---
+  duration_ms: 1.9098
+  type: 'test'
+  ...
+# Subtest: the multi-cloud CLI has no paid Cloudflare Load Balancing output or API integration
+ok 344 - the multi-cloud CLI has no paid Cloudflare Load Balancing output or API integration
+  ---
+  duration_ms: 95.8523
+  type: 'test'
+  ...
+# Subtest: native runtime is recognized without a Chrome referrer and query-only launches cannot manufacture it
+ok 345 - native runtime is recognized without a Chrome referrer and query-only launches cannot manufacture it
+  ---
+  duration_ms: 7.2636
+  type: 'test'
+  ...
+# Subtest: normal browser has no native transport and cannot silently claim an Android install
+ok 346 - normal browser has no native transport and cannot silently claim an Android install
+  ---
+  duration_ms: 16.5517
+  type: 'test'
+  ...
+# Subtest: native handshake validates package/runtime, coalesces requests and keeps no installation claim in storage
+ok 347 - native handshake validates package/runtime, coalesces requests and keeps no installation claim in storage
+  ---
+  duration_ms: 8.193
+  type: 'test'
+  ...
+# Subtest: PDF export uses bounded ordered chunks, checksum and the Android save action
+ok 348 - PDF export uses bounded ordered chunks, checksum and the Android save action
+  ---
+  duration_ms: 91.5497
+  type: 'test'
+  ...
+# Subtest: user cancellation rejects as AbortError and cleans an unfinished transfer
+ok 349 - user cancellation rejects as AbortError and cleans an unfinished transfer
+  ---
+  duration_ms: 13.6429
+  type: 'test'
+  ...
+# Subtest: oversize files, stale owners and untrusted APK URLs never reach the native device bridge
+ok 350 - oversize files, stale owners and untrusted APK URLs never reach the native device bridge
+  ---
+  duration_ms: 45.127
+  type: 'test'
+  ...
+# Subtest: verified native update resolves the pinned APK path to the configured first-party HTTPS origin
+ok 351 - verified native update resolves the pinned APK path to the configured first-party HTTPS origin
+  ---
+  duration_ms: 4.8395
+  type: 'test'
+  ...
+# Subtest: native errors are propagated and an unrelated reply cannot settle another request
+ok 352 - native errors are propagated and an unrelated reply cannot settle another request
+  ---
+  duration_ms: 5.0047
+  type: 'test'
+  ...
+# Subtest: shared exports use the native save dialog and cancellation stays quiet
+ok 353 - shared exports use the native save dialog and cancellation stays quiet
+  ---
+  duration_ms: 45.7418
+  type: 'test'
+  ...
+# Subtest: switching accounts while the Android save picker is open cancels the private file
+ok 354 - switching accounts while the Android save picker is open cancels the private file
+  ---
+  duration_ms: 17.9884
+  type: 'test'
+  ...
+# Subtest: account revocation before beginFile replies cleans the late native transfer
+ok 355 - account revocation before beginFile replies cleans the late native transfer
+  ---
+  duration_ms: 9.0343
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: native update opens the verified Android installer instead of a browser or PWA download
+ok 356 - native update opens the verified Android installer instead of a browser or PWA download
+  ---
+  duration_ms: 810.8325
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: current native version cannot reinstall an equal or older APK and shares with Android
+ok 357 - current native version cannot reinstall an equal or older APK and shares with Android
+  ---
+  duration_ms: 61.0737
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: native app never reads or activates a waiting website service worker
+ok 358 - native app never reads or activates a waiting website service worker
+  ---
+  duration_ms: 52.6535
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: native APK download shows measured progress and slow-network feedback until the installer opens
+ok 359 - native APK download shows measured progress and slow-network feedback until the installer opens
+  ---
+  duration_ms: 110.6428
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# (node:14108) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: native coldStart=false controls opening after Android document restoration
+ok 360 - native coldStart=false controls opening after Android document restoration
+  ---
+  duration_ms: 163.0993
+  type: 'test'
+  ...
+# Subtest: native coldStart=true controls opening after Android document restoration
+ok 361 - native coldStart=true controls opening after Android document restoration
+  ---
+  duration_ms: 33.8909
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: Android permission is requested only by the explicit system-alert action and denial explains Android settings
+ok 362 - Android permission is requested only by the explicit system-alert action and denial explains Android settings
+  ---
+  duration_ms: 414.1678
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: fresh native notices use generic content and the internal destination without browser APIs or duplicate audio
+ok 363 - fresh native notices use generic content and the internal destination without browser APIs or duplicate audio
+  ---
+  duration_ms: 30.5165
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: native notices honor sound disabled
+ok 364 - native notices honor sound disabled
+  ---
+  duration_ms: 18.871
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: native notices honor silent mode
+ok 365 - native notices honor silent mode
+  ---
+  duration_ms: 14.081
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: native notices honor quiet hours
+ok 366 - native notices honor quiet hours
+  ---
+  duration_ms: 18.8586
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: native notices honor hidden app
+ok 367 - native notices honor hidden app
+  ---
+  duration_ms: 14.2894
+  type: 'test'
+  ...
+# Subtest: native opt-out preserves foreground sound without posting system notices
+ok 368 - native opt-out preserves foreground sound without posting system notices
+  ---
+  duration_ms: 16.4063
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: native alerts retain source readiness, source identities and account baselines
+ok 369 - native alerts retain source readiness, source identities and account baselines
+  ---
+  duration_ms: 29.1608
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: browser settings retain explicit Web Notification permission and existing push preference updates
+ok 370 - browser settings retain explicit Web Notification permission and existing push preference updates
+  ---
+  duration_ms: 109.6476
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: browser alerts retain service-worker delivery with one foreground sound
+ok 371 - browser alerts retain service-worker delivery with one foreground sound
+  ---
+  duration_ms: 14.9137
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: native academic settings save account choices and lead to foreground system alerts without Web Push
+ok 372 - native academic settings save account choices and lead to foreground system alerts without Web Push
+  ---
+  duration_ms: 39.9228
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: browser academic settings keep browser push status and subscription controls
+ok 373 - browser academic settings keep browser push status and subscription controls
+  ---
+  duration_ms: 31.3934
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: native device permissions show current Android notification state and refresh it after explicit permission requests
+ok 374 - native device permissions show current Android notification state and refresh it after explicit permission requests
+  ---
+  duration_ms: 65.3428
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: native camera and location permission checks retain user-triggered Web APIs and release the camera
+ok 375 - native camera and location permission checks retain user-triggered Web APIs and release the camera
+  ---
+  duration_ms: 67.4595
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: browser device permission checks retain Web Notification permission requests
+ok 376 - browser device permission checks retain Web Notification permission requests
+  ---
+  duration_ms: 51.6638
+  type: 'test'
+  ...
+# Subtest: native background alerts are scoped to the active account and disabled on sign-out
+ok 377 - native background alerts are scoped to the active account and disabled on sign-out
+  ---
+  duration_ms: 10.9429
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: first-open setup waits for the logo and skipping prevents a repeated Recents prompt
+ok 378 - first-open setup waits for the logo and skipping prevents a repeated Recents prompt
+  ---
+  duration_ms: 117.734
+  type: 'test'
+  ...
+# Subtest: permissions begin only after Allow selected and location remains an explicit choice
+ok 379 - permissions begin only after Allow selected and location remains an explicit choice
+  ---
+  duration_ms: 59.8048
+  type: 'test'
+  ...
+# Subtest: real seating campaign defaults classify as academic and open the examinations section
+ok 380 - real seating campaign defaults classify as academic and open the examinations section
+  ---
+  duration_ms: 4.7487
+  type: 'test'
+  ...
+# Subtest: campus messages stay out of community conversations and explicit exam document destinations survive
+ok 381 - campus messages stay out of community conversations and explicit exam document destinations survive
+  ---
+  duration_ms: 2.0284
+  type: 'test'
+  ...
+# Subtest: push events render supplied safe context and honor the server silent flag
+ok 382 - push events render supplied safe context and honor the server silent flag
+  ---
+  duration_ms: 10.2647
+  type: 'test'
+  ...
+# Subtest: notification clicks retain an internal destination and reject external URLs
+ok 383 - notification clicks retain an internal destination and reject external URLs
+  ---
+  duration_ms: 10.7013
+  type: 'test'
+  ...
+# Subtest: clicking a received push preserves its already normalized deep link
+ok 384 - clicking a received push preserves its already normalized deep link
+  ---
+  duration_ms: 5.2871
+  type: 'test'
+  ...
+# Subtest: read and delete apply immediately without replacing workspace data; failure restores the previous overlay
+ok 385 - read and delete apply immediately without replacing workspace data; failure restores the previous overlay
+  ---
+  duration_ms: 16.4289
+  type: 'test'
+  ...
+# Subtest: partially failed mark all read rolls back only the failed source and handles colliding IDs
+ok 386 - partially failed mark all read rolls back only the failed source and handles colliding IDs
+  ---
+  duration_ms: 3.0483
+  type: 'test'
+  ...
+# Subtest: late mutation failures cannot notify, rollback, or update a switched owner
+ok 387 - late mutation failures cannot notify, rollback, or update a switched owner
+  ---
+  duration_ms: 4.5404
+  type: 'test'
+  ...
+# Subtest: delete failure preserves a previously successful read and duplicate pending clicks coalesce
+ok 388 - delete failure preserves a previously successful read and duplicate pending clicks coalesce
+  ---
+  duration_ms: 2.339
+  type: 'test'
+  ...
+# Subtest: successful mutations withstand an older poll while new updates remain unread
+ok 389 - successful mutations withstand an older poll while new updates remain unread
+  ---
+  duration_ms: 1.7634
+  type: 'test'
+  ...
+# Subtest: first refresh and account switch establish a baseline without leaking alerts
+ok 390 - first refresh and account switch establish a baseline without leaking alerts
+  ---
+  duration_ms: 11.9446
+  type: 'test'
+  ...
+# Subtest: seen history survives partial refreshes and same IDs in different sources are separate
+ok 391 - seen history survives partial refreshes and same IDs in different sources are separate
+  ---
+  duration_ms: 1.4984
+  type: 'test'
+  ...
+# Subtest: context destinations are internal and link to the actual subject of the update
+ok 392 - context destinations are internal and link to the actual subject of the update
+  ---
+  duration_ms: 2.8166
+  type: 'test'
+  ...
+# Subtest: groups sort by actual dates and invalid/missing dates remain harmless
+ok 393 - groups sort by actual dates and invalid/missing dates remain harmless
+  ---
+  duration_ms: 8.1425
+  type: 'test'
+  ...
+# Subtest: sound is opt-in, foreground-only, and honors silent plus overnight quiet hours
+ok 394 - sound is opt-in, foreground-only, and honors silent plus overnight quiet hours
+  ---
+  duration_ms: 105.627
+  type: 'test'
+  ...
+# Subtest: device sound preferences are isolated across accounts and survive reload
+ok 395 - device sound preferences are isolated across accounts and survive reload
+  ---
+  duration_ms: 4.6169
+  type: 'test'
+  ...
+# Subtest: new unread notification is alerted once and old or read entries are ignored
+ok 396 - new unread notification is alerted once and old or read entries are ignored
+  ---
+  duration_ms: 2.0255
+  type: 'test'
+  ...
+# Subtest: sound selection and volume are bounded and retained independently per device account
+ok 397 - sound selection and volume are bounded and retained independently per device account
+  ---
+  duration_ms: 3.449
+  type: 'test'
+  ...
+# Subtest: permission setup requests only selected features and stops camera/microphone immediately
+ok 398 - permission setup requests only selected features and stops camera/microphone immediately
+  ---
+  duration_ms: 12.1997
+  type: 'test'
+  ...
+# Subtest: denial does not block the next selected permission or silently request location
+ok 399 - denial does not block the next selected permission or silently request location
+  ---
+  duration_ms: 2.7139
+  type: 'test'
+  ...
+# Subtest: late camera grants after closing setup release tracks without changing UI state
+ok 400 - late camera grants after closing setup release tracks without changing UI state
+  ---
+  duration_ms: 1.5547
+  type: 'test'
+  ...
+# Subtest: the first-open marker persists across upgrades and Recents without storing location
+ok 401 - the first-open marker persists across upgrades and Recents without storing location
+  ---
+  duration_ms: 1.2893
+  type: 'test'
+  ...
+# Subtest: denying microphone preserves a separately granted camera result
+ok 402 - denying microphone preserves a separately granted camera result
+  ---
+  duration_ms: 2.8171
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: connecting phone alerts registers the current device and exposes Android sound settings
+ok 403 - connecting phone alerts registers the current device and exposes Android sound settings
+  ---
+  duration_ms: 138.586
+  type: 'test'
+  ...
+# Subtest: account changes during Android permission prompts cannot register a device or enable alerts for the next account
+ok 404 - account changes during Android permission prompts cannot register a device or enable alerts for the next account
+  ---
+  duration_ms: 70.7098
+  type: 'test'
+  ...
+# Subtest: app settings preserve meaningful choices and reject invalid stored options
+ok 405 - app settings preserve meaningful choices and reject invalid stored options
+  ---
+  duration_ms: 6.4064
+  type: 'test'
+  ...
+# Subtest: social device settings accept only explicit supported values
+ok 406 - social device settings accept only explicit supported values
+  ---
+  duration_ms: 4.0634
+  type: 'test'
+  ...
+# Subtest: home and opening animation choices are normalized without enabling background tracking
+ok 407 - home and opening animation choices are normalized without enabling background tracking
+  ---
+  duration_ms: 1.0955
+  type: 'test'
+  ...
+# Subtest: mobile page swipe can be disabled independently of animations
+ok 408 - mobile page swipe can be disabled independently of animations
+  ---
+  duration_ms: 1.5718
+  type: 'test'
+  ...
+# Subtest: device media and haptic controls persist only explicit choices
+ok 409 - device media and haptic controls persist only explicit choices
+  ---
+  duration_ms: 1.453
+  type: 'test'
+  ...
+# Subtest: official student details use AMS data exclusively in connected mode
+ok 410 - official student details use AMS data exclusively in connected mode
+  ---
+  duration_ms: 8.0601
+  type: 'test'
+  ...
+# Subtest: demo social edits cannot overwrite official identity, department, contact or account privileges
+ok 411 - demo social edits cannot overwrite official identity, department, contact or account privileges
+  ---
+  duration_ms: 2.6515
+  type: 'test'
+  ...
+# Subtest: editor submits only social details, trims input, and omits unused blank links
+ok 412 - editor submits only social details, trims input, and omits unused blank links
+  ---
+  duration_ms: 3.5868
+  type: 'test'
+  ...
+# Subtest: unsafe saved links stay hidden and invalid links cannot be submitted
+ok 413 - unsafe saved links stay hidden and invalid links cannot be submitted
+  ---
+  duration_ms: 5.432
+  type: 'test'
+  ...
+# Subtest: publishing form controls require the matching administrator action and persisted scope
+ok 414 - publishing form controls require the matching administrator action and persisted scope
+  ---
+  duration_ms: 6.6436
+  type: 'test'
+  ...
+# Subtest: an existing form edit preserves question identifiers, dates and choices without creating a new form
+ok 415 - an existing form edit preserves question identifiers, dates and choices without creating a new form
+  ---
+  duration_ms: 14.8254
+  type: 'test'
+  ...
+# Subtest: forms with responses only send a state change and never replace answered questions
+ok 416 - forms with responses only send a state change and never replace answered questions
+  ---
+  duration_ms: 0.9456
+  type: 'test'
+  ...
+# Subtest: view-only event managers have no edit/archive tabs and archived events remain historical
+ok 417 - view-only event managers have no edit/archive tabs and archived events remain historical
+  ---
+  duration_ms: 2.8986
+  type: 'test'
+  ...
+# Subtest: department text accepts exact normalized aliases and blocks unknown suggestions
+ok 418 - department text accepts exact normalized aliases and blocks unknown suggestions
+  ---
+  duration_ms: 8.6758
+  type: 'test'
+  ...
+# Subtest: saved legacy values remain usable without making new unknown text valid
+ok 419 - saved legacy values remain usable without making new unknown text valid
+  ---
+  duration_ms: 5.9918
+  type: 'test'
+  ...
+# Subtest: club choices and resolution remain bound to selected department
+ok 420 - club choices and resolution remain bound to selected department
+  ---
+  duration_ms: 5.3196
+  type: 'test'
+  ...
+# Subtest: an existing club name from a different known department must be reselected
+ok 421 - an existing club name from a different known department must be reselected
+  ---
+  duration_ms: 1.8241
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: reel three-dot control opens its action sheet and saves without leaving it open
+ok 422 - reel three-dot control opens its action sheet and saves without leaving it open
+  ---
+  duration_ms: 117.1837
+  type: 'test'
+  ...
+# Subtest: reel report sheet submits the selected reason and closes after server acceptance
+ok 423 - reel report sheet submits the selected reason and closes after server acceptance
+  ---
+  duration_ms: 66.6537
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: embedded Reels preserves campus navigation access and keeps at most three players
+ok 424 - embedded Reels preserves campus navigation access and keeps at most three players
+  ---
+  duration_ms: 798.3445
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: an inline reel places profile and options above media and caption below actions
+ok 425 - an inline reel places profile and options above media and caption below actions
+  ---
+  duration_ms: 64.9997
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: enabling data saver or disabling autoplay releases an already visible feed preview
+ok 426 - enabling data saver or disabling autoplay releases an already visible feed preview
+  ---
+  duration_ms: 252.7353
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: real reel viewer keeps 100 scroll slots but at most three players; previews mount no video
+ok 427 - real reel viewer keeps 100 scroll slots but at most three players; previews mount no video
+  ---
+  duration_ms: 1614.2392
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# (node:20512) MaxListenersExceededWarning: Possible EventTarget memory leak detected. 11 veltech:native-pause listeners added to EventTarget. MaxListeners is 10. Use events.setMaxListeners() to increase limit
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: preview video mounts only in a visible card and is released when it leaves the viewport
+ok 428 - preview video mounts only in a visible card and is released when it leaves the viewport
+  ---
+  duration_ms: 356.4606
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: profile grid thumbnails allocate no video players when visible
+ok 429 - profile grid thumbnails allocate no video players when visible
+  ---
+  duration_ms: 99.2684
+  type: 'test'
+  ...
+# Subtest: release checks reject missing or unsafe configuration without echoing private values
+ok 430 - release checks reject missing or unsafe configuration without echoing private values
+  ---
+  duration_ms: 7.0789
+  type: 'test'
+  ...
+# Subtest: release checks distinguish verified local configuration from external acceptance
+ok 431 - release checks distinguish verified local configuration from external acceptance
+  ---
+  duration_ms: 2.2014
+  type: 'test'
+  ...
+# Subtest: source winter and summer terms stay chronological across years
+ok 432 - source winter and summer terms stay chronological across years
+  ---
+  duration_ms: 51.495
+  type: 'test'
+  ...
+# Subtest: numeric term mapping requires an explicit matching regulation rule
+ok 433 - numeric term mapping requires an explicit matching regulation rule
+  ---
+  duration_ms: 1.8918
+  type: 'test'
+  ...
+# Subtest: content version ignores progress-only timestamps and handles a missing initial status
+ok 434 - content version ignores progress-only timestamps and handles a missing initial status
+  ---
+  duration_ms: 1.4996
+  type: 'test'
+  ...
+# Subtest: secondary source results are visible without admitting student-imported grades
+ok 435 - secondary source results are visible without admitting student-imported grades
+  ---
+  duration_ms: 1.3718
+  type: 'test'
+  ...
+# Subtest: a scoped administrator grade definition applies only to its verified programme and regulation
+ok 436 - a scoped administrator grade definition applies only to its verified programme and regulation
+  ---
+  duration_ms: 4.7378
+  type: 'test'
+  ...
+# Subtest: new examination publication appears for 24 hours then hides until the near-exam window
+ok 437 - new examination publication appears for 24 hours then hides until the near-exam window
+  ---
+  duration_ms: 111.6593
+  type: 'test'
+  ...
+# Subtest: near-exam urgency follows the actual IST date and exact start time
+ok 438 - near-exam urgency follows the actual IST date and exact start time
+  ---
+  duration_ms: 12.1368
+  type: 'test'
+  ...
+# Subtest: a reminder for the same course session appears once with the latest update and exact seat
+ok 439 - a reminder for the same course session appears once with the latest update and exact seat
+  ---
+  duration_ms: 5.055
+  type: 'test'
+  ...
+# Subtest: persistent semester schedules get one announcement day then return near their start
+ok 440 - persistent semester schedules get one announcement day then return near their start
+  ---
+  duration_ms: 11.6746
+  type: 'test'
+  ...
+# Subtest: reminders group by actual dates with today first and respect the existing section limit
+ok 441 - reminders group by actual dates with today first and respect the existing section limit
+  ---
+  duration_ms: 9.0609
+  type: 'test'
+  ...
+# Subtest: unsupported dates and old announcements never invent an exam start or recurring daily announcement
+ok 442 - unsupported dates and old announcements never invent an exam start or recurring daily announcement
+  ---
+  duration_ms: 5.1689
+  type: 'test'
+  ...
+# Subtest: all-assessment graph offers separate raw-mark series without combining field scales
+ok 443 - all-assessment graph offers separate raw-mark series without combining field scales
+  ---
+  duration_ms: 16.9576
+  type: 'test'
+  ...
+# Subtest: assessment graph labels identify the source course, semester and selected mark field
+ok 444 - assessment graph labels identify the source course, semester and selected mark field
+  ---
+  duration_ms: 3.3559
+  type: 'test'
+  ...
+# Subtest: selected assessment graph has exactly the same filtered rows and retains absent gaps
+ok 445 - selected assessment graph has exactly the same filtered rows and retains absent gaps
+  ---
+  duration_ms: 4.3932
+  type: 'test'
+  ...
+# Subtest: blank result fields use matching source credits and explicit ledger grade points
+ok 446 - blank result fields use matching source credits and explicit ledger grade points
+  ---
+  duration_ms: 8.0011
+  type: 'test'
+  ...
+# Subtest: published GPA and latest cumulative values in AMS result rows are not ignored
+ok 447 - published GPA and latest cumulative values in AMS result rows are not ignored
+  ---
+  duration_ms: 21.8308
+  type: 'test'
+  ...
+# Subtest: summary-only semesters can draw a graph without invented course grade points
+ok 448 - summary-only semesters can draw a graph without invented course grade points
+  ---
+  duration_ms: 3.5839
+  type: 'test'
+  ...
+# Subtest: requested percentage factor is calculated and labelled while published percentage takes precedence
+ok 449 - requested percentage factor is calculated and labelled while published percentage takes precedence
+  ---
+  duration_ms: 2.9856
+  type: 'test'
+  ...
+# Subtest: conflicting published semester GPA values leave a gap rather than choosing one
+ok 450 - conflicting published semester GPA values leave a gap rather than choosing one
+  ---
+  duration_ms: 2.0497
+  type: 'test'
+  ...
+# Subtest: selected ten-point calculation fills letter grades without changing AMS values
+ok 451 - selected ten-point calculation fills letter grades without changing AMS values
+  ---
+  duration_ms: 3.6654
+  type: 'test'
+  ...
+# Subtest: calculation settings persist per account and reject unsupported values
+ok 452 - calculation settings persist per account and reject unsupported values
+  ---
+  duration_ms: 2.8953
+  type: 'test'
+  ...
+# Subtest: overall stock-style CGPA line uses cumulative credit weights, not semester GPA averages
+ok 453 - overall stock-style CGPA line uses cumulative credit weights, not semester GPA averages
+  ---
+  duration_ms: 5.2864
+  type: 'test'
+  ...
+# Subtest: identical report copies and zero-credit courses do not suppress a valid overall calculation
+ok 454 - identical report copies and zero-credit courses do not suppress a valid overall calculation
+  ---
+  duration_ms: 2.6451
+  type: 'test'
+  ...
+# Subtest: overall overview weights every source course and keeps every semester independent of detail filters
+ok 455 - overall overview weights every source course and keeps every semester independent of detail filters
+  ---
+  duration_ms: 24.0839
+  type: 'test'
+  ...
+# Subtest: published overall values take precedence; incomplete or repeated records cannot become calculated CGPA
+ok 456 - published overall values take precedence; incomplete or repeated records cannot become calculated CGPA
+  ---
+  duration_ms: 6.8405
+  type: 'test'
+  ...
+# Subtest: distinct source reports retain both attempts even when type, semester and exam session match
+ok 457 - distinct source reports retain both attempts even when type, semester and exam session match
+  ---
+  duration_ms: 18.4947
+  type: 'test'
+  ...
+# Subtest: one selection pipeline applies subject, semester, report, examination and individual assessment filters
+ok 458 - one selection pipeline applies subject, semester, report, examination and individual assessment filters
+  ---
+  duration_ms: 3.6849
+  type: 'test'
+  ...
+# Subtest: a result row containing grades and marks remains available in both independent views
+ok 459 - a result row containing grades and marks remains available in both independent views
+  ---
+  duration_ms: 2.9298
+  type: 'test'
+  ...
+# Subtest: overall CGPA and percentage require unambiguous explicit summaries and ignore semester totals
+ok 460 - overall CGPA and percentage require unambiguous explicit summaries and ignore semester totals
+  ---
+  duration_ms: 6.4458
+  type: 'test'
+  ...
+# Subtest: assessment trends retain zero, leave unavailable marks as gaps and never combine assessment scales
+ok 461 - assessment trends retain zero, leave unavailable marks as gaps and never combine assessment scales
+  ---
+  duration_ms: 5.5498
+  type: 'test'
+  ...
+# Subtest: report model captures exactly selected data, separate divisions and filter metadata without private identity
+ok 462 - report model captures exactly selected data, separate divisions and filter metadata without private identity
+  ---
+  duration_ms: 4.4232
+  type: 'test'
+  ...
+# Subtest: Excel export is an OOXML workbook with summary and separate source sheets, literal text and Unicode
+ok 463 - Excel export is an OOXML workbook with summary and separate source sheets, literal text and Unicode
+  ---
+  duration_ms: 97.8683
+  type: 'test'
+  ...
+# Subtest: selected semester PDF has real pages and valid object offsets, escapes data and rejects all-semester scope
+ok 464 - selected semester PDF has real pages and valid object offsets, escapes data and rejects all-semester scope
+  ---
+  duration_ms: 126.0148
+  type: 'test'
+  ...
+# Subtest: an individual assessment export omits marks from other assessment scales
+ok 465 - an individual assessment export omits marks from other assessment scales
+  ---
+  duration_ms: 15.8694
+  type: 'test'
+  ...
+# Subtest: next class changes at real period boundaries and ignores another date
+ok 466 - next class changes at real period boundaries and ignores another date
+  ---
+  duration_ms: 66.1021
+  type: 'test'
+  ...
+# Subtest: unknown or invalid times cannot create a guessed next class
+ok 467 - unknown or invalid times cannot create a guessed next class
+  ---
+  duration_ms: 1.1451
+  type: 'test'
+  ...
+# Subtest: home facts are limited to ten basic identity and course fields
+ok 468 - home facts are limited to ten basic identity and course fields
+  ---
+  duration_ms: 1.5509
+  type: 'test'
+  ...
+# Subtest: completed-seat preview CSV round-trips through contextual importer with the examination subject
+ok 469 - completed-seat preview CSV round-trips through contextual importer with the examination subject
+  ---
+  duration_ms: 877.8979
+  type: 'test'
+  ...
+# Subtest: secondary progress refreshes on content change and completion, not every heartbeat
+ok 470 - secondary progress refreshes on content change and completion, not every heartbeat
+  ---
+  duration_ms: 5.4019
+  type: 'test'
+  ...
+# Subtest: an account switch cannot refresh or report a previous owner response
+ok 471 - an account switch cannot refresh or report a previous owner response
+  ---
+  duration_ms: 1.2509
+  type: 'test'
+  ...
+# Subtest: unavailable secondary source finishes and preserves its source message
+ok 472 - unavailable secondary source finishes and preserves its source message
+  ---
+  duration_ms: 4.2614
+  type: 'test'
+  ...
+# Subtest: sync feedback distinguishes fallback, renewal and cooldown
+ok 473 - sync feedback distinguishes fallback, renewal and cooldown
+  ---
+  duration_ms: 1.5728
+  type: 'test'
+  ...
+# Subtest: statement identity uses official college fields and keeps registration separate from the AMS number
+ok 474 - statement identity uses official college fields and keeps registration separate from the AMS number
+  ---
+  duration_ms: 19.3973
+  type: 'test'
+  ...
+# Subtest: semester statement carries only explicitly requested identity fields
+ok 475 - semester statement carries only explicitly requested identity fields
+  ---
+  duration_ms: 6.4424
+  type: 'test'
+  ...
+# Subtest: semester PDF has the reference header, six-column subject grid and semester summary
+ok 476 - semester PDF has the reference header, six-column subject grid and semester summary
+  ---
+  duration_ms: 23.0562
+  type: 'test'
+  ...
+# Subtest: summary totals use complete listed source credits and points, with published GPA taking priority
+ok 477 - summary totals use complete listed source credits and points, with published GPA taking priority
+  ---
+  duration_ms: 5.5079
+  type: 'test'
+  ...
+# Subtest: missing points, incomplete credits and conflicting published summaries stay blank
+ok 478 - missing points, incomplete credits and conflicting published summaries stay blank
+  ---
+  duration_ms: 6.2744
+  type: 'test'
+  ...
+# Subtest: different examination attempts remain separate and a filtered PDF identifies its scope
+ok 479 - different examination attempts remain separate and a filtered PDF identifies its scope
+  ---
+  duration_ms: 14.604
+  type: 'test'
+  ...
+# Subtest: long values and many courses generate continued pages with valid binary PDF offsets
+ok 480 - long values and many courses generate continued pages with valid binary PDF offsets
+  ---
+  duration_ms: 245.5732
+  type: 'test'
+  ...
+# Subtest: Excel remains a literal source workbook without student identity
+ok 481 - Excel remains a literal source workbook without student identity
+  ---
+  duration_ms: 50.9083
+  type: 'test'
+  ...
+# Subtest: explicit published zero totals take priority over a calculated value
+ok 482 - explicit published zero totals take priority over a calculated value
+  ---
+  duration_ms: 3.254
+  type: 'test'
+  ...
+# Subtest: saved verified student opens read-only offline without waiting for a network session or replaying welcome
+ok 483 - saved verified student opens read-only offline without waiting for a network session or replaying welcome
+  ---
+  duration_ms: 290.2502
+  type: 'test'
+  ...
+# Subtest: background validation retains same-owner workspace state and cached rows until new records arrive
+ok 484 - background validation retains same-owner workspace state and cached rows until new records arrive
+  ---
+  duration_ms: 155.119
+  type: 'test'
+  ...
+# Subtest: offline logout stays anonymous across reload and reconciles with fresh CSRF without adopting the server account
+ok 485 - offline logout stays anonymous across reload and reconciles with fresh CSRF without adopting the server account
+  ---
+  duration_ms: 150.3977
+  type: 'test'
+  ...
+# Subtest: cached room publications match the official department when campus department is blank or uses a known alias
+ok 486 - cached room publications match the official department when campus department is blank or uses a known alias
+  ---
+  duration_ms: 49.949
+  type: 'test'
+  ...
+# Subtest: private follow is a request; authoritative result wins without workspace reads
+ok 487 - private follow is a request; authoritative result wins without workspace reads
+  ---
+  duration_ms: 7.7086
+  type: 'test'
+  ...
+# Subtest: failure rolls back relationship only and stale owner cannot patch
+ok 488 - failure rolls back relationship only and stale owner cannot patch
+  ---
+  duration_ms: 6.6471
+  type: 'test'
+  ...
+# Subtest: cancel clears pending and authoritative delete does not invent accepted status
+ok 489 - cancel clears pending and authoritative delete does not invent accepted status
+  ---
+  duration_ms: 3.4981
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: connected Follow changes only relationship state and makes no workspace GETs
+ok 490 - connected Follow changes only relationship state and makes no workspace GETs
+  ---
+  duration_ms: 3624.9041
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: an old people refresh cannot undo unfollow, expose private content or change the next write; later reads remain fresh
+ok 491 - an old people refresh cannot undo unfollow, expose private content or change the next write; later reads remain fresh
+  ---
+  duration_ms: 113.8531
+  type: 'test'
+  ...
+# Subtest: reads begun during pending writes stay fenced after settlement; future reads and unrelated members reconcile
+ok 492 - reads begun during pending writes stay fenced after settlement; future reads and unrelated members reconcile
+  ---
+  duration_ms: 2.1309
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: session-discovered owner switch clears pending relationship history for the next owner
+ok 493 - session-discovered owner switch clears pending relationship history for the next owner
+  ---
+  duration_ms: 107.6389
+  type: 'test'
+  ...
+# Subtest: like updates immediately and reconciles authoritative server count
+ok 494 - like updates immediately and reconciles authoritative server count
+  ---
+  duration_ms: 10.9266
+  type: 'test'
+  ...
+# Subtest: independent save can settle while like is pending and like rollback preserves comments and save
+ok 495 - independent save can settle while like is pending and like rollback preserves comments and save
+  ---
+  duration_ms: 3.4616
+  type: 'test'
+  ...
+# Subtest: rapid repeated likes issue one request while already-liked double tap has no effect
+ok 496 - rapid repeated likes issue one request while already-liked double tap has no effect
+  ---
+  duration_ms: 1.5417
+  type: 'test'
+  ...
+# Subtest: late server responses and errors cannot patch a different account or unmounted controller
+ok 497 - late server responses and errors cannot patch a different account or unmounted controller
+  ---
+  duration_ms: 1.6269
+  type: 'test'
+  ...
+# Subtest: expired account errors do not roll back replacement account data
+ok 498 - expired account errors do not roll back replacement account data
+  ---
+  duration_ms: 1.0948
+  type: 'test'
+  ...
+# Subtest: comment threads keep replies together and preserve orphaned replies after parent deletion
+ok 499 - comment threads keep replies together and preserve orphaned replies after parent deletion
+  ---
+  duration_ms: 2.2811
+  type: 'test'
+  ...
+# Subtest: comment threads keep malformed cycles visible once
+ok 500 - comment threads keep malformed cycles visible once
+  ---
+  duration_ms: 3.062
+  type: 'test'
+  ...
+# Subtest: comment timestamps report fresh, elapsed, and missing source times honestly
+ok 501 - comment timestamps report fresh, elapsed, and missing source times honestly
+  ---
+  duration_ms: 1.4442
+  type: 'test'
+  ...
+# Subtest: an invalidated account cannot start another optimistic reaction
+ok 502 - an invalidated account cannot start another optimistic reaction
+  ---
+  duration_ms: 2.2068
+  type: 'test'
+  ...
+# Subtest: every publishable filter and font has a browser renderer
+ok 503 - every publishable filter and font has a browser renderer
+  ---
+  duration_ms: 8.6471
+  type: 'test'
+  ...
+# Subtest: zero and edge overlay placement survive rendering instead of becoming centred
+ok 504 - zero and edge overlay placement survive rendering instead of becoming centred
+  ---
+  duration_ms: 5.0461
+  type: 'test'
+  ...
+# Subtest: old or malformed stored overlays render safe defaults while valid named colors survive
+ok 505 - old or malformed stored overlays render safe defaults while valid named colors survive
+  ---
+  duration_ms: 3.4944
+  type: 'test'
+  ...
+# Subtest: nine placement presets remain distinct and within publishable bounds
+ok 506 - nine placement presets remain distinct and within publishable bounds
+  ---
+  duration_ms: 1.835
+  type: 'test'
+  ...
+# Subtest: AMS profile fields survive normalization when supplied under canonical keys
+ok 507 - AMS profile fields survive normalization when supplied under canonical keys
+  ---
+  duration_ms: 6.4338
+  type: 'test'
+  ...
+# Subtest: AMS aliases fill missing fields without overwriting explicit source values
+ok 508 - AMS aliases fill missing fields without overwriting explicit source values
+  ---
+  duration_ms: 1.1818
+  type: 'test'
+  ...
+# Subtest: an explicit subject percentage survives without fabricating attendance counts
+ok 509 - an explicit subject percentage survives without fabricating attendance counts
+  ---
+  duration_ms: 1.5385
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: verified same-owner source reconnection enables manual sync with automatic refresh off; ordinary app login does not renew it
+ok 510 - verified same-owner source reconnection enables manual sync with automatic refresh off; ordinary app login does not renew it
+  ---
+  duration_ms: 483.5074
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: story camera releases late media permission results after leaving the screen
+ok 511 - story camera releases late media permission results after leaving the screen
+  ---
+  duration_ms: 107.5041
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: video mode requests microphone only after selection and stops every stream on changes and exit
+ok 512 - video mode requests microphone only after selection and stops every stream on changes and exit
+  ---
+  duration_ms: 77.6761
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: camera denial offers a user-triggered fallback in the selected photo/video mode
+ok 513 - camera denial offers a user-triggered fallback in the selected photo/video mode
+  ---
+  duration_ms: 57.1888
+  type: 'test'
+  ...
+# Subtest: backgrounding the app stops camera tracks and requires an explicit resume
+ok 514 - backgrounding the app stops camera tracks and requires an explicit resume
+  ---
+  duration_ms: 61.3693
+  type: 'test'
+  ...
+# Subtest: story draft encrypts text and camera bytes, restores its owner only, and clears on logout
+ok 515 - story draft encrypts text and camera bytes, restores its owner only, and clears on logout
+  ---
+  duration_ms: 90.9389
+  type: 'test'
+  ...
+# Subtest: concurrent saves share an encryption key and removal prevents an in-flight save resurrecting a published draft
+ok 516 - concurrent saves share an encryption key and removal prevents an in-flight save resurrecting a published draft
+  ---
+  duration_ms: 29.0927
+  type: 'test'
+  ...
+# Subtest: expired story draft never restores and malformed storage fails closed
+ok 517 - expired story draft never restores and malformed storage fails closed
+  ---
+  duration_ms: 53.3102
+  type: 'test'
+  ...
+# Subtest: caption and layout edits reuse encrypted camera bytes instead of rereading the image on every save
+ok 518 - caption and layout edits reuse encrypted camera bytes instead of rereading the image on every save
+  ---
+  duration_ms: 163.1402
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: text story publishes both saved text and explicit visible overlay text
+ok 519 - text story publishes both saved text and explicit visible overlay text
+  ---
+  duration_ms: 272.039
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: failed story publication retains its draft and reuses the completed upload on retry
+ok 520 - failed story publication retains its draft and reuses the completed upload on retry
+  ---
+  duration_ms: 204.2688
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: leaving during a story upload aborts it and prevents a late publication
+ok 521 - leaving during a story upload aborts it and prevents a late publication
+  ---
+  duration_ms: 184.458
+  type: 'test'
+  ...
+# Subtest: the story rail groups an author once and opens the first unread story
+ok 522 - the story rail groups an author once and opens the first unread story
+  ---
+  duration_ms: 5.6577
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: sharing empty text opens the text tool and shows a useful error without publishing
+ok 523 - sharing empty text opens the text tool and shows a useful error without publishing
+  ---
+  duration_ms: 140.0073
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: account changes cancel an upload and discard the previous private draft
+ok 524 - account changes cancel an upload and discard the previous private draft
+  ---
+  duration_ms: 277.9912
+  type: 'test'
+  ...
+# An update to StoryStudio inside a test was not wrapped in act(...).
+# When testing, code that causes React state updates should be wrapped into act(...):
+# act(() => {
+#   /* fire events that update state */
+# });
+# /* assert on the output */
+# This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: a rapid second Share does not publish twice during the same operation
+ok 525 - a rapid second Share does not publish twice during the same operation
+  ---
+  duration_ms: 146.1668
+  type: 'test'
+  ...
+# Subtest: tapping the empty story canvas offers camera, phone gallery and text without auto-opening a camera
+ok 526 - tapping the empty story canvas offers camera, phone gallery and text without auto-opening a camera
+  ---
+  duration_ms: 158.422
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: author opens the viewer sheet and loads remaining viewer pages
+ok 527 - author opens the viewer sheet and loads remaining viewer pages
+  ---
+  duration_ms: 251.8705
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: another student never sees the author-only viewer shortcut
+ok 528 - another student never sees the author-only viewer shortcut
+  ---
+  duration_ms: 55.5529
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: leaving a story aborts an in-flight viewer lookup before showing the next story
+ok 529 - leaving a story aborts an in-flight viewer lookup before showing the next story
+  ---
+  duration_ms: 139.6216
+  type: 'test'
+  ...
+# Subtest: your story opens its published moment while the separate add action opens the creator
+ok 530 - your story opens its published moment while the separate add action opens the creator
+  ---
+  duration_ms: 21.2586
+  type: 'test'
+  ...
+# Subtest: Home heading retains the complete official name instead of a social alias or first word
+ok 531 - Home heading retains the complete official name instead of a social alias or first word
+  ---
+  duration_ms: 211.9267
+  type: 'test'
+  ...
+# Subtest: Home uses the official university number when the official name is missing
+ok 532 - Home uses the official university number when the official name is missing
+  ---
+  duration_ms: 35.247
+  type: 'test'
+  ...
+# Subtest: Home with an unknown official identity keeps social identity out of the student header
+ok 533 - Home with an unknown official identity keeps social identity out of the student header
+  ---
+  duration_ms: 33.0265
+  type: 'test'
+  ...
+# Subtest: StudentBand exposes up to six available college facts without a disclosure or empty rows
+ok 534 - StudentBand exposes up to six available college facts without a disclosure or empty rows
+  ---
+  duration_ms: 14.2088
+  type: 'test'
+  ...
+# Subtest: official identity never borrows social fields and accepts a fictional demo identity
+ok 535 - official identity never borrows social fields and accepts a fictional demo identity
+  ---
+  duration_ms: 4.9963
+  type: 'test'
+  ...
+# Subtest: official identity preserves offline nested degree and branch without mutating cached records
+ok 536 - official identity preserves offline nested degree and branch without mutating cached records
+  ---
+  duration_ms: 4.9676
+  type: 'test'
+  ...
+# Subtest: identity omits unavailable and malformed facts and stays bounded when every official field exists
+ok 537 - identity omits unavailable and malformed facts and stays bounded when every official field exists
+  ---
+  duration_ms: 1.2701
+  type: 'test'
+  ...
+# Subtest: Home retains sync, academic navigation and student details actions
+ok 538 - Home retains sync, academic navigation and student details actions
+  ---
+  duration_ms: 192.4591
+  type: 'test'
+  ...
+# Subtest: academic entry opens the overview while every existing section stays addressable
+ok 539 - academic entry opens the overview while every existing section stays addressable
+  ---
+  duration_ms: 5.0576
+  type: 'test'
+  ...
+# Subtest: legacy assessment and course destinations resolve to their canonical academic pages
+ok 540 - legacy assessment and course destinations resolve to their canonical academic pages
+  ---
+  duration_ms: 1.2281
+  type: 'test'
+  ...
+# Subtest: secondary commits invalidate an unchanged primary content version; secondary progress does not
+ok 541 - secondary commits invalidate an unchanged primary content version; secondary progress does not
+  ---
+  duration_ms: 5.2282
+  type: 'test'
+  ...
+# Subtest: AMS expiry retains authorized secondary checks after partial first sync and applies completed results
+ok 542 - AMS expiry retains authorized secondary checks after partial first sync and applies completed results
+  ---
+  duration_ms: 33.8952
+  type: 'test'
+  ...
+# Subtest: a later authoritative reconnection resumes AMS writes without restarting the application
+ok 543 - a later authoritative reconnection resumes AMS writes without restarting the application
+  ---
+  duration_ms: 10.0896
+  type: 'test'
+  ...
+# Subtest: a source reverified before the next poll is recovered from its new primary commit
+ok 544 - a source reverified before the next poll is recovered from its new primary commit
+  ---
+  duration_ms: 14.2314
+  type: 'test'
+  ...
+# Subtest: revoked campus sessions stop all automatic source dispatch
+ok 545 - revoked campus sessions stop all automatic source dispatch
+  ---
+  duration_ms: 3.943
+  type: 'test'
+  ...
+# Subtest: module search filters only permission-qualified administration links
+ok 546 - module search filters only permission-qualified administration links
+  ---
+  duration_ms: 12.6197
+  type: 'test'
+  ...
+# Subtest: progress-only sync polls publish status without rereading the academic workspace
+ok 547 - progress-only sync polls publish status without rereading the academic workspace
+  ---
+  duration_ms: 28.4683
+  type: 'test'
+  ...
+# Subtest: sync polls back off after failure and pause hidden/offline work
+ok 548 - sync polls back off after failure and pause hidden/offline work
+  ---
+  duration_ms: 13.6581
+  type: 'test'
+  ...
+# Subtest: a superseded overview is retried when no newer snapshot was applied
+ok 549 - a superseded overview is retried when no newer snapshot was applied
+  ---
+  duration_ms: 5.1185
+  type: 'test'
+  ...
+# Subtest: partial sync stays visibly incomplete without repeating raw source diagnostics
+ok 550 - partial sync stays visibly incomplete without repeating raw source diagnostics
+  ---
+  duration_ms: 5.5421
+  type: 'test'
+  ...
+# Subtest: a failed academic section is named once and successful status remains distinct
+ok 551 - a failed academic section is named once and successful status remains distinct
+  ---
+  duration_ms: 3.8566
+  type: 'test'
+  ...
+# Subtest: partial sync data changes advance the snapshot key while unchanged polling does not
+ok 552 - partial sync data changes advance the snapshot key while unchanged polling does not
+  ---
+  duration_ms: 7.6324
+  type: 'test'
+  ...
+# Subtest: full grid derives actual source days and distinct time intervals, including Saturday
+ok 553 - full grid derives actual source days and distinct time intervals, including Saturday
+  ---
+  duration_ms: 82.388
+  type: 'test'
+  ...
+# Subtest: dated classes and unsupported source times remain explicit instead of inventing grid periods
+ok 554 - dated classes and unsupported source times remain explicit instead of inventing grid periods
+  ---
+  duration_ms: 2.4074
+  type: 'test'
+  ...
+# Subtest: room updates require one exact source selector and assigned campus department
+ok 555 - room updates require one exact source selector and assigned campus department
+  ---
+  duration_ms: 7.3656
+  type: 'test'
+  ...
+# Subtest: ambiguous source rows and competing override rows do not silently choose a room
+ok 556 - ambiguous source rows and competing override rows do not silently choose a room
+  ---
+  duration_ms: 5.5828
+  type: 'test'
+  ...
+# Subtest: follow-day inherits the source room without copying marks and calendar special rooms keep their scope
+ok 557 - follow-day inherits the source room without copying marks and calendar special rooms keep their scope
+  ---
+  duration_ms: 21.3157
+  type: 'test'
+  ...
+# Subtest: a dated source room override never changes the recurring or another dated period
+ok 558 - a dated source room override never changes the recurring or another dated period
+  ---
+  duration_ms: 9.7063
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: a busy upstream sign-in keeps its unused challenge for a manual retry; rejected answers discard it
+ok 559 - a busy upstream sign-in keeps its unused challenge for a manual retry; rejected answers discard it
+  ---
+  duration_ms: 212.7594
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: a busy challenge reload leaves the previous browser-bound challenge and answer usable
+ok 560 - a busy challenge reload leaves the previous browser-bound challenge and answer usable
+  ---
+  duration_ms: 105.1395
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: a busy university reconnection preserves verification without adopting a session
+ok 561 - a busy university reconnection preserves verification without adopting a session
+  ---
+  duration_ms: 170.9414
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: offline university status identifies the saved device copy instead of reporting an active sync
+ok 562 - offline university status identifies the saved device copy instead of reporting an active sync
+  ---
+  duration_ms: 8.0643
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: a partially refreshed university source is presented as incomplete rather than a success message
+ok 563 - a partially refreshed university source is presented as incomplete rather than a success message
+  ---
+  duration_ms: 31.6623
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: retained source modules stay visibly saved when the latest layout is unsupported or unavailable
+ok 564 - retained source modules stay visibly saved when the latest layout is unsupported or unavailable
+  ---
+  duration_ms: 8.4283
+  type: 'test'
+  ...
+# Subtest: university reconnect allows the source login deadline and still sends credentials only once
+ok 565 - university reconnect allows the source login deadline and still sends credentials only once
+  ---
+  duration_ms: 12.841
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: university status distinguishes an active source session from saved records needing reconnection
+ok 566 - university status distinguishes an active source session from saved records needing reconnection
+  ---
+  duration_ms: 14.5002
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: queued university work uses the shared controller and does not claim completed records
+ok 567 - queued university work uses the shared controller and does not claim completed records
+  ---
+  duration_ms: 33.6669
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: source status respects manual refresh and expires an old capability even when status transport is delayed
+ok 568 - source status respects manual refresh and expires an old capability even when status transport is delayed
+  ---
+  duration_ms: 17.3599
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: one login form requests a university challenge only when AMS requires it
+ok 569 - one login form requests a university challenge only when AMS requires it
+  ---
+  duration_ms: 112.0842
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: expired university access offers explicit verification without resubmitting source refresh
+ok 570 - expired university access offers explicit verification without resubmitting source refresh
+  ---
+  duration_ms: 41.2967
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: closing university verification aborts its pending credential request and ignores its result
+ok 571 - closing university verification aborts its pending credential request and ignores its result
+  ---
+  duration_ms: 48.4887
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: saved-password reconnection shows only CAPTCHA and never receives the password
+ok 572 - saved-password reconnection shows only CAPTCHA and never receives the password
+  ---
+  duration_ms: 83.3363
+  type: 'test'
+  ...
+# Subtest: student-built acknowledgement is required before any sign-in request
+ok 573 - student-built acknowledgement is required before any sign-in request
+  ---
+  duration_ms: 84.2307
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: a known older Android installation can see an update before login; current and unknown versions stay quiet
+ok 574 - a known older Android installation can see an update before login; current and unknown versions stay quiet
+  ---
+  duration_ms: 243.4547
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: accepted Android installer closes its dialog and defers the same release on remount
+ok 575 - accepted Android installer closes its dialog and defers the same release on remount
+  ---
+  duration_ms: 81.1825
+  type: 'test'
+  ...
+# Subtest: verified launch survives navigation while query-only launch stays unknown
+ok 576 - verified launch survives navigation while query-only launch stays unknown
+  ---
+  duration_ms: 5.9397
+  type: 'test'
+  ...
+# Subtest: later is scoped by owner and release and expires after 24 hours
+ok 577 - later is scoped by owner and release and expires after 24 hours
+  ---
+  duration_ms: 4.746
+  type: 'test'
+  ...
+# Subtest: asset refresh preserves active and waiting precache and private data
+ok 578 - asset refresh preserves active and waiting precache and private data
+  ---
+  duration_ms: 4.1781
+  type: 'test'
+  ...
+# Subtest: approved refresh checks registration and reloads only after waiting worker takes control
+ok 579 - approved refresh checks registration and reloads only after waiting worker takes control
+  ---
+  duration_ms: 35.3216
+  type: 'test'
+  ...
+# Subtest: failed update check retains the running app without activating or reloading
+ok 580 - failed update check retains the running app without activating or reloading
+  ---
+  duration_ms: 3.3341
+  type: 'test'
+  ...
+# Subtest: Later remains deferred after a small device clock rollback
+ok 581 - Later remains deferred after a small device clock rollback
+  ---
+  duration_ms: 0.7376
+  type: 'test'
+  ...
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+# Subtest: offline Later survives an online remount even when server sw.js has changed
+ok 582 - offline Later survives an online remount even when server sw.js has changed
+  ---
+  duration_ms: 719.4664
+  type: 'test'
+  ...
+# Subtest: automatic cache encrypts whitelisted academic fields with a nonextractable device key and owner/expiry binding
+ok 583 - automatic cache encrypts whitelisted academic fields with a nonextractable device key and owner/expiry binding
+  ---
+  duration_ms: 124.243
+  type: 'test'
+  ...
+# Subtest: only approved student GET resources persist and switching owners revokes the previous workspace
+ok 584 - only approved student GET resources persist and switching owners revokes the previous workspace
+  ---
+  duration_ms: 53.1566
+  type: 'test'
+  ...
+# Subtest: local logout survives reload and prevents a pending late save from restoring records
+ok 585 - local logout survives reload and prevents a pending late save from restoring records
+  ---
+  duration_ms: 13.0668
+  type: 'test'
+  ...
+# Subtest: source report identity, academic download identifiers and room selectors survive the academic whitelist
+ok 586 - source report identity, academic download identifiers and room selectors survive the academic whitelist
+  ---
+  duration_ms: 15.8631
+  type: 'test'
+  ...
+# Subtest: a slow section does not delay already available academic records
+ok 587 - a slow section does not delay already available academic records
+  ---
+  duration_ms: 29.0035
+  type: 'test'
+  ...
+# Subtest: late section completion and errors do not cross a signed out or switched account
+ok 588 - late section completion and errors do not cross a signed out or switched account
+  ---
+  duration_ms: 2.0494
+  type: 'test'
+  ...
+# Subtest: independent workspace observers keep their own cancellation lifetime
+ok 589 - independent workspace observers keep their own cancellation lifetime
+  ---
+  duration_ms: 14.849
+  type: 'test'
+  ...
+# Subtest: identical workspace revalidation preserves profile and academic references for dependent consumers
+ok 590 - identical workspace revalidation preserves profile and academic references for dependent consumers
+  ---
+  duration_ms: 207.7416
+  type: 'test'
+  ...
+# Subtest: clock ticks keep visible workspace references stable and hidden ticks do no work
+ok 591 - clock ticks keep visible workspace references stable and hidden ticks do no work
+  ---
+  duration_ms: 23.5904
+  type: 'test'
+  ...
+# Subtest: notification polling backs off failed transport without clearing visible notifications
+ok 592 - notification polling backs off failed transport without clearing visible notifications
+  ---
+  duration_ms: 62.4823
+  type: 'test'
+  ...
+# Subtest: incremental sync keeps campus identity separate from the official academic profile
+ok 593 - incremental sync keeps campus identity separate from the official academic profile
+  ---
+  duration_ms: 66.7425
+  type: 'test'
+  ...
+1..593
+# tests 593
+# suites 0
+# pass 593
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 67413.6631

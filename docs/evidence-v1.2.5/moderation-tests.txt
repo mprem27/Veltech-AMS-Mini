@@ -1,0 +1,9 @@
+Local moderation processing failed: RuntimeError
+......................Executing <Handle BaseProactorEventLoop._loop_self_reading() created at C:\Users\malep\AppData\Local\Programs\Python\Python312\Lib\asyncio\windows_events.py:321> took 0.109 seconds
+Executing <Task pending name='Task-36' coro=<LoaderTests.test_loader_stops_after_a_failed_dependency_without_exposing_paths() running at P:\Final_Year_Project\claud\ams\work\veltech-ams-mini-v125\services\moderation\tests\test_recovery_v125.py:37> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Users\malep\AppData\Local\Programs\Python\Python312\Lib\asyncio\futures.py:389, Task.task_wakeup()] created at C:\Users\malep\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py:448> cb=[_run_until_complete_cb() at C:\Users\malep\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py:181] created at C:\Users\malep\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py:100> took 0.218 seconds
+Local moderation is not ready: missing_tesseract
+.......
+----------------------------------------------------------------------
+Ran 29 tests in 35.317s
+
+OK

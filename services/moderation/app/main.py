@@ -1,25 +1,55 @@
-import hmac,os,threading,subprocess
+import asyncio,hmac,os,threading,subprocess
+from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI,Header,HTTPException,Request
 from pydantic import BaseModel,ConfigDict,Field,model_validator
 from .engine import Engine,Models
 
 engine=None;load_error=None;capacity=threading.BoundedSemaphore(1)
+class DependencyError(RuntimeError):pass
+
 def runtime_dependencies():
     for name,var in [('ffmpeg','MODERATION_FFMPEG'),('ffprobe','MODERATION_FFPROBE')]:
-        subprocess.run([os.getenv(var,name),'-version'],check=True,timeout=10,capture_output=True)
-    result=subprocess.run([os.getenv('MODERATION_TESSERACT','tesseract'),'--list-langs'],check=True,timeout=10,capture_output=True)
+        try:subprocess.run([os.getenv(var,name),'-version'],check=True,timeout=10,capture_output=True)
+        except (OSError,subprocess.SubprocessError):raise DependencyError('missing_'+name)
+    try:result=subprocess.run([os.getenv('MODERATION_TESSERACT','tesseract'),'--list-langs'],check=True,timeout=10,capture_output=True)
+    except (OSError,subprocess.SubprocessError):raise DependencyError('missing_tesseract')
     languages=set(result.stdout.decode('utf8',errors='replace').split())
-    if not {'eng','tam','hin'}.issubset(languages):raise RuntimeError('missing_ocr_languages')
+    if not {'eng','tam','hin'}.issubset(languages):raise DependencyError('missing_ocr_languages')
+
+def build_engine():
+    runtime_dependencies()
+    media=Path(os.getenv('MODERATION_MEDIA_DIR','/media'))
+    if not media.is_dir():raise DependencyError('media_unavailable')
+    return Engine(Models(os.getenv('MODERATION_MODELS','models')),str(media))
+
+def load_reason(error):
+    if isinstance(error,DependencyError):return str(error)
+    if isinstance(error,FileNotFoundError):return 'models_missing'
+    if str(error) in {'model_revision_mismatch','model_checksum_mismatch'}:return str(error)
+    return 'model_load_failed'
+
+async def load_until_ready(stop):
+    global engine,load_error
+    while not stop.is_set():
+        try:
+            value=await asyncio.to_thread(build_engine)
+            if not stop.is_set():engine=value;load_error=None
+            return
+        except Exception as error:
+            load_error=load_reason(error);print('Local moderation is not ready: '+load_error,flush=True)
+        try:await asyncio.wait_for(stop.wait(),timeout=60)
+        except TimeoutError:pass
 
 @asynccontextmanager
 async def lifespan(app):
     global engine,load_error
-    try:
-        runtime_dependencies()
-        engine=Engine(Models(os.getenv('MODERATION_MODELS','models')),os.getenv('MODERATION_MEDIA_DIR','/media'))
-    except Exception as error:load_error=type(error).__name__;print('Local moderation models are not ready: '+load_error,flush=True)
-    yield
+    engine=None;load_error='models_loading';stop=asyncio.Event();task=asyncio.create_task(load_until_ready(stop))
+    try:yield
+    finally:
+        stop.set();task.cancel()
+        try:await task
+        except asyncio.CancelledError:pass
 app=FastAPI(title='Private campus moderation',docs_url=None,redoc_url=None,openapi_url=None,lifespan=lifespan)
 
 class Asset(BaseModel):
@@ -55,6 +85,12 @@ async def bounded_body(request:Request,call_next):
 
 @app.get('/health')
 def health():return {'status':'ready' if engine and len(os.getenv('MODERATION_SERVICE_KEY',''))>=32 else 'not_ready','localInference':True}
+@app.get('/ready')
+def ready(x_moderation_key:str=Header(default='')):
+    secret=os.getenv('MODERATION_SERVICE_KEY','')
+    if len(secret)<32 or not hmac.compare_digest(x_moderation_key,secret):raise HTTPException(401,'Authentication required')
+    return {'status':'ready' if engine else 'not_ready','reasonCode':None if engine else load_error or 'models_loading','localInference':True}
+
 @app.post('/analyze')
 def analyze(body:Scan,x_moderation_key:str=Header(default='')):
     secret=os.getenv('MODERATION_SERVICE_KEY','')

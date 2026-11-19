@@ -1,4 +1,4 @@
-import hashlib,json,math,os,re,tempfile,time
+import hashlib,json,math,os,re,tempfile,time,unicodedata
 from collections import OrderedDict
 from pathlib import Path
 from .media import checked_media,image_frames,extract_video,ocr,MediaError
@@ -28,6 +28,8 @@ class Models:
         self.image=AutoModelForImageClassification.from_pretrained(root/'image',use_safetensors=True,**options).eval()
         self.vision_processor=AutoProcessor.from_pretrained(root/'violence',use_fast=False,**options)
         self.vision=AutoModel.from_pretrained(root/'violence',use_safetensors=True,**options).eval()
+        if {str(label).lower() for label in self.text.config.id2label.values()}!=set(TEXT_LABELS):raise RuntimeError('invalid_text_labels')
+        if {str(label).lower() for label in self.image.config.id2label.values()}!={'normal','nsfw'}:raise RuntimeError('invalid_image_labels')
         self.asr=WhisperModel(str(root/'asr'),device='cpu',compute_type='int8',cpu_threads=2,num_workers=1,local_files_only=True)
 
     def cached(self,key,value=None):
@@ -44,7 +46,7 @@ class Models:
         with self.torch.inference_mode():
             for i in range(0,len(tokens['input_ids']),2):
                 scores=self.torch.sigmoid(self.text(**{key:value[i:i+2] for key,value in tokens.items()}).logits).max(dim=0).values.tolist()
-                for index,score in enumerate(scores):maximum[TEXT_LABELS[self.text.config.id2label[index]]]=max(maximum.get(TEXT_LABELS[self.text.config.id2label[index]],0),score)
+                for index,score in enumerate(scores):maximum[TEXT_LABELS[self.text.config.id2label[index].lower()]]=max(maximum.get(TEXT_LABELS[self.text.config.id2label[index].lower()],0),score)
         self.cached(cache_key,maximum)
         return maximum
 
@@ -79,12 +81,12 @@ class Engine:
                 result['scores'][key]=max(result['scores'].get(key,0),float(value))
         def check_text(text,stamp=None,source='caption'):
             nonlocal chars
-            text=str(text).strip()
+            text=''.join(char for char in unicodedata.normalize('NFKC',str(text)) if unicodedata.category(char)!='Cf').strip()
             if not text:return
             chars+=len(text)
             if chars>32000:flag('text_coverage_limit');result['coverage']['text']=False;return
             # Non-Latin scripts and uncertain detected languages require review.
-            if any(char.isalpha() and ord(char)>127 for char in text):flag('unsupported_language')
+            if any(char.isalpha() and ord(char)>127 and not unicodedata.name(char,'').startswith('LATIN') for char in text):flag('unsupported_language')
             language='en'
             if len(re.findall(r'[A-Za-z]',text))>=40:
                 from langdetect import detect_langs,DetectorFactory
