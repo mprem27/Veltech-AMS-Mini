@@ -13,15 +13,16 @@ import {createNotification} from './notifications.js';
 const {Schema}=mongoose,run=promisify(execFile);
 let activeProbes=0;
 const model=(name,schema)=>mongoose.models[name] || mongoose.model(name,schema);
-export const CommunityPolicy=model('CampusCommunityPolicy',new Schema({key:{type:String,unique:true},screeningEnabled:{type:Boolean,default:true},postsEnabled:{type:Boolean,default:true},reelsEnabled:{type:Boolean,default:true},maxReelSeconds:{type:Number,default:90,min:15,max:180},thresholds:{type:Schema.Types.Mixed,default:()=>structuredClone(defaultModerationThresholds)},autoReject:{type:Boolean,default:false},updatedBy:Schema.Types.ObjectId},{timestamps:true}));
+export const CommunityPolicy=model('CampusCommunityPolicy',new Schema({key:{type:String,unique:true},communityEnabled:{type:Boolean,default:true},screeningEnabled:{type:Boolean,default:true},postsEnabled:{type:Boolean,default:true},reelsEnabled:{type:Boolean,default:true},maxReelSeconds:{type:Number,default:90,min:15,max:180},thresholds:{type:Schema.Types.Mixed,default:()=>structuredClone(defaultModerationThresholds)},autoReject:{type:Boolean,default:false},updatedBy:Schema.Types.ObjectId},{timestamps:true}));
 export const CommunityRestriction=model('CampusCommunityRestriction',new Schema({user:{type:Schema.Types.ObjectId,unique:true},postsBlocked:Boolean,reelsBlocked:Boolean,reason:String,updatedBy:Schema.Types.ObjectId},{timestamps:true}));
 export const CommunitySubmission=model('CampusCommunitySubmission',new Schema({owner:{type:Schema.Types.ObjectId,ref:'User',index:true},kind:{type:String,enum:['post','reel','comment','asset','story']},operation:{type:String,enum:['create','edit'],default:'create'},target:Schema.Types.ObjectId,payload:{type:Schema.Types.Mixed,select:false},mediaIds:[Schema.Types.ObjectId],state:{type:String,enum:['pending','approving','approved','rejected'],default:'pending',index:true},reviewedBy:Schema.Types.ObjectId,reason:String,notificationPending:{type:Boolean,default:false},withdrawnAt:Date,scanState:{type:String,default:'legacy'},scanAttempts:{type:Number,default:0},scanNextAt:Date,scanLease:String,scanLeaseUntil:Date,moderationDetails:{type:Schema.Types.Mixed,select:false},reviewReady:{type:Boolean,default:true},restricted:{type:Boolean,default:false},appeal:{type:Schema.Types.Mixed},lease:String,leaseUntil:Date},{timestamps:true}));
 CommunitySubmission.schema.index({state:1,scanState:1,scanNextAt:1});
 CommunitySubmission.schema.index({state:1,kind:1,scanState:1});
 CommunitySubmission.schema.index({owner:1,kind:1,state:1});
-export async function communityPolicy(){const row=await CommunityPolicy.findOne({key:'global'}).lean();return {screeningEnabled:row?.screeningEnabled!==false,storiesRequireReview:false,postsEnabled:row?.postsEnabled!==false,reelsEnabled:row?.reelsEnabled!==false,maxReelSeconds:row?.maxReelSeconds || 90,thresholds:row?.thresholds || structuredClone(defaultModerationThresholds),autoReject:row?.autoReject===true};}
+export async function communityPolicy(){const row=await CommunityPolicy.findOne({key:'global'}).lean();return {communityEnabled:row?.communityEnabled!==false,screeningEnabled:row?.screeningEnabled!==false,storiesRequireReview:false,postsEnabled:row?.postsEnabled!==false,reelsEnabled:row?.reelsEnabled!==false,maxReelSeconds:row?.maxReelSeconds || 90,thresholds:row?.thresholds || structuredClone(defaultModerationThresholds),autoReject:row?.autoReject===true};}
 export async function postingAllowed(user,kind){
  const policy=await communityPolicy();
+ if(!policy.communityEnabled && ['post','reel','story','comment'].includes(kind))fail(503,'Community is paused by campus administration.');
  if(user?.role==='student' && !['asset','comment'].includes(kind)){
   const block=await CommunityRestriction.findOne({user:user._id}).lean();
   if(policy[kind==='reel'?'reelsEnabled':'postsEnabled']===false || block?.[kind==='reel'?'reelsBlocked':'postsBlocked'])fail(403,`Student ${kind==='reel'?'reel':'post'} publishing is paused. Contact campus support.`);
@@ -124,7 +125,8 @@ export function registerCommunityReview(router,config){
  router.put('/admin/community-policy',config.auth,async(req,res)=>{
   requireAdminAction(req.user,'moderation','update');const b=req.body || {};
   if(typeof b.postsEnabled!=='boolean' || typeof b.reelsEnabled!=='boolean' || !Number.isInteger(b.maxReelSeconds) || b.maxReelSeconds<15 || b.maxReelSeconds>180)fail(400,'Choose posting switches and a duration between 15 and 180 seconds.');
-  await CommunityPolicy.findOneAndUpdate({key:'global'},{$set:{postsEnabled:b.postsEnabled,reelsEnabled:b.reelsEnabled,maxReelSeconds:b.maxReelSeconds,updatedBy:req.user._id}},{upsert:true});
+  if(b.communityEnabled!==undefined && typeof b.communityEnabled!=='boolean')fail(400,'Choose an availability setting.');
+  await CommunityPolicy.findOneAndUpdate({key:'global'},{$set:{...(b.communityEnabled===undefined?{}:{communityEnabled:b.communityEnabled}),postsEnabled:b.postsEnabled,reelsEnabled:b.reelsEnabled,maxReelSeconds:b.maxReelSeconds,updatedBy:req.user._id}},{upsert:true});
   await Audit.create({actor:req.user._id,action:'community.policy',details:JSON.stringify(b)});res.json(await communityPolicy());
  });
  router.get('/admin/community-students/:id',config.auth,async(req,res)=>{
@@ -154,7 +156,6 @@ export function registerCommunityReview(router,config){
   requireAdminAction(req.user,'moderation','update');if(!mongoose.isValidObjectId(req.params.id) || !['approve','reject'].includes(req.params.action))fail(400,'Choose a review action.');
   const reason=typeof req.body?.reason==='string'?req.body.reason.trim().slice(0,500):'';if(req.params.action==='reject' && reason.length<8)fail(400,'Explain why this content is unsuitable.');
   const current=await CommunitySubmission.findById(req.params.id);if(current?.restricted)requireAdminAction(req.user,'moderation.sensitive','update');
-  if(current && current.scanState!=='legacy' && reason.length<8)fail(400,'Give a review reason of at least eight characters.');
   const lease=crypto.randomBytes(16).toString('hex');
   const row=await CommunitySubmission.findOneAndUpdate({_id:req.params.id,state:'pending',reviewReady:{$ne:false},$or:[{scanState:{$ne:'failed'}},{restricted:true}]},{$set:{state:'approving',lease,leaseUntil:new Date(Date.now()+60000)}},{returnDocument:'after'}).select('+payload');
   if(!row)fail(409,'This submission was already reviewed or is still being checked.');

@@ -249,8 +249,20 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
         } catch(Exception error){done.complete(null,"Open Android Settings, Apps, Veltech mini, Notifications to choose a sound.");}
     }
     @Override public JSONObject pushToken() throws Exception {return PushSupport.token(this);}
+    @Override public void openAcademicReader(JSONObject data) throws Exception {
+        if (!BuildConfig.ACADEMIC_READER || destroyed || !foreground)
+            throw new IllegalStateException("Reopen Academics to view your records.");
+        // Pass data through process memory only. No student data in a saved Intent.
+        AcademicReaderData.put(data.toString());
+        try {
+            startActivity(new Intent().setClassName(this, "in.velstudents.veltechams.AcademicReaderActivity"));
+        } catch (RuntimeException error) {
+            AcademicReaderData.take();
+            throw error;
+        }
+    }
     @Override public JSONObject hello() throws Exception {
-        JSONObject capabilities = new JSONObject().put("download",true).put("saveFile",true).put("share",true).put("notifications",true).put("permissions",true).put("backgroundNotifications",true).put("notificationSettings",true).put("pushToken",true).put("captureRecovery",true);
+        JSONObject capabilities = new JSONObject().put("download",true).put("saveFile",true).put("share",true).put("notifications",true).put("permissions",true).put("backgroundNotifications",true).put("notificationSettings",true).put("pushToken",true).put("captureRecovery",true).put("academicReader",BuildConfig.ACADEMIC_READER);
         boolean coldStart=!restoredDocument&&!launchReported;launchReported=true;
         return new JSONObject().put("coldStart",coldStart).put("runtime","android-native").put("packageId",getPackageName()).put("versionName",BuildConfig.VERSION_NAME)
                 .put("version",BuildConfig.VERSION_NAME).put("versionCode",BuildConfig.VERSION_CODE).put("capabilities",capabilities).put("notificationPermission",notificationState());

@@ -24,6 +24,15 @@ def parse_login_form(html: str) -> dict[str, Any]:
     form = captcha.find_parent('form') if captcha else soup.find('form')
     scope = form or soup
     fields = {item['name']: item.get('value', '') for item in scope.select('input[type="hidden"][name]')}
+    # ASP.NET button events use the clicked submit control's name and value.
+    # Include only an unambiguous sign-in action from the CAPTCHA form.
+    buttons = [node for node in scope.select('input[name],button[name]')
+               if str(node.get('type', 'submit' if node.name == 'button' else 'text')).lower() == 'submit'
+               and not node.has_attr('disabled')
+               and re.search(r'log\s*in|sign\s*in', ' '.join([node.get('name', ''), node.get('value', ''), node.get_text(' ', strip=True)]), re.I)]
+    if len(buttons) == 1:
+        button = buttons[0]
+        fields[button['name']] = button.get('value', '')
     display = ''
     for node in scope.find_all(['span','div','code','strong','p','label']):
         if not re.search(r'captcha|capcha',str(node.get('id',''))+' '+str(node.get('class','')),re.I):continue
@@ -494,23 +503,25 @@ class AmsAdapter:
             html
         )
 
-        if not profile.get('name'):
-            from app.services.ams.academic_pages import discover_academic_pages, iter_module_views, session_identifiers
-            identifiers = session_identifiers(session)
-            pages = discover_academic_pages(html, session.get('url') or self.DEFAULT_URL, identifiers, include_modules=True)
-            budget = [0]
-            for page in (page for page in pages if page['kind'] == 'profile'):
-                try:
-                    async for response in iter_module_views(session, page, self, budget):
-                        candidate = parse_ams_profile(response.text)
-                        source_id = candidate.get('vtuNumber') or candidate.get('portalUsername')
-                        own = {str(value).casefold() for value in identifiers}
-                        if candidate.get('name') and (not source_id or str(source_id).casefold() in own):
-                            profile.update(candidate)
-                except (httpx.HTTPError, ValueError):
-                    continue
-                if profile.get('name'):
-                    break
+        # A dashboard can name the student while omitting most of the profile.
+        # Read linked personal-details pages during background enrichment too.
+        from app.services.ams.academic_pages import discover_academic_pages, iter_module_views, session_identifiers
+        identifiers = session_identifiers(session)
+        own = {str(value).casefold() for value in identifiers}
+        pages = discover_academic_pages(html, session.get('url') or self.DEFAULT_URL, identifiers, include_modules=True)
+        budget = [0]
+        for page in (page for page in pages if page['kind'] == 'profile'):
+            try:
+                async for response in iter_module_views(session, page, self, budget):
+                    candidate = parse_ams_profile(response.text)
+                    source_id = candidate.get('vtuNumber') or candidate.get('portalUsername')
+                    if source_id and str(source_id).casefold() not in own:
+                        continue
+                    for field, value in candidate.items():
+                        if value not in (None, '') and profile.get(field) in (None, ''):
+                            profile[field] = value
+            except (httpx.HTTPError, ValueError):
+                continue
 
         if not isinstance(
             profile,
@@ -574,7 +585,7 @@ class AmsAdapter:
 
         if photo_url:
             from app.services.ams.safe_photo import fetch_source_photo
-            photo = await fetch_source_photo(client, photo_url)
+            photo = await fetch_source_photo(client, photo_url,cache=session.setdefault('_ams_photo_cache',{}))
             if photo:
                 profile['photoDataUri'] = photo
             else:

@@ -17,6 +17,7 @@ COURSE_CODE = re.compile(r'(?!TOTAL\Z|OVERALL\Z|SUMMARY\Z)(?:(?=.*[A-Za-z])(?=.*
 def parse_attendance_grid(soup):
     summaries = []
     identities = defaultdict(set)
+    summary_layout_present = False
     for table in soup.find_all('table'):
         # Work on a copy so generic readers and diagnostic headers are unchanged.
         copy = BeautifulSoup(str(table), 'html.parser').find('table')
@@ -26,6 +27,14 @@ def parse_attendance_grid(soup):
         mapping = {'course':'course','totalsession':'planned','facultysession':'faculty',
                    'studentsession':'total','present':'present','absent':'absent',
                    'presentpercentage':'percentage','overall':'overall','status':'status'}
+        # The current portal can return an intact period matrix alongside
+        # "No percentage records found". Explicit period marks stand on their
+        # own in that case. An invalid summary is different: it must not lend
+        # an unverified course identity to a period row.
+        labels = {re.sub(r'[^a-z0-9]', '', cell.get_text(' ', strip=True).lower())
+                  for row in own_rows(copy)[:3] for cell in own_cells(row)}
+        if {'course', 'studentsession', 'present', 'absent'} <= labels:
+            summary_layout_present = True
         for row, cells, columns in labeled_rows(copy, mapping, {'course','total','present','absent','percentage'}):
             cell = cells[columns['course']]
             code_nodes, name_nodes = cell.select('.code'), cell.select('.name')
@@ -75,14 +84,15 @@ def parse_attendance_grid(soup):
                 continue
             for period, cell in enumerate(cells[1:],1):
                 mark = re.fullmatch(r'([A-Za-z0-9._/-]{2,40})\s*\((P|A|OD)\)',cell.get_text(' ',strip=True))
-                if not mark or mark[1] not in names or cell.find('table'):
+                if (not mark or not COURSE_CODE.fullmatch(mark[1]) or cell.find('table')
+                        or summary_layout_present and mark[1] not in names):
                     continue
                 status = {'P':'present','A':'absent','OD':'on-duty'}[mark[2]]
                 classes = set(cell.get('class',[]))
                 known=classes & {'present','absent','on-duty','no-class'}
                 if known and known!={status}:
                     continue
-                records.append({'subjectCode':mark[1],'subjectName':names[mark[1]],'date':date,
+                records.append({'subjectCode':mark[1],'subjectName':names.get(mark[1],''),'date':date,
                                 'period':str(period),'status':status})
                 if len(records) >= 4000:
                     return {'summary':summaries,'records':records}

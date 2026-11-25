@@ -14,6 +14,7 @@ import StudentExamSeating from '../components/StudentExamSeating';
 import CreditDetails from '../components/CreditDetails';
 import ResultsDashboard from '../components/ResultsDashboard';
 import MarksDashboard from '../components/MarksDashboard';
+import PhoneAcademicSummary from '../components/PhoneAcademicSummary';
 import AcademicOverview from '../components/AcademicOverview';
 import AcademicRules from '../components/AcademicRules';
 import CourseRegistration from './CourseRegistration';
@@ -41,7 +42,7 @@ export default function Academics({initialTab='overview',navigate}){
  const title=categories.find(([id])=>id===tab)?.[1] || 'Academics',items=visibleAcademicRows(academic,tab,mode),creditSummary=[...visibleAcademicRows(academic,'creditSummary',mode),...visibleAcademicRows(academic,'resultSummary',mode)];
  const sourceModule=academic.sourceModules?.find(module=>module.kind===(tab==='courses'?'course-registration':tab==='marks'?'results':tab)),official=officialAmsUrl(sourceModule?.url) || 'https://ams.veltech.edu.in/Default.aspx';
  const meta=[profile.department || profile.branch,profile.semester?semesterToYearLabel(profile.semester):'',profile.batch].filter(Boolean).join(' · ');
- if(tab==='overview')return <div className="clarity-academics"><PageHeader title="Academics" description={meta}/><AcademicOverview navigate={navigate}/></div>;
+ if(tab==='overview')return <div className="clarity-academics"><PageHeader title="Academics" description={meta}/><PhoneAcademicSummary data={data} mode={mode}/><AcademicOverview navigate={navigate}/></div>;
  return <div className={`clarity-academics academic-section-${tab}`}><Link className="clarity-academic-back" to="/academics"><ArrowLeft size={16}/>Academics</Link><PageHeader title={title} description={meta}/><div className="academic-layout"><nav className="academic-nav panel" aria-label="Academic sections">{categories.map(([id,label,Icon])=><button type="button" key={id} className={tab===id?'active':''} onClick={()=>navigate('academics',id)} aria-current={tab===id?'page':undefined}><Icon size={18}/>{label}</button>)}</nav><section className="academic-content panel">
   {!['examinations','rules','courses'].includes(tab)?<SectionSource academic={academic} tab={tab} mode={mode}/>:null}
   {tab==='courses'?<CourseRegistration embedded/>:null}

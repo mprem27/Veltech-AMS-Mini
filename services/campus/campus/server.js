@@ -49,6 +49,7 @@ import {sessionMiddleware} from './services/sessions.js';
 import {registerActivity} from './routes/activity.js';
 import {registerAcademics} from './routes/academics.js';
 import {registerEvents} from './routes/events.js';
+import {communityPolicy} from './services/community-review.js';
 import {registerSocial} from './routes/social.js';
 import {registerPlacements} from './routes/placements.js';
 import {registerManagement} from './routes/management.js';
@@ -109,6 +110,12 @@ export function createCampusApp(options={}) {
   router.use('/login',config.trafficControls.login);
   router.use('/portal/sign-in',config.trafficControls.login);
   router.use('/portal/login',config.trafficControls.login);
+  // Administration and academic routes remain reachable during community maintenance.
+  router.use(['/feed','/people','/members','/stories','/reels','/connections','/search','/recommendations','/community'],async(req,_res,next)=>{
+    if(!req.user || req.baseUrl.endsWith('/community') && /^\/(?:reports\/admin(?:\/|$)|publishing-policy$)/.test(req.path))return next();
+    if(!(await communityPolicy()).communityEnabled)fail(503,'Community is paused by campus administration.');
+    next();
+  });
   registerNotifications(router,config);
   registerAppFeedback(router,config);
   router.get('/health',async(_req,res)=>{await mongoose.connection.db.command({ping:1});res.json({status:'ok',database:'connected'});});

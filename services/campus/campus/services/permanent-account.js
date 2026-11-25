@@ -1,3 +1,4 @@
+import {markStudentRemoval,finishStudentRemoval,verifyStudentCleanup} from './student-reentry.js';
 import mongoose from 'mongoose';
 import fs from 'node:fs/promises';
 import bcrypt from 'bcrypt';
@@ -21,7 +22,8 @@ export async function permanentlyDeleteAccount(actor,targetId,body,config){
  if(!owner?.password || !await bcrypt.compare(body.password,owner.password))fail(403,'The administrator password is incorrect.');
  attempts.delete(ownerKey);
  const uid=target._id,link=await AcademicLink.findOne({user:uid});
- await User.updateOne({_id:uid},{$set:{isActive:false}});
+ const removalMarker=await markStudentRemoval(target,config,{permanent:true});
+ await User.updateOne({_id:uid},{$set:{isActive:false,permanentDeletionPending:true}});
  await Session.deleteMany({user:uid});
  if(link){if(!config.academic?.internal)fail(503,'Academic cleanup is unavailable. The account is disabled; retry deletion when the academic service is connected.');
   // Direct AMS accounts carry an immutable verified principal rather than the
@@ -47,6 +49,8 @@ export async function permanentlyDeleteAccount(actor,targetId,body,config){
  await Placement.updateMany({},{$pull:{savedBy:uid,applications:{user:uid}}});
  for(const name of ['Post','Reel'])if(mongoose.models[name])await mongoose.models[name].updateMany({},{$pull:{likes:uid}});
  await Audit.create({actor:actor._id,action:'account.permanently-deleted',target:targetId,details:'Owner reauthenticated; owned campus content, media and linked academic workspace removed.'});
+ await verifyStudentCleanup(removalMarker);
  await User.deleteOne({_id:uid});
+ await finishStudentRemoval(removalMarker);
  return {deleted:true,id:targetId};
 }

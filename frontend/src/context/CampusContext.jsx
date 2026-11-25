@@ -141,7 +141,7 @@ export function CampusProvider({children}) {
   if(mode!=='connected' || offlineSnapshot || !live.profile.id || !needsAcademicWorkspace(live.profile))return;
   const abort=new AbortController(),owner=`connected:${live.profile.id}`,generation=socialGeneration.current;
   const current=()=>!abort.signal.aborted && generation===socialGeneration.current && isCurrentAccount(owner);
-  const stop=startAcademicRefresh({getSnapshotStatus:()=>snapshotStatus.current,initialStatus:liveRef.current.syncStatus,isCurrent:current,refreshSeconds:preferences.refreshSeconds,
+  const stop=startAcademicRefresh({getSnapshotStatus:()=>snapshotStatus.current,initialStatus:liveRef.current.syncStatus,initialRestricted:liveRef.current.sourceRefresh?.state==='access_restricted',isCurrent:current,refreshSeconds:preferences.refreshSeconds,
    requestRefresh:()=>request('/academics/ams/refresh',{method:'POST',body:{},signal:abort.signal}),
    requestSecondary:()=>request('/academics/secondary-results',{method:'POST',body:{},signal:abort.signal}),
    onRefreshState:sourceRefresh=>setLive(previous=>current()?mergeWorkspace(previous,{sourceRefresh}):previous),
@@ -185,17 +185,21 @@ export function CampusProvider({children}) {
   if(restoring && modeRef.current!=='connected'){setSessionState('checking');setSessionError('');}
   try {
    const result=supplied || await request(path,{...options,signal});if(!gate.current.currentAccount(ticket))return false;
-   const same=accountKey.current===`connected:${result.user.id}`,previous=liveRef.current;
+   const sameInMemory=accountKey.current===`connected:${result.user.id}`;
+   const saved=!sameInMemory && (result.user.accountRole || result.user.role)==='student'?await readRememberedWorkspace():null;
+   if(!gate.current.currentAccount(ticket))return false;
+   const sameOnDevice=saved?.owner===String(result.user.id);
+   const same=sameInMemory || sameOnDevice,previous=sameOnDevice?{...blank(),...saved.data}:liveRef.current;
    if(!same){await Promise.allSettled([clearWorkspaceCache(),...(previous.profile.id?[clearDeviceDownloads(String(previous.profile.id))]:[])]);if(!gate.current.currentAccount(ticket))return false;}
    if(!restoring)clearLocalLogout();
    campusIdentity.current=result.user;if(!same)snapshotStatus.current=null;
    // Only a completed university sign-in replaces an expired source attempt.
    // Restoring the app's own session must not claim to renew AMS access.
-   const next={...(same?previous:blank()),...(result.limitedConnection?{sourceRefresh:{state:'waiting',message:result.message}}:result.source==='ams-manual-login'?{sourceRefresh:{state:'idle'}}:{}),profile:mergeCampusProfile(result.user,same?(previous.profile.officialProfile || previous.profile):{}),syncStatus:result.syncStatus || (same?previous.syncStatus:null)};
+   const next={...(same?previous:blank()),...(result.limitedConnection?{sourceRefresh:{state:result.accessRestricted?'access_restricted':'waiting',message:result.message}}:result.source==='ams-manual-login'?{sourceRefresh:{state:'idle'}}:{}),profile:mergeCampusProfile(result.user,same?(previous.profile.officialProfile || previous.profile):{}),syncStatus:result.syncStatus || (same?previous.syncStatus:null)};
    demoRegistrations.current?.invalidate();academicRevision.current++;accountKey.current=`connected:${result.user.id}`;setApiOwner(result.user.id);setCsrf(result.csrfToken);verifiedRef.current=true;setOffline(false);modeRef.current='connected';setMode('connected');setLive(next);setSessionState('ready');setSessionError('');setWelcomeStage(restoring || result.limitedConnection?'':'syncing');setAcademicSessionGeneration(value=>value+1);
    await rememberVerifiedWorkspace(String(result.user.id),next).catch(()=>{});if(!gate.current.currentAccount(ticket))return false;
    adopted=true;void refresh(result.user);if(!gate.current.currentAccount(ticket))return false;if(success)notify(success);return true;
-  }catch(e){if(!gate.current.currentAccount(ticket) || signal.aborted)return false;if(restoring){if(e.status===401)clearAccount();else if(modeRef.current==='connected'){verifiedRef.current=false;setOffline(true);setSessionState('ready');setLoading(false);setWelcomeStage('');}else {setSessionError('Check your connection and try again. Your college account may still be signed in.');setSessionState('error');}}throw e;}
+  }catch(e){if(!gate.current.currentAccount(ticket) || signal.aborted)return false;if(restoring){if([401,403].includes(e.status))clearAccount();else if(modeRef.current==='connected'){verifiedRef.current=false;setOffline(true);setSessionState('ready');setLoading(false);setWelcomeStage('');}else {setSessionError('Check your connection and try again. Your college account may still be signed in.');setSessionState('error');}}throw e;}
   finally {if(gate.current.currentAccount(ticket)){gate.current.finishAccount(ticket);if(!adopted){setLoading(false);setWelcomeStage('');}}}
  };
  const signIn=(identity,password,area='')=>connectAccount(['faculty','admin'].includes(area)?'/login/'+area:'/login',{method:'POST',body:{identity,password}},'Signed in to your campus workspace');
@@ -237,7 +241,7 @@ export function CampusProvider({children}) {
   if(mode!=='connected' || offlineSnapshot || !verifiedRef.current || !live.profile.id)return;
   const owner=String(live.profile.id),timer=setTimeout(()=>{if(isCurrentAccount(`connected:${owner}`))void saveWorkspaceSnapshot(owner,live).catch(()=>{});},150);
   return()=>clearTimeout(timer);
- },[mode,offlineSnapshot,live.profile,live.subjects,live.records,live.timetable,live.academic,live.calendarPolicies,live.roomOverrides,live.lastSyncedAt,isCurrentAccount]);
+ },[mode,offlineSnapshot,live.profile,live.subjects,live.records,live.timetable,live.academic,live.calendarPolicies,live.roomOverrides,live.events,live.notices,live.lastSyncedAt,isCurrentAccount]);
  const switchDemo=()=>{clearAccount('demo');notify('Demo workspace · all student data is fictional');};
  const signOut=async()=>{
   const previous=modeRef.current==='connected'?String(liveRef.current.profile.id || ''):'';

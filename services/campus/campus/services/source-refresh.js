@@ -5,6 +5,9 @@ import {encryptToken,decryptToken,fail} from '../security.js';
 import {verifiedPortalStudent} from './portal-password.js';
 import {academicLinks} from './academic-links.js';
 import {queueSecondary} from './university-sources.js';
+import {isCollegeAccessRestricted,SAVED_COLLEGE_MESSAGE} from '../../../../shared/college-connection.mjs';
+
+const restrictedResult=()=>({queued:false,accessRestricted:true,partial:true,refreshAvailable:false,reconnectRequired:true,message:SAVED_COLLEGE_MESSAGE});
 
 // The remembered password is used only with the fixed, authenticated academic
 // bridge. A challenge stops automatic login attempts until manual verification.
@@ -14,11 +17,12 @@ export async function renewRememberedSource(user,config,{sessionId}={}){
  if(!await authorized())return null;
  const link=await AcademicLink.findOne({user:user._id}).select('+sealedPortalPassword');
  if(!link?.sealedPortalPassword || link.academicId!==user.portalAcademicId || link.email!==user.email)return null;
+ if(link.sourceRenewal?.state==='access_restricted')return restrictedResult();
  let saved;
  try{saved=JSON.parse(decryptToken(link.sealedPortalPassword,config.linkKey));}catch{return null;}
  if(saved.userId!==String(user._id) || saved.principal!==user.portalPrincipal || typeof saved.password!=='string' || !saved.password)return null;
  const lease=randomBytes(24).toString('hex'),now=new Date();
- const held=await AcademicLink.findOneAndUpdate({_id:link._id,sealedPortalPassword:link.sealedPortalPassword,'sourceRenewal.state':{$nin:['verification_required','password_required']},$or:[{'sourceRenewal.nextAt':{$lte:now}},{'sourceRenewal.nextAt':null}]},{$set:{sourceRenewal:{state:'checking',lease,nextAt:new Date(+now+300000)}}},{returnDocument:'after'});
+ const held=await AcademicLink.findOneAndUpdate({_id:link._id,sealedPortalPassword:link.sealedPortalPassword,'sourceRenewal.state':{$nin:['verification_required','password_required','access_restricted']},$or:[{'sourceRenewal.nextAt':{$lte:now}},{'sourceRenewal.nextAt':null}]},{$set:{sourceRenewal:{state:'checking',lease,nextAt:new Date(+now+300000)}}},{returnDocument:'after'});
  if(!held)return ['checking','waiting'].includes(link.sourceRenewal?.state) && link.sourceRenewal.nextAt>now?{queued:false,retryAfter:Math.min(300,Math.max(1,Math.ceil((link.sourceRenewal.nextAt-now)/1000))),message:'University reconnection is waiting. Saved records remain available.'}:null;
  const fence={_id:link._id,sealedPortalPassword:link.sealedPortalPassword,'sourceRenewal.lease':lease};
  const mark=state=>AcademicLink.updateOne(fence,{$set:{'sourceRenewal.state':state}});
@@ -34,17 +38,19 @@ export async function renewRememberedSource(user,config,{sessionId}={}){
  }catch(error){
   if(result?.token)try{await config.academic.request(result.token,'/campus/ams/logout','POST',{},{nodeId:result.sourceNode});}catch{}
   if(!await authorized() || !await AcademicLink.exists(fence))return null;
+  if(isCollegeAccessRestricted(error)){await mark('access_restricted');return restrictedResult();}
   await mark([400,401,403].includes(error.status)?'password_required':'waiting');
   return [400,401,403].includes(error.status)?null:{queued:false,retryAfter:300,message:'University reconnection is waiting. Saved records remain available.'};
  }finally{saved.password='';}
 }
 
 export async function refreshUniversityRecords(user,config,options={}){
+ if(verifiedPortalStudent(user) && await AcademicLink.exists({user:user._id,academicId:user.portalAcademicId,'sourceRenewal.state':'access_restricted'}))return restrictedResult();
  try{return await academicLinks(config).read(user,'/campus/ams/refresh','POST',{});}
  catch(error){
   let recovery;
   if([401,409].includes(error.status)){
-   recovery=await renewRememberedSource(user,config,options);if(recovery?.renewed)return recovery;
+   recovery=await renewRememberedSource(user,config,options);if(recovery?.renewed || recovery?.accessRestricted)return recovery;
   }
   if([401,409,502,503].includes(error.status) && verifiedPortalStudent(user)){
    try{const fallback=await queueSecondary(user,config);if(fallback.queued===true || fallback.retryAfter)return {...fallback,secondary:true,partial:true,refreshAvailable:false,reconnectRequired:true,notes:['Checking available published results. Reconnect your college account to update attendance, timetable and internal marks.']};}catch{}

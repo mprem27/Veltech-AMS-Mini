@@ -2,6 +2,8 @@
 import asyncio
 import hashlib
 import secrets
+import logging
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import DuplicateKeyError
@@ -31,11 +33,25 @@ class LoginInput(ChallengeInput):
     password:str=Field(min_length=1,max_length=200)
     answer:str=Field(default='',max_length=30)
 
+def challenge_failure(error):
+    status=error.response.status_code if isinstance(error,httpx.HTTPStatusError) else None
+    logging.getLogger(__name__).warning('AMS challenge unavailable: type=%s status=%s',type(error).__name__,status)
+    if status==403:
+        return HTTPException(503,'The college portal is refusing this server connection. Please try again later or contact the app administrator.',headers={'Retry-After':'60'})
+    if status==429:
+        return HTTPException(503,'The college portal is busy. Please wait a minute before signing in again.',headers={'Retry-After':'60'})
+    if isinstance(error,(TimeoutError,httpx.TimeoutException)):
+        return HTTPException(504,'The college portal took too long to respond. Please retry shortly.')
+    if isinstance(error,httpx.ConnectError):
+        return HTTPException(503,'The college portal could not be reached securely. Please retry later or contact the app administrator.')
+    return HTTPException(502,'The official college CAPTCHA could not be prepared. Reload and try again shortly.')
+
+
 @router.post('/challenge')
 async def challenge(body:ChallengeInput):
     try:return await asyncio.wait_for(prepare_challenge('browser:'+body.owner),15)
     except SourceLoginBusy:raise
-    except Exception:raise HTTPException(502,'Could not load the official AMS challenge. Retry when the portal is available.')
+    except Exception as error:raise challenge_failure(error) from None
 
 def resolve_portal_student(db,principal,profile):
     users=db.users
@@ -64,7 +80,7 @@ async def _session(body:LoginInput,db):
     if not challenge_id:
         try:challenge=await prepare_challenge('browser:'+body.owner)
         except SourceLoginBusy:raise
-        except Exception:raise HTTPException(502,'Could not prepare AMS sign-in. Retry when the portal is available.')
+        except Exception as error:raise challenge_failure(error) from None
         # Primary sign-in always needs an official, browser-answered CAPTCHA.
         if challenge.get('requiresCaptcha') is not True:
             raise HTTPException(502,'The university CAPTCHA could not be loaded. Reload and try again.')
@@ -96,7 +112,7 @@ async def _session(body:LoginInput,db):
             begin_sync(db,sid)
             fail_sync(db,sid,'The AMS refresh service is busy. Your verified sign-in is complete; reconnect later to refresh records.')
         status=read_sync_status(db,sid)
-        return {'token':create_access_token(sid,'student'),'user':{'id':sid,'email':student['email'],'name':profile['name'],'emailIsInternalAlias':bool(student.get('emailIsInternalAlias'))},'portalPrincipal':principal,'profile':{'name':profile['name']},'source':'ams-manual-login','partial':status['state']!='idle','syncPending':retained,'refreshAvailable':retained,'amsSessionExpiresIn':(await active_ams_sessions.capability(sid))['expiresInSeconds'] if retained else 0,'notes':[] if retained else [status['message']],'syncStatus':status}
+        return {'token':create_access_token(sid,'student'),'user':{'id':sid,'email':student['email'],'name':profile['name'],'emailIsInternalAlias':bool(student.get('emailIsInternalAlias'))},'portalPrincipal':principal,'profile':{key:profile[key] for key in ('name','department','branch') if profile.get(key)},'source':'ams-manual-login','partial':status['state']!='idle','syncPending':retained,'refreshAvailable':retained,'amsSessionExpiresIn':(await active_ams_sessions.capability(sid))['expiresInSeconds'] if retained else 0,'notes':[] if retained else [status['message']],'syncStatus':status}
 
     except HTTPException:
         if sid:fail_sync(db,sid,'AMS sign-in sync could not complete. Previous records retained.')

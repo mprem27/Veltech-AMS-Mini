@@ -1,3 +1,5 @@
+import {checkStudentReentry,consumeStudentReentry} from '../services/student-reentry.js';
+import {isCollegeAccessRestricted} from '../../../../shared/college-connection.mjs';
 import {studentDefaultUsername} from '../services/student-display.js';
 import {refreshUniversityRecords} from '../services/source-refresh.js';
 import {duplicateKey} from '../security.js';
@@ -56,20 +58,20 @@ export function registerPortalLogin(router,config){
   if(isRecoveryChallenge(challengeId)){
    if(config.outageLoginEnabled===false)fail(503,'College verification is temporarily unavailable. Please try again shortly.');
    const user=await User.findOne({portalPrincipal:principal});
-   await takeRecovery(user,password,owner,config.linkKey,challengeId,answer);
+   const recovery=await takeRecovery(user,password,owner,config.linkKey,challengeId,answer,{includeState:true});
    if(req.user && String(req.user._id)!==String(user._id))fail(403,'Sign out before switching accounts.');
    const {csrfToken}=await issueSession(user,res,config,{maxAge:recoveryLifetime,authMethod:'portal-outage'});
    // Published results do not require an invented AMS session. Failures retain saved records.
    void queueSecondary(user,config).catch(()=>{});
    res.clearCookie(cookieName,{httpOnly:true,sameSite:'strict',secure:config.cookieSecure,path:cookiePath});
-   return res.json({user:publicUser(user),csrfToken,limitedConnection:true,partial:true,message:'College connection unavailable. Saved records remain available; new records will appear when the college service recovers.'});
+   return res.json({user:publicUser(user),csrfToken,limitedConnection:true,partial:true,accessRestricted:recovery.accessRestricted,message:recovery.accessRestricted?'College connection restricted. You can use your app account and saved records; fresh AMS data is unavailable.':'College connection unavailable. Saved records remain available; new records will appear when the college service recovers.'});
   }
   try{result=await config.academic.internal('/campus/portal-login/session',{owner,username:principal,password,...(challengeId?{challengeId}:{}),answer,requireChallenge:fresh});}
   catch(error){
    if(fresh && config.outageLoginEnabled!==false && sourceUnavailable(error)){
     const user=await User.findOne({portalPrincipal:principal});
     if(!req.user || String(req.user._id)===String(user?._id)){
-     const recovery=await createRecovery(user,password,owner,config.linkKey);
+     const recovery=await createRecovery(user,password,owner,config.linkKey,{accessRestricted:isCollegeAccessRestricted(error)});
      if(recovery)return res.json(recovery);
     }
    }
@@ -88,7 +90,20 @@ export function registerPortalLogin(router,config){
    try{if(result.token)await config.academic.request(result.token,'/campus/ams/logout','POST',{},{nodeId:result.sourceNode});}catch{}
    fail(502,'AMS returned a different student identity. No workspace was linked.');
   }
+  if(!/^[a-f0-9]{24}$/i.test(result.user?.id || '') || typeof result.token!=='string' || !result.user?.email)fail(502,'The college portal did not confirm your student record. Please retry.');
+  let reentry;
+  try{reentry=await checkStudentReentry(result,config);}
+  catch(error){
+   try{await config.academic.request(result.token,'/campus/ams/logout','POST',{},{nodeId:result.sourceNode});}catch{}
+   throw error;
+  }
+  if(reentry?.approvalRequired){
+   try{await config.academic.request(result.token,'/campus/ams/logout','POST',{},{nodeId:result.sourceNode});}catch{}
+   res.clearCookie(cookieName,{httpOnly:true,sameSite:'strict',secure:config.cookieSecure,path:cookiePath});
+   return res.status(202).json(reentry);
+  }
   const user=await resolveCampusPortal(result);
+  await consumeStudentReentry(reentry,user);
   // Only an exact, upstream-verified portal-only student binding may acquire
   // an application verifier. bcrypt must never silently truncate credentials.
   if(verifiedPortalStudent(user)){
@@ -96,7 +111,9 @@ export function registerPortalLogin(router,config){
    user.password=await bcrypt.hash(supported?password:newToken(),12);user.portalPasswordSetAt=supported?new Date():undefined;await user.save();
   }
   await AcademicLink.findOneAndUpdate({user:user._id},{$set:{academicId:result.user.id,email:user.email,sealedToken:encryptToken(result.token,config.linkKey),managed:false,...(result.sourceNode?{sourceNode:result.sourceNode}:{}),sourceRenewal:{},linkedAt:new Date(),...(req.body.rememberPassword===true?{sealedPortalPassword:encryptToken(JSON.stringify({userId:String(user._id),principal:result.portalPrincipal,password}),config.linkKey),portalPasswordUpdatedAt:new Date()}:{})},...(req.body.rememberPassword===false?{$unset:{sealedPortalPassword:1,portalPasswordUpdatedAt:1}}:{})},{upsert:true});
-  const {csrfToken}=await issueSession(user,res,config);
+  const current=await User.findById(user._id).select('+permanentDeletionPending');
+  if(!current || current.isActive===false || current.permanentDeletionPending)fail(409,'Your account changed during sign-in. Sign in again after staff approval.');
+  const {csrfToken}=await issueSession(current,res,config);
   res.clearCookie(cookieName,{httpOnly:true,sameSite:'strict',secure:config.cookieSecure,path:cookiePath});
   res.json({user:publicUser(user),csrfToken,partial:!!result.partial,syncPending:!!result.syncPending,notes:result.notes || [],syncStatus:result.syncStatus,refreshAvailable:!!result.refreshAvailable,amsSessionExpiresIn:result.amsSessionExpiresIn || 0,source:'ams-manual-login'});
  };
@@ -123,14 +140,15 @@ export function registerPortalLogin(router,config){
   const clean=identity.trim().toLowerCase();
   const mailbox=/^(vtu[0-9]{3,12})(?:@veltech\.edu\.in)?$/.exec(clean);
   const user=await User.findOne({$or:[{email:clean},{username:clean},{recoveryEmail:clean,recoveryEmailVerifiedAt:{$type:'date'}},...(mailbox?[{portalPrincipal:mailbox[1]}]:[])]});
-  if(user?.isActive===false)fail(401,'Incorrect username or password.');
+  const returningStudent=user?.role==='student' && user.portalOnly===true && campusRole(user)!=='admin' && user.portalPrincipalVerifiedAt && /^vtu[0-9]{3,12}$/i.test(user.portalPrincipal || '') && /^[a-f0-9]{24}$/i.test(user.portalAcademicId || '');
+  if(user?.isActive===false && !returningStudent)fail(401,'Incorrect username or password.');
 
   if(user && !requiresUniversitySignIn(user) && Buffer.byteLength(password,'utf8')<=72 && await bcrypt.compare(password,user.password)){
    const {csrfToken}=await issueSession(user,res,config);return res.json({user:publicUser(user),csrfToken});
   }
   // A known staff member's password must never be sent to AMS.
   if(user && (user.role!=='student' || campusRole(user)==='admin' || !user.portalOnly && campusRole(user)!=='student'))fail(401,'Incorrect username or password.');
-  const portalIdentity=mailbox?.[1] || (verifiedPortalStudent(user)?user.portalPrincipal:'');
+  const portalIdentity=mailbox?.[1] || (verifiedPortalStudent(user) || returningStudent?user.portalPrincipal:'');
   if(!portalIdentity)fail(401,'Incorrect username or password.');
   req.body={username:portalIdentity,password,rememberPassword:req.body.rememberPassword===true,...(req.body.challengeId?{challengeId:req.body.challengeId,answer:req.body.answer}:{})};
   await portalSignIn(req,res);

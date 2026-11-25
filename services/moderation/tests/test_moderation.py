@@ -103,4 +103,12 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.send({'texts':['Campus']}).status_code,200)
     def test_not_ready_never_accepts_an_upload(self):main.engine=None;self.assertEqual(self.send({'texts':['Campus']}).status_code,503)
 
+
+class ReelDurationTests(unittest.TestCase):
+    def test_valid_format_duration_survives_missing_per_track_duration(self):
+        from unittest.mock import patch
+        from app.media import probe
+        with patch('app.media.run', return_value='{"format":{"duration":"25.5"},"streams":[{"codec_type":"video","duration":"N/A"},{"codec_type":"audio"}]}'):
+            self.assertEqual(probe(Path('fixture.mp4')), (25.5, True))
+
 if __name__=='__main__':unittest.main()

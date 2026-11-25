@@ -28,4 +28,4 @@ class LoginDeadlineTests(unittest.IsolatedAsyncioTestCase):
   async def slow(*args):await asyncio.sleep(10)
   with patch('app.routes.portal_login.prepare_challenge',side_effect=slow),patch('app.routes.portal_login.asyncio.wait_for',side_effect=short_deadline),patch('app.routes.portal_login.AmsAdapter') as adapter:
    with self.assertRaises(HTTPException) as result:await challenge(ChallengeInput(owner='a'*64))
-   self.assertEqual(result.exception.status_code,502);adapter.assert_not_called()
+   self.assertEqual(result.exception.status_code,504);adapter.assert_not_called()

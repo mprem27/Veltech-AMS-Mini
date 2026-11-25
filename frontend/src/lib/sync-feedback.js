@@ -9,6 +9,7 @@ export function academicIssueSummary(errors={}){
  return `Could not update ${labels.join(', ')}. Check University records in settings for details.`;
 }
 export function syncMutationFeedback(value,success='Updated'){
+ if(value?.accessRestricted)return {text:'The college connection is restricted. Saved records have not been refreshed.',type:'error'};
  if(value?.secondary)return {text:value.queued?'Checking available published results. Verify your college connection to update attendance and timetable.':'Published results were checked recently. Saved records are available.',type:'success'};
  if(value?.retryAfter && !value?.queued)return {text:`Checked recently. Try again in ${value.retryAfter} seconds.`,type:'success'};
  if(value?.renewed)return {text:'AMS connection renewed automatically. Your records are updating.',type:'success'};

@@ -158,6 +158,8 @@ const userSchema = new mongoose.Schema(
     // 🎓 CAMPUS DETAILS
     // =====================================================
     isActive: {type:Boolean,default:true},
+    canReviewStudentReentry: {type:Boolean,default:false},
+    permanentDeletionPending: {type:Boolean,default:false,select:false},
     portalPrincipal: {type:String,unique:true,sparse:true},
     portalAcademicId: {type:String,unique:true,sparse:true},
     portalPrincipalVerifiedAt: Date,

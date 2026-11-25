@@ -1,5 +1,5 @@
 import axios from 'axios';
-import {createHash} from 'node:crypto';
+import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {fail} from '../security.js';
 import {safeServiceMessage} from '../../../../shared/service-errors.mjs';
 
@@ -34,19 +34,39 @@ export function academicClient(baseURL,serviceKey='',{now=Date.now}={}) {
   },
   async internal(path,body,routing={}) {
    if(!serviceKey)fail(503,'The academic connection is not available. Contact your administrator.');
-   const key=routing.routingKey||body?.owner,node=select({...routing,routingKey:key}),login=path.startsWith('/campus/portal-login/');
+   const key=routing.routingKey||body?.owner;
+   const session=path==='/campus/portal-login/session';
+   const challenge=path==='/campus/portal-login/challenge';
+   const login=path.startsWith('/campus/portal-login/');
+   let nodeId=routing.nodeId;
+   const tag=(id,raw)=>createHmac('sha256',serviceKey).update(JSON.stringify([key,id,raw])).digest('hex').slice(0,24);
+   // The challenge cookie authenticates the browser. This signed reference also
+   // keeps the answer on the academic process that owns its HTTP session.
+   if(session && typeof body?.challengeId==='string' && body.challengeId.includes('.')){
+    const [id,raw,signature,...rest]=body.challengeId.split('.');
+    if(rest.length || !/^[a-f0-9]{20}$/.test(id) || !/^[A-Za-z0-9_-]{20,50}$/.test(raw) ||
+       !/^[a-f0-9]{24}$/.test(signature || '') || !timingSafeEqual(Buffer.from(signature),Buffer.from(tag(id,raw))))
+     fail(409,'Reload the university CAPTCHA and try again.');
+    nodeId=id;body={...body,challengeId:raw};
+   }
+   const node=select({nodeId,routingKey:key});
    // Only a NEW challenge can move clouds. Never replay a CAPTCHA login, refresh,
    // authenticated read or other operation onto a different session-owning node.
-   const fresh=path==='/campus/portal-login/session'&&!routing.nodeId;
+   const fresh=(challenge || session && !body?.challengeId) && !nodeId;
    const order=fresh?[node,...nodes.filter(other=>other!==node).sort((a,b)=>createHash('sha256').update(String(key)+':'+b.id).digest('hex').localeCompare(createHash('sha256').update(String(key)+':'+a.id).digest('hex')))]:[node];
    let last;const deadline=performance.now()+45000;
    for(const candidate of order){
     if(fresh&&performance.now()>=deadline)break;
-    if(login&&candidate.unavailableUntil>now()){last=Object.assign(new Error('Academic node cooling down'),{response:{status:503}});continue;}
+    if(fresh&&candidate.unavailableUntil>now()){last=Object.assign(new Error('Academic node cooling down'),{response:{status:503}});continue;}
     try{
      const data=(await candidate.client.post(path,body,{headers:{'X-Campus-Service-Key':serviceKey},...(path==='/campus/bridge/exams/planning-parse'?{timeout:270000,maxBodyLength:60*1024*1024}:path==='/campus/bridge/exams/parse'?{timeout:165000}:path==='/campus/portal-login/session'?{timeout:fresh?Math.max(1,Math.min(15000,Math.ceil(deadline-performance.now()))):45000}:{})})).data;
      if(login)candidate.unavailableUntil=0;
-     return path==='/campus/portal-login/session'?{...data,sourceNode:candidate.id}:data;
+     const prepared=challenge?data:data?.verificationRequired?data.challenge:null;
+     if(nodes.length>1 && prepared && /^[A-Za-z0-9_-]{20,50}$/.test(prepared.challengeId)){
+      const raw=prepared.challengeId;
+      prepared.challengeId=[candidate.id,raw,tag(candidate.id,raw)].join('.');
+     }
+     return session?{...data,sourceNode:candidate.id}:data;
     }catch(error){
      const status=error.response?.status||502,transient=[502,503,504,520,521,522,523,524].includes(status)&&!error.response?.headers?.['retry-after'];
      if(login&&transient)candidate.unavailableUntil=now()+15000;

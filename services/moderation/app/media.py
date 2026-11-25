@@ -42,7 +42,16 @@ def run(command,timeout=60,limit=65536):
 
 def probe(path):
     info=json.loads(run([os.getenv('MODERATION_FFPROBE','ffprobe'),'-v','error','-protocol_whitelist','file,pipe','-show_entries','format=duration:stream=codec_type,duration','-of','json',str(path)],15))
-    duration=max([float(info.get('format',{}).get('duration',0)),*[float(s.get('duration') or 0) for s in info.get('streams',[])]] or [0])
+    durations = []
+    for stream in [info.get('format', {}), *info.get('streams', [])]:
+        try:
+            value = float(stream.get('duration'))
+        except (ValueError, TypeError):
+            continue
+        if not math.isfinite(value):
+            raise MediaError('invalid_video_duration')
+        durations.append(value)
+    duration = max(durations, default=0)
     if not math.isfinite(duration) or not 0<duration<=180 or not any(s.get('codec_type')=='video' for s in info.get('streams',[])):raise MediaError('invalid_video_duration')
     return duration,any(s.get('codec_type')=='audio' for s in info.get('streams',[]))
 

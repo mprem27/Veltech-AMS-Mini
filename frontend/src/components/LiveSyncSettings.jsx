@@ -24,7 +24,7 @@ export default function LiveSyncSettings(){
   setBusy(true);setError('');setMessage('');
   try{
    const result=await refreshUniversity();
-   setMessage(syncMutationFeedback(result,'University check requested.').text);
+   const feedback=syncMutationFeedback(result,'University check requested.');if(feedback.type==='error')setError(feedback.text);else setMessage(feedback.text);
   }catch(e){setError(e?.message || 'The university sync could not start.');}
   finally{setBusy(false);}
  }

@@ -295,8 +295,46 @@ async def collect_source_modules(session, adapter, *, on_progress=None):
     return output
 
 
+def _partial_rows(field, saved, fresh):
+    keys = {
+        'fees': ('reference',), 'documents': ('reference',),
+        'examinations': ('name', 'date', 'time'),
+        'credits': ('rowType', 'courseCode', 'semester', 'category', 'sourceReport'),
+        'creditSummary': ('label', 'semester', 'sourceReport'),
+    }[field]
+    def identity(row):
+        key = tuple(row.get(name) or '' for name in keys)
+        if field in {'documents', 'fees'} and not key[0]:
+            return ('url', row['url']) if row.get('url') else None
+        if field == 'examinations' and not row.get('date'):
+            return None
+        if field == 'credits' and not any(key[1:4]):
+            return None
+        return key if key[0] else None
+
+    result = list(saved)
+    positions = {}
+    for index, row in enumerate(result):
+        if isinstance(row, dict):
+            key = identity(row)
+            positions[key] = index if key not in positions else None
+    for row in fresh:
+        key = identity(row)
+        if key is None or key in positions and positions[key] is None:
+            continue
+        if key in positions:
+            index = positions[key]
+            result[index] = {**result[index], **{k: v for k, v in row.items() if v not in ('', None)}}
+        elif len(result) < MAX_ROWS:
+            positions[key] = len(result)
+            result.append(row)
+    return result
+
+
 def store_source_modules(db, student_id, source):
-    if not db.users.find_one({'_id':ObjectId(student_id),'active':{'$ne':False}}):return
+    owner={'_id':ObjectId(student_id),'active':{'$ne':False}}
+    student=db.users.find_one(owner)
+    if not student:return
     now = utc_now()
     metadata = {'sourceModules': source.get('modules', []), 'sourceModulesCheckedAt': now}
     # Empty/unknown layouts do not erase earlier successful or imported sections.
@@ -316,10 +354,11 @@ def store_source_modules(db, student_id, source):
     for field in ('fees', 'examinations','documents','credits','creditSummary'):
         relevant=[row for row in source.get('modules',[]) if row.get('kind')==('credits' if field=='creditSummary' else field)]
         incomplete=any(row.get('pendingPages') or row.get('status') not in {'available'} for row in relevant)
-        if source.get(field) and not incomplete:
-            updates[field] = [{**row, 'source': 'ams', 'sourceUpdatedAt': now.isoformat()} for row in source[field]][:MAX_ROWS]
+        if source.get(field):
+            fresh = [{**row, 'source': 'ams', 'sourceUpdatedAt': now.isoformat()} for row in source[field]][:MAX_ROWS]
+            updates[field] = _partial_rows(field, student.get(field, []), fresh) if incomplete else fresh
     if updates:
-        db.users.update_one({'_id': ObjectId(student_id)}, {'$set': updates})
+        db.users.update_one(owner, {'$set': updates})
     for file in source.get('files',[])[:MAX_FILES]:
         if not isinstance(file.get('content'),bytes) or len(file['content'])>MAX_FILE_BYTES:continue
         db.ams_documents.update_one({'studentId':student_id,'_id':ObjectId(file['id'])},{'$set':{

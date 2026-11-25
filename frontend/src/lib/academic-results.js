@@ -34,7 +34,7 @@ export function semesterToYearShort(value){
  const number=academicSemesterNumber(value);
  return number===null?(value?`S${String(value).trim()}`:'Not provided'):`Y${Math.ceil(number/2)} S${number}`;
 }
-export const resultAssessmentFields={testMark1:'Test 1',testMark2:'Test 2',testMark3:'Test 3',midTestMark1:'Mid-test 1',midTestMark2:'Mid-test 2',labMark:'Lab',assignmentMark:'Assignment',internalMark:'Final internal'};
+export const resultAssessmentFields={testMark1:'Test 1',testMark2:'Test 2',testMark3:'Test 3',midTestMark1:'Mid-test 1',midTestMark2:'Mid-test 2',labMark:'Lab',modelLabMark:'Model lab',assignmentMark:'Assignment',internalMark:'Final internal'};
 for(let i=1;i<=10;i++)for(const [prefix,label] of [['testMark','Test'],['midTestMark','Mid-test'],['labMark','Lab'],['assignmentMark','Assignment']])resultAssessmentFields[prefix+i] ||= label+' '+i;
 const missingMark=value=>String(value ?? '').trim()==='' || /^(?:\?+|[-–—]+|N\/?A|not updated|not published|not available)$/i.test(String(value ?? '').trim());
 export const hasResultMark=(row,field)=>row[field]!==undefined && row[field]!==null && !missingMark(row[field]);
