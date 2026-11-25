@@ -1,3 +1,4 @@
+import {COLLEGE_ACCESS_MESSAGE} from '../../../../shared/college-connection.mjs';
 import test,{before,after,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
@@ -33,3 +34,13 @@ test('outages back off while rejected credentials stop automatic retries',async(
  for(const status of [503,400]){await AcademicLink.updateOne({_id:link.id},{$set:{sourceRenewal:{}}});let count=0;config.academic.internal=async()=>{count++;throw Object.assign(new Error('Upstream'),{status});};await renew();await renew();assert.equal(count,1);assert.equal((await AcademicLink.findById(link.id)).sourceRenewal.state,status===400?'password_required':'waiting');}
 });
 test('expired app sessions and mismatched credential owners cannot call the university',async()=>{await Session.deleteMany({});assert.equal(await renew(),null);assert.equal(calls.length,0);});
+
+test('an explicit source refusal pauses repeated source requests without replacing records or tokens',async()=>{
+ config.academic.internal=async()=>{calls.push(1);throw Object.assign(new Error(COLLEGE_ACCESS_MESSAGE),{status:503,retryAfter:60});};
+ const first=await renew();assert.equal(first.accessRestricted,true);assert.equal(first.queued,false);assert.equal((await AcademicLink.findById(link.id)).sourceRenewal.state,'access_restricted');
+ for(let n=0;n<5;n++)assert.equal((await refreshUniversityRecords(user,config,{sessionId:session._id})).accessRestricted,true);
+ assert.equal(calls.length,1);assert.equal(decryptToken((await AcademicLink.findById(link.id).select('+sealedToken')).sealedToken,key),'old-source-token');assert.equal(await Session.countDocuments(),1);
+ await AcademicLink.updateOne({_id:link.id},{$set:{sourceRenewal:{}}});
+ config.academic.internal=async()=>({token:'renewed-source-token',portalPrincipal:user.portalPrincipal,user:{id:sid},syncPending:true});
+ assert.equal((await renew()).renewed,true);
+});

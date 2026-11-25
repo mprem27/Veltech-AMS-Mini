@@ -1,3 +1,4 @@
+import {COLLEGE_ACCESS_MESSAGE} from '../../shared/college-connection.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {startAcademicRefresh} from '../src/lib/workspace-loader.js';
@@ -5,9 +6,9 @@ import {browserFixture,settle} from './helpers/jsx.js';
 
 const saved='2026-10-28T10:00:00Z';
 const status=(patch={})=>({state:'partial',lastSuccessAt:saved,modules:[{id:'profile',lastSuccessAt:saved,recordCount:1}],sourceSession:{state:'active',refreshAvailable:true,expiresInSeconds:1800},...patch});
-function fixture({refreshSeconds=60,source,readStatus,secondary}={}){
+function fixture({refreshSeconds=60,source,readStatus,secondary,initialRestricted=false}={}){
  const browser=browserFixture(),tasks=new Map(),published=[],applied=[],refreshStates=[];let id=0,time=0,current=true,reads=0,writes=0,workspaceReads=0,latest=status(),snapshot=status();
- const stop=startAcademicRefresh({refreshSeconds,getSnapshotStatus:()=>snapshot,initialStatus:latest,isCurrent:()=>current,readStatus:async()=>{reads++;return readStatus?readStatus():latest;},requestSecondary:secondary,requestRefresh:async()=>{writes++;return source?source():{queued:true,syncStatus:status({state:'syncing'})};},readWorkspace:async()=>{workspaceReads++;return {profile:{name:'Owner'}};},onStatus:value=>published.push(value),onRefreshState:value=>refreshStates.push(value),onWorkspace:(value,next)=>{applied.push(value);snapshot=next;},documentTarget:browser.document,windowTarget:browser.window,schedule:(fn,delay)=>{tasks.set(++id,{fn,delay});return id;},unschedule:id=>tasks.delete(id),now:()=>time});
+ const stop=startAcademicRefresh({refreshSeconds,initialRestricted,getSnapshotStatus:()=>snapshot,initialStatus:latest,isCurrent:()=>current,readStatus:async()=>{reads++;return readStatus?readStatus():latest;},requestSecondary:secondary,requestRefresh:async()=>{writes++;return source?source():{queued:true,syncStatus:status({state:'syncing'})};},readWorkspace:async()=>{workspaceReads++;return {profile:{name:'Owner'}};},onStatus:value=>published.push(value),onRefreshState:value=>refreshStates.push(value),onWorkspace:(value,next)=>{applied.push(value);snapshot=next;},documentTarget:browser.document,windowTarget:browser.window,schedule:(fn,delay)=>{tasks.set(++id,{fn,delay});return id;},unschedule:id=>tasks.delete(id),now:()=>time});
  return {browser,tasks,stop,published,applied,refreshStates,get reads(){return reads;},get writes(){return writes;},get workspaceReads(){return workspaceReads;},get now(){return time;},setTime(value){time=value;},setStatus(value){latest=value;},invalidate(){current=false;},async tick(){assert.ok(tasks.size,'Expected scheduled check');const [key,task]=tasks.entries().next().value;tasks.delete(key);time+=task.delay;await task.fn();await settle();},close(){stop();browser.restore();}};
 }
 
@@ -138,4 +139,26 @@ test('secondary checks wait for AMS completion and respect automatic check inter
 });
 test('manual-only and unverified accounts never automatically submit secondary checks',async()=>{
  for(const manual of [true,false]){let checks=0;const f=fixture({refreshSeconds:manual?0:60,secondary:async()=>{checks++;}});try{if(!manual){f.setStatus(status({secondaryFallbackAvailable:false}));await f.tick();}assert.equal(checks,0);}finally{f.close();}}
+});
+
+test('source access refusal stops repeated primary requests while saved timestamps and status reads remain',async()=>{
+ const f=fixture({source:()=>{throw Object.assign(new Error(COLLEGE_ACCESS_MESSAGE),{status:503,retryAfter:60});}});
+ try{
+  await assert.rejects(f.stop.refreshSource());f.setStatus(status({sourceSession:{refreshAvailable:false,expiresInSeconds:0}}));
+  for(let n=0;n<12;n++)await f.tick();
+  assert.equal(f.writes,1);assert.ok(f.reads>=12);assert.equal(f.refreshStates.at(-1).state,'access_restricted');assert.equal(f.published.at(-1).lastSuccessAt,saved);
+  await assert.rejects(f.stop.refreshSource());assert.equal(f.writes,1);
+ }finally{f.close();}
+});
+test('recovered app access starts with source requests paused until a fresh college connection is observed',async()=>{
+ const f=fixture({initialRestricted:true});
+ try{for(let n=0;n<6;n++)await f.tick();assert.equal(f.writes,0);await assert.rejects(f.stop.refreshSource());
+  f.setStatus(status({sourceSession:{refreshAvailable:false,expiresInSeconds:0}}));await f.tick();
+  f.setStatus(status({lastSuccessAt:'2026-10-28T11:00:00Z'}));await f.tick();assert.equal(f.writes,1);
+ }finally{f.close();}
+});
+test('a paused backend result is not published as a successful sync',async()=>{
+ const f=fixture({source:()=>({accessRestricted:true,queued:false})});
+ try{const result=await f.stop.refreshSource();assert.equal(result.accessRestricted,true);assert.equal(f.refreshStates.at(-1).state,'access_restricted');assert.equal(f.published.at(-1).lastSuccessAt,saved);}
+ finally{f.close();}
 });

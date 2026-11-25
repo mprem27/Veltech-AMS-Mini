@@ -1,3 +1,4 @@
+import {COLLEGE_ACCESS_MESSAGE} from '../../../../shared/college-connection.mjs';
 import test,{before,after,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
@@ -7,16 +8,16 @@ import {Session} from '../models.js';
 import {PortalRecovery} from '../services/portal-recovery.js';
 import {createCampusApp} from '../server.js';
 const origin='http://localhost:5173',password='Synthetic-fixture-pass-42';
-let server,base,user,status,upstreamCalls;
+let server,base,user,status,upstreamCalls,refused,retryAfter;
 before(async()=>{
  await mongoose.connect('mongodb://127.0.0.1:27017/campus_test_outage_v113_'+process.pid);
  await Promise.all([User.init(),Session.init(),PortalRecovery.init()]);
- server=createCampusApp({origins:[origin],linkKey:'f'.repeat(64),loginLimit:1000,academic:{internal:async()=>{upstreamCalls++;throw Object.assign(new Error('College connection unavailable'),{status});}}}).listen(0);
+ server=createCampusApp({origins:[origin],linkKey:'f'.repeat(64),loginLimit:1000,academic:{internal:async()=>{upstreamCalls++;throw Object.assign(new Error(refused?COLLEGE_ACCESS_MESSAGE:'College connection unavailable'),{status,...(retryAfter?{retryAfter}:{})});}}}).listen(0);
  await new Promise(resolve=>server.once('listening',resolve));base='http://127.0.0.1:'+server.address().port+'/api/campus';
 });
 after(async()=>{await new Promise(resolve=>server.close(resolve));await mongoose.connection.dropDatabase();await mongoose.disconnect();});
 beforeEach(async()=>{
- await Promise.all([User.deleteMany({}),Session.deleteMany({}),PortalRecovery.deleteMany({})]);status=502;upstreamCalls=0;
+ await Promise.all([User.deleteMany({}),Session.deleteMany({}),PortalRecovery.deleteMany({})]);status=502;upstreamCalls=0;refused=false;retryAfter=0;
  user=await User.create({username:'fixture_vtu00001',email:'vtu00001@veltech.edu.in',name:'Fictional Student',password:await bcrypt.hash(password,4),role:'student',portalOnly:true,portalPrincipal:'vtu00001',portalAcademicId:'123456789012345678901234',portalPrincipalVerifiedAt:new Date(),portalPasswordSetAt:new Date()});
 });
 async function call(body,cookie='',path='/portal/sign-in',method='POST',csrf=''){
@@ -65,4 +66,25 @@ test('two Campus replicas share and atomically consume recovery verification',as
  await new Promise(resolve=>other.once('listening',resolve));const original=base;
  try{base='http://127.0.0.1:'+other.address().port+'/api/campus';const values=await Promise.all([call(answer(first),first.cookie),call(answer(first),first.cookie)]);assert.deepEqual(values.map(v=>v.status).sort(),[200,401]);assert.equal(await Session.countDocuments(),1);}
  finally{base=original;await new Promise(resolve=>other.close(resolve));}
+});
+
+test('a source access refusal with Retry-After allows only bounded previously verified app access',async()=>{
+ status=503;refused=true;retryAfter=60;
+ const first=await start();assert.equal(first.status,200);assert.equal(first.body.challenge.recovery,true);assert.equal(first.body.challenge.sourceState,'access_restricted');
+ assert.match(first.body.message,/does not sign in to the college portal/);
+ const signed=await call(answer(first),first.cookie);assert.equal(signed.status,200);assert.equal(signed.body.accessRestricted,true);assert.equal(signed.body.limitedConnection,true);assert.equal(signed.body.refreshAvailable,undefined);
+ assert.equal(upstreamCalls,1);assert.equal((await Session.findOne()).authMethod,'portal-outage');
+});
+test('a busy service with Retry-After does not trigger recovery or permit a new account',async()=>{
+ status=503;retryAfter=3;assert.equal((await start()).status,503);assert.equal(await PortalRecovery.countDocuments(),0);
+ refused=true;retryAfter=60;
+ assert.equal((await call({identity:'vtu99999',password})).status,503);
+ assert.equal(await User.countDocuments(),1);assert.equal(await Session.countDocuments(),0);
+});
+test('source restrictions never override a wrong password, disabled account or stale verification',async()=>{
+ status=503;refused=true;retryAfter=60;
+ assert.equal((await call({identity:user.portalPrincipal,password:'Wrong-password'})).status,503);
+ await User.updateOne({_id:user._id},{$set:{isActive:false}});assert.equal((await start()).status,503);
+ await User.updateOne({_id:user._id},{$set:{isActive:true,portalPasswordSetAt:new Date(Date.now()-8*86400000)}});assert.equal((await start()).status,503);
+ assert.equal(await Session.countDocuments(),0);assert.equal(await PortalRecovery.countDocuments(),0);
 });

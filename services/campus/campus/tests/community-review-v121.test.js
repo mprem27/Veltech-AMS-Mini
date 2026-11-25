@@ -107,3 +107,19 @@ test('concurrent decisions have one winner and an in-flight reviewer cannot be r
  assert.equal((await decide(second.body.id)).status,409);
  assert.ok((await call('/admin/community-submissions',admin)).body.items.some(row=>row._id===second.body.id));
 });
+
+test('moderator can approve flagged content without entering a note',async()=>{
+ const submission=await submit();
+ await CommunitySubmission.updateOne({_id:submission.body.id},{$set:{scanState:'complete',reviewReady:true}});
+ assert.equal((await decide(submission.body.id,'approve',admin,'')).status,200);
+ assert.equal(await CampusPost.countDocuments(),1);
+});
+test('global pause persists and blocks both stories and posts until resumed',async()=>{
+ const settings={communityEnabled:false,postsEnabled:true,reelsEnabled:true,maxReelSeconds:90};
+ assert.equal((await call('/admin/community-policy',reader,'PUT',settings)).status,403);
+ assert.equal((await call('/admin/community-policy',admin,'PUT',settings)).body.communityEnabled,false);
+ assert.equal((await submit()).status,503);
+ assert.equal((await call('/community/publishing-policy')).body.communityEnabled,false);
+ await call('/admin/community-policy',admin,'PUT',{...settings,communityEnabled:true});
+ assert.equal((await submit()).status,202);
+});

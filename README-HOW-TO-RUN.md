@@ -1,3 +1,19 @@
+# v1.3.12 recovery build
+
+Read [changes and source-access limitation](docs/RECOVERY-BUILD-v1.3.12.md), [merge/run guide](docs/UPGRADE-RECOVERY-v1.3.12.md) and [current verification](docs/VERIFICATION-RECOVERY-v1.3.12.md). This build fixes eligible saved-account recovery during AMS refusal and aligns the web/preview APK versions. It does not bypass source restrictions or claim fresh AMS fetching while refused. The original logo, user data, production configuration and signing keys are preserved.
+
+Earlier release documentation follows.
+
+# v1.2.7 academic sync and returning-student update
+
+Current version: **1.2.7 / Android preview 20331**. Read [upgrade and run steps](docs/UPGRADE-v1.2.7.md), [release notes and live-check limitation](docs/RELEASE-v1.2.7.md), [implementation plan](docs/PLAN-v1.2.7.md), and [verification](docs/VERIFICATION.md). The ZIP includes the full project, built web files and a matching test-signed preview APK. No production deployment was performed.
+
+Older release notes follow.
+
+# v1.2.6 academic extraction update
+
+Current version: **1.2.6 / Android preview 20330**. Read [merge/run instructions](docs/UPGRADE-v1.2.6.md), [source coverage and limitations](docs/AMS-COVERAGE-v1.2.6.md), [release notes](docs/RELEASE-v1.2.6.md) and [verification](docs/VERIFICATION.md). Original logo, package, stored data and production configuration are preserved. The ZIP includes a matching test-signed APK. Older notes below describe previous releases.
+
 # v1.2.5 update
 
 Current delivery: **v1.2.5 / Android test preview 20329**. Read [the merge/run guide](docs/UPGRADE-v1.2.5.md), [AWS content-check recovery](docs/MODERATION-RECOVERY-v1.2.5.md), [release notes](docs/RELEASE-v1.2.5.md) and [verification](docs/VERIFICATION.md). The unavailable-checker screenshot requires the server worker to be configured and ready; an APK alone cannot enable it. Saved eligible checks resume automatically after recovery. Stories remain direct. [AWS/Azure planning](deploy/multicloud/README.md) is opt-in; Azure is not created and no live routing was changed. The new features use free/open-source software and no paid AI or load-balancing service; read [hosting limits](docs/FREE-SELF-HOSTING-v1.2.5.md). Preserve your private configuration, data and production signing key. Older notes below are historical.

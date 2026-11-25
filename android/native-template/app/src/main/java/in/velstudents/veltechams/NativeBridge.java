@@ -20,6 +20,7 @@ import java.util.concurrent.Executors;
 final class NativeBridge implements WebViewCompat.WebMessageListener, Closeable {
     interface Completion { void complete(JSONObject result, String error); }
     interface Host {
+        void openAcademicReader(JSONObject data) throws Exception;
         JSONObject hello() throws Exception;
         JSONObject prepareCapture(JSONObject payload) throws Exception;
         JSONObject recoverCapture(JSONObject payload) throws Exception;
@@ -73,6 +74,7 @@ final class NativeBridge implements WebViewCompat.WebMessageListener, Closeable 
                 case "prepareCapture": if (!"/stories/create".equals(Uri.parse(view.getUrl()).getFragment())) throw new IllegalArgumentException("Open the story editor to use the camera."); done.complete(host.prepareCapture(data),null); break;
                 case "recoverCapture": if (!"/stories/create".equals(Uri.parse(view.getUrl()).getFragment())) throw new IllegalArgumentException("Open the story editor to recover a capture."); background(owner,done,() -> done.complete(host.recoverCapture(data),null)); break;
                 case "pushToken": background(owner,done,() -> host.pushToken()); break;
+                case "openAcademicReader": host.openAcademicReader(data); done.complete(null,null); break;
                 case "hello": done.complete(host.hello(),null); break;
                 case "beginFile": background(owner,done,() -> {
                     String transfer = transfers.begin(string(data,"name",240),string(data,"mimeType",161),integer(data,"bytes",0,NativePolicy.MAX_FILE_BYTES),string(data,"sha256",64),SystemClock.elapsedRealtime());

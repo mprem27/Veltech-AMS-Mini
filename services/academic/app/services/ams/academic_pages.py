@@ -55,6 +55,7 @@ _HEADERS = {
     'studentIdentifier': {'stuid', 'studentid', 'vtunumber', 'rollnumber'},
     'testMark1': {'test1','unittest1','cat1','cati','testmarki','iat1', 'testmark1','test1marks','unittest1marks','cia1'}, 'testMark2': {'test2','unittest2','cat2','catii','testmarkii','iat2', 'testmark2','test2marks','unittest2marks','cia2'}, 'testMark3': {'test3','unittest3','cat3','catiii','testmarkiii','iat3', 'testmark3','test3marks','unittest3marks','cia3'},
     'midTestMark1': {'midtest1','midterm1','midtermi','midtermmark1', 'midtestmark1','mt1','mt1marks','midtermtest1','midtermtest1marks'}, 'midTestMark2': {'midtest2','midterm2','midtermii','midtermmark2', 'midtestmark2','mt2','mt2marks','midtermtest2','midtermtest2marks'},
+    'modelLabMark': {'modellabmark','modellabmarks','modellaboratorymarks'},
     'labMark': {'labmarks','practicalmark','practicalmarks', 'labmark','laboratorymarks','practicalinternalmarks'}, 'assignmentMark': {'assignment','assignmentmarks', 'assignmentmark','assignmenttotal','totalassignmentmarks'}, 'internalMark': {'internalmark','internalmarks','finalinternalmark','finalinternalmarks','totalinternal', 'finalinternal','internalassessment','internalassessmentmarks','internal','iamarks','ciamarks','continuousinternalassessment'},
 }
 
@@ -66,7 +67,7 @@ for _number in range(1,11):
         _HEADERS[_key].update(alias+_roman.lower() for alias in _aliases)
 
 for _key,_values in list(_HEADERS.items()):
-    if _key.startswith(('testMark','midTestMark','assignmentMark','labMark','internalMark')):
+    if _key.startswith(('testMark','midTestMark','assignmentMark','labMark','modelLabMark','internalMark')):
         _values.update({part for alias in list(_values) for part in (alias+'obtained',alias+'marksobtained',alias+'secured',alias+'score')})
         _HEADERS[_key+'Max']={part for alias in _values for part in (alias+'max',alias+'maximum','max'+alias,'maximum'+alias,alias+'maxmarks')}
 _HEADERS['date'].update({'dateddmmyyyy','attendancedateddmmyyyy'})
@@ -137,7 +138,7 @@ def discover_academic_pages(
             kind = 'credits'
         elif include_modules and re.search(r'time.?table', descriptive, re.I):
             kind = 'timetable'
-        elif include_modules and re.search(r'profile|student.?details|personal.?details', descriptive, re.I):
+        elif include_modules and re.search(r'profile|student.?details|person(?:al|nel).?(?:information|details)', descriptive, re.I):
             kind = 'profile'
         elif include_modules and re.search(r'course.?registration|course.?offer|offered.?courses|registered.?courses|course.?registered', descriptive, re.I):
             kind = 'course-registration'
@@ -244,6 +245,14 @@ def parse_academic_page(html: str, identifiers=()) -> dict[str, list[dict[str, A
     for table in soup.find_all('table'):
         examined=0
         maxima={};date_pattern=None
+        heading=table.find('caption',recursive=False) or table.find_previous(['h1','h2','h3','h4','legend'])
+        report_label=heading.get_text(' ',strip=True) if heading else ''
+        card=table.find_parent(class_='marks-card')
+        if card:
+            titles=card.find_all(class_='section-title',recursive=False)
+            if len(titles)==1 and len(card.find_all('table'))==1:
+                report_label=titles[0].get_text(' ',strip=True)
+        model_lab=bool(re.fullmatch(r'[^A-Za-z]*Model\s+Lab(?:oratory)?\s+Marks[^A-Za-z]*',report_label,re.I))
         headers=[cell for header in own_rows(table) if (cells:=own_cells(header)) and (all(cell.name=='th' for cell in cells) or any(_normalized(cell.get_text(' ',strip=True)) in _HEADERS['code'] for cell in cells)) for cell in cells]
         for cell in headers:
             text=cell.get_text(' ',strip=True)
@@ -251,12 +260,12 @@ def parse_academic_page(html: str, identifiers=()) -> dict[str, list[dict[str, A
             elif re.fullmatch(r'(?:Attendance\s*)?Date\s*\(DD-MM-YYYY\)',text,re.I):date_pattern='%d-%m-%Y'
             match=re.fullmatch(r'(.+?)\s*\(\s*(?:out of\s*|max(?:imum)?\s*|/\s*)?(\d{1,4}(?:\.\d+)?)\s*\)',text,re.I)
             field=mapping.get(_normalized(match[1])) if match else None
-            if field and field.startswith(('testMark','midTestMark','assignmentMark','labMark','internalMark')):
+            if field and field.startswith(('testMark','midTestMark','assignmentMark','labMark','modelLabMark','internalMark')):
                 maxima[field]=match[2];cell.clear();cell.append(match[1].strip())
         for row, _, _ in labeled_rows(table, mapping, {'code'}):
             examined += 1
             if examined > MAX_ROWS:
-                output.truncated_kinds.add('records' if 'date' in row else 'results' if any(key.startswith(('testMark','midTestMark','labMark','assignmentMark','internalMark','grade')) for key in row) else 'summary')
+                output.truncated_kinds.add('records' if 'date' in row else 'results' if any(key.startswith(('testMark','midTestMark','labMark','modelLabMark','assignmentMark','internalMark','grade')) for key in row) else 'summary')
                 break
             code = row['code']
             if not _CODE.fullmatch(code):
@@ -295,14 +304,18 @@ def parse_academic_page(html: str, identifiers=()) -> dict[str, list[dict[str, A
             for label,fields in (
                 ('Test marks',tuple('testMark'+str(i) for i in range(1,11))),
                 ('Mid-test marks',tuple('midTestMark'+str(i) for i in range(1,11))),
+                ('Model lab marks',('modelLabMark',)),
                 ('Lab marks',('labMark',)+tuple('labMark'+str(i) for i in range(1,11))),('Assignment marks',('assignmentMark',)+tuple('assignmentMark'+str(i) for i in range(1,11))),
                 ('Final internal',('internalMark',)),
             ):
                 marks = {field:row[field] for field in fields if row.get(field)}
                 if marks:
+                    if label=='Lab marks' and model_lab and set(marks)=={'labMark'}:
+                        marks={'modelLabMark':marks['labMark']};label='Model lab marks'
                     result = {'courseCode':code,'resultType':label,**marks}
                     for field in marks:
                         maximum=row.get(field+'Max',maxima.get(field))
+                        if field=='modelLabMark' and model_lab and maximum is None:maximum=row.get('labMarkMax',maxima.get('labMark'))
                         fraction=re.fullmatch(r'(\d{1,4}(?:\.\d{1,4})?)\s*(?:/|out\s+of)\s*(\d{1,4}(?:\.\d{1,4})?)',str(marks[field]),re.I)
                         if fraction and 0<=float(fraction[1])<=float(fraction[2]) and float(fraction[2])>0 and (maximum is None or re.fullmatch(r'\d{1,4}(?:\.\d{1,4})?',str(maximum)) and float(maximum)==float(fraction[2])):
                             result[field]=fraction[1];maximum=fraction[2]
@@ -463,6 +476,8 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
     for kind, rows in inline.items():
         for row in rows:
             _append_unique(output, seen, kind, row)
+    if inline['records']:
+        output['attendanceSummaryMissing']=not bool(inline['summary'])
     for kind, count in (('attendance', len(inline['summary']) + len(inline['records'])), ('results', len(inline['results']))):
         if count:
             truncated=any(key in inline.truncated_kinds for key in (('summary','records') if kind=='attendance' else ('results',)))
@@ -490,7 +505,7 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
     fetched_modules.sort(key=lambda page:(page['url'] in attempted,attempted.get(page['url'],0),page['kind']!='attendance',urlsplit(page['url']).path!='/SemesterMark.aspx'))
     async def collect_module(page):
         report_budget=[0]
-        report_deadline=asyncio.get_running_loop().time()+REPORT_SECONDS
+        report_deadline=None
         if budget[0] >= MAX_PAGES:
             return
         page.update(status='unavailable', error='Data not available: AMS page could not be loaded.', checkedAt=datetime.now().astimezone().isoformat())
@@ -500,6 +515,9 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
         failure = None
         try:
             async for response in iter_module_views(session, page, adapter, budget):
+                # A slow initial GET must not consume the time reserved for
+                # reading the report's semesters and pages.
+                if report_deadline is None:report_deadline=asyncio.get_running_loop().time()+REPORT_SECONDS
                 from app.services.ams.report_views import selected_report_choice,report_choices
                 for choice in report_choices(response.text,str(response.url)):
                     term=choice.get('semester',choice['value'])
@@ -547,6 +565,8 @@ async def collect_academic_pages(session: dict[str, Any], adapter: Any, *, on_pr
                                 parsed[kind].append(row)
                                 parsed_keys[kind].add(row_key)
                             _append_unique(output, seen, kind, row)
+                    if page['kind']=='attendance' and part['records']:
+                        output['attendanceSummaryMissing']=not bool(output['summary'])
                     output['pagesLoaded'] += 1
                     if on_progress and (any(part.values()) or summaries):
                         count=len(parsed['summary'])+len(parsed['records']) if page['kind']=='attendance' else len(parsed['results'])+len(published)

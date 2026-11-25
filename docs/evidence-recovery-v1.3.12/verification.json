@@ -1,0 +1,43 @@
+{
+  "version": "1.3.12",
+  "edition": "ams-access-recovery",
+  "baseCommit": "98f6042bd5e510c9cdd85669aed1bbe4f9972ef9",
+  "packageId": "in.velstudents.veltechams",
+  "previewVersionCode": 20334,
+  "apkBytes": 14236887,
+  "apkSHA256": "c523775075282f0838447f6d0e9bcbae5231965061a292241128ba9141cfa43a",
+  "testSignerSHA256": "58c2ec1e6d895ae974f57dea3a8a64783953717f1f13abcc9c61067e37136945",
+  "matchedWebFiles": 183,
+  "originalLogoSHA256": "6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154",
+  "protectedConfigurationUnchanged": [
+    "android/config.release.json",
+    "docker/campus.Dockerfile",
+    "docker/campus.moderation.Dockerfile",
+    "docker/academic.Dockerfile",
+    "compose.production.yaml",
+    "compose.yaml"
+  ],
+  "checks": {
+    "frontend": {
+      "passed": 608
+    },
+    "campus": {
+      "passed": 582
+    },
+    "academic": {
+      "passed": 332,
+      "skipped": 1
+    },
+    "android": {
+      "passed": 28
+    },
+    "packaging": {
+      "passed": 1
+    }
+  },
+  "totalPassed": 1551,
+  "totalSkipped": 1,
+  "freshAMSFetchVerified": false,
+  "newCollegeApiKeys": false,
+  "productionDeployed": false
+}

@@ -56,3 +56,11 @@ class StorageTests(unittest.TestCase):
   self.assertEqual(accepted,{'summary':0,'records':5000,'results':4500})
   self.assertEqual(saved['results'][-1]['testMark1'],'0')
   self.assertEqual(self.db.users.find_one({'_id':other})['results'],[{'courseCode':'SAFE','grade':'O'}])
+
+ def test_existing_result_fills_missing_mark_despite_placeholder_in_sibling_view(self):
+  older={'courseCode':'C101','semester':'2','testMark1':'11','testMark2':'?'}
+  self.db.users.update_one({'_id':self.id},{'$set':{'results':[older]}})
+  updated={**older,'testMark2':'18'}
+  counts=store_academic_rows(self.db,str(self.id),{'results':[older,updated]})
+  self.assertEqual(counts['results'],1)
+  self.assertEqual(self.db.users.find_one({'_id':self.id})['results'][0]['testMark2'],'18')

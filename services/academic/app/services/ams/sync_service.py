@@ -10,6 +10,8 @@ from app.services.ams.sync_status import report_module,report_discovered_modules
 
 
 async def sync_authenticated_records(db,sid,session,adapter,profile=None):
+    from app.services.ams.report_history import restore_report_history,save_report_history
+    restore_report_history(db,sid,session)
     enrich=None
     if profile is None:
         # Refresh uses the retained client, never retained credentials or an old
@@ -21,12 +23,15 @@ async def sync_authenticated_records(db,sid,session,adapter,profile=None):
         if checker and not checker(response.text):
             raise ValueError('AMS did not return a supported student dashboard.')
         session.update(dashboard_html=response.text, url=str(response.url))
-        enrich=asyncio.create_task(adapter.get_student_profile(session))
+        from app.services.ams.profile_refresh import enrich_owned_profile
+        enrich=asyncio.create_task(enrich_owned_profile(db,sid,session,adapter))
         from app.college.parser import parse_ams_profile
         profile=parse_ams_profile(response.text)
     profile = profile if isinstance(profile, dict) else {}
     official_fields = {'name', 'rollNumber', 'branch', 'degree', 'semester', 'gender', 'mentorName', 'batch',
                        'phoneNumber', 'fatherName', 'motherName', 'dateOfBirth', 'photoDataUri', 'vtuNumber', 'studentId', 'department', 'year', 'section', 'mentor', 'photo'}
+    official_fields.update({'community','religion','nationality','aadhaarNumber','academicBankCreditsId',
+                            'regulation','registrationStatus','amsEmail','academicYear','mentorPhone'})
     field_count = sum(1 for key in official_fields if profile.get(key) not in (None, ''))
     if field_count:
         StudentService(db)._save_ams_profile(sid,profile)
@@ -55,6 +60,7 @@ async def sync_authenticated_records(db,sid,session,adapter,profile=None):
         if not force and kinds_present<=checkpoint_kinds and now-last_checkpoint<1.5:return {}
         last_checkpoint=now;checkpoint_kinds.update(kinds_present)
         accepted=store_academic_rows(db,sid,value,previous=previous)
+        save_report_history(db,sid,session)
         kinds={key:key for key in ('attendance','results') if any(module.get('kind')==key and module.get('status')!='not-loaded' for module in value['modules'])}
         report_discovered_modules(db,sid,value['modules'],kinds)
         publish_content_version(db,sid)
@@ -75,7 +81,6 @@ async def sync_authenticated_records(db,sid,session,adapter,profile=None):
             except Exception:
                 updated_profile=None
                 report_module(db,sid,'profile','error',error='Additional profile details could not be loaded. Academic records remain available.')
-            if isinstance(updated_profile,dict) and updated_profile:StudentService(db)._save_ams_profile(sid,updated_profile)
     except BaseException:
         if enrich:enrich.cancel()
         for task in tasks:task.cancel()
@@ -90,7 +95,6 @@ async def sync_authenticated_records(db,sid,session,adapter,profile=None):
             if module.get('kind')=='results' and module.get('status')=='available':
                 module.update(status='unsupported',layoutSupported=False,rowCount=0,error='Conflicting AMS grades were discarded; previous grades retained.')
         notes.append('Conflicting AMS grades were discarded; previous grades retained.')
-    store_source_modules(db,sid,modules);notes.extend(modules.get('notes',[]))
     # Attendance/results are read by their dedicated conservative table reader.
     discovered={(module['url'],module['kind']):module for module in modules['modules']}
     discovered.update({(module['url'],module['kind']):module for module in rows.get('modules',[])})

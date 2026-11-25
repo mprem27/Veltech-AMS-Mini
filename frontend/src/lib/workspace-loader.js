@@ -1,3 +1,4 @@
+import {isCollegeAccessRestricted,collegeAccessError,SAVED_COLLEGE_MESSAGE} from '../../../shared/college-connection.mjs';
 // Apply independent sections as they arrive; an old account never receives them.
 export async function loadWorkspace(paths,read,{isCurrent,onValue,onFailure=()=>{}}){
  return Promise.allSettled(paths.map(async path=>{
@@ -72,12 +73,13 @@ export function startCampusRefresh({refreshSeconds,isCurrent,read,onValue,docume
 export function nextAcademicRefreshAt(status,interval,now){
  const stamp=Date.parse(status?.lastSuccessAt);return now+Math.max(0,Math.min(interval,Number.isFinite(stamp)?stamp+interval-now:interval));
 }
-export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapshotStatus(),readStatus,readWorkspace,requestRefresh,requestSecondary,refreshSeconds,isCurrent,onStatus,onWorkspace,onRefreshState=()=>{},documentTarget=document,windowTarget=window,schedule=setTimeout,unschedule=clearTimeout,now=Date.now}){
+export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapshotStatus(),initialRestricted=false,readStatus,readWorkspace,requestRefresh,requestSecondary,refreshSeconds,isCurrent,onStatus,onWorkspace,onRefreshState=()=>{},documentTarget=document,windowTarget=window,schedule=setTimeout,unschedule=clearTimeout,now=Date.now}){
  const interval=refreshSeconds>0?Math.max(120000,refreshSeconds*1000):Infinity;
  let stopped=false,working=false,timer,failures=0,next=0,appliedKey=academicContentKey(getSnapshotStatus());
  let latest=initialStatus,sourcePending=null,secondaryNext=0,sourceNext=nextAcademicRefreshAt(initialStatus,interval,now()),sourceRetry=0,sourceFailures=0,sourceError=null,blocked=false,expires=Infinity;
  const primaryKey=status=>academicContentKey({...status,contentVersion:undefined,secondaryResults:undefined});
- let admissionRevision=0,pollAgain=false,sourceBlocked=false,sourceBlockVersion=null,sourceUnavailableObserved=false,secondaryPending=initialStatus?.secondaryResults?.state==='syncing',progressExpected=initialStatus?.state==='syncing';
+ let admissionRevision=0,pollAgain=false,sourceBlocked=initialRestricted,sourceBlockVersion=initialRestricted?primaryKey(initialStatus):null,sourceUnavailableObserved=false,secondaryPending=initialStatus?.secondaryResults?.state==='syncing',progressExpected=initialStatus?.state==='syncing';
+ if(initialRestricted)sourceError=collegeAccessError();
  const current=()=>!stopped && isCurrent();
  const visible=()=>documentTarget.visibilityState!=='hidden' && globalThis.navigator?.onLine!==false;
  const accept=(status,retainCapability=false,authoritative=true)=>{
@@ -105,6 +107,11 @@ export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapsho
    onRefreshState({state:'requesting',message:'Requesting new university records.'});
    try{
     const result=await requestRefresh();if(!current())return result;
+    if(result.accessRestricted){
+     admissionRevision++;sourceError=collegeAccessError();sourceBlocked=true;sourceBlockVersion=primaryKey(latest);sourceUnavailableObserved=false;progressExpected=false;expires=0;
+     accept({...latest,sourceSession:{state:'access_restricted',refreshAvailable:false,expiresInSeconds:0}},false,false);
+     onRefreshState({state:'access_restricted',message:SAVED_COLLEGE_MESSAGE});later(30000);return result;
+    }
     admissionRevision++;progressExpected=result.queued===true || result.syncStatus?.state==='syncing';
     sourceFailures=0;sourceError=null;sourceRetry=0;sourceNext=now()+interval;
     if(result.syncStatus)accept(result.syncStatus,true);
@@ -113,7 +120,11 @@ export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapsho
    }catch(error){
     if(!current())throw error;
     sourceError=error;sourceFailures++;
-    if([401,403,409].includes(error.status)){
+    if(isCollegeAccessRestricted(error)){
+     admissionRevision++;sourceBlocked=true;sourceBlockVersion=primaryKey(latest);sourceUnavailableObserved=false;expires=0;progressExpected=false;
+     accept({...latest,sourceSession:{state:'access_restricted',refreshAvailable:false,expiresInSeconds:0}},false,false);
+     onRefreshState({state:'access_restricted',message:SAVED_COLLEGE_MESSAGE});later(30000);
+    }else if([401,403,409].includes(error.status)){
      admissionRevision++;blocked=error.status!==409;sourceBlockVersion=primaryKey(latest);sourceBlocked=true;sourceUnavailableObserved=false;expires=0;progressExpected=false;
      if(blocked || refreshSeconds===0)unschedule(timer);
      accept({...latest,state:latest?.state==='syncing'?'failed':latest?.state,message:'Sign in to the university source again to sync.',sourceSession:{state:'reconnect_required',refreshAvailable:false,expiresInSeconds:0,retryAfterSeconds:0}},false,false);
@@ -142,7 +153,7 @@ export function startAcademicRefresh({getSnapshotStatus,initialStatus=getSnapsho
     secondaryNext=now()+Math.max(120000,Number.isFinite(interval)?interval:120000);
     try{const secondary=await requestSecondary();if(!current())return;secondaryPending=secondary.queued===true;if(secondary.retryAfter)secondaryNext=Math.max(secondaryNext,now()+secondary.retryAfter*1000);}catch{/* Primary records remain available when the secondary source is unavailable. */}
    }
-   if(!syncing && !sourcePending && now()>=sourceRetry)onRefreshState({state:status.sourceSession?.refreshAvailable===false?'reconnect_required':'idle',message:status.message || 'University check complete.'});
+   if(!syncing && !sourcePending && !sourceBlocked && now()>=sourceRetry)onRefreshState({state:status.sourceSession?.refreshAvailable===false?'reconnect_required':'idle',message:status.message || 'University check complete.'});
    const key=academicContentKey(status),snapshotKey=academicContentKey(getSnapshotStatus());
    // A separately requested full refresh may already have applied this version.
    if(key!==appliedKey && key!==snapshotKey){

@@ -37,6 +37,7 @@ async function assetsFor(row,config){
 }
 export async function processModerationJobs(config){
  const currentPolicy=await communityPolicy();
+ if(!currentPolicy.communityEnabled)return 0;
  const direct=await CommunitySubmission.findOne({state:'pending',restricted:{$ne:true},kind:{$in:currentPolicy.screeningEnabled===false?['story','post','reel','asset']:['story']},scanState:{$in:['queued','failed','legacy','complete']},$and:[{$or:[{kind:'story'},{reviewReady:{$ne:true}},{scanState:'failed'}]},{$or:[{scanNextAt:{$exists:false}},{scanNextAt:{$lte:new Date()}}]}]}).sort({scanNextAt:1,_id:1}).select('+payload');
  if(direct){
   const lease=crypto.randomBytes(16).toString('hex'),row=await CommunitySubmission.findOneAndUpdate({_id:direct._id,state:'pending',scanState:direct.scanState,restricted:{$ne:true}},{$set:{state:'approving',lease}},{returnDocument:'after'}).select('+payload');

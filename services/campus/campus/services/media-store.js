@@ -55,7 +55,7 @@ async function activeReferences(item) {
   // Use the registered schema's actual collection; collection names survive legacy migrations.
   const collection=mongoose.models[name]?.collection.name || ({CampusPost:'campusposts',Post:'posts',Reel:'reels',Story:'stories',Event:'events',User:'users'}[name]);
   const docs=await db.collection(collection).find(query,{projection:{visibility:1,user:1,createdBy:1,campusAnnouncement:1}}).limit(20).toArray();
-  references.push(...docs.map(doc=>({...doc,event:name==='Event',moderatable:['CampusPost','Post','Reel'].includes(name)})));
+  references.push(...docs.map(doc=>({...doc,event:name==='Event',profile:name==='User',moderatable:['CampusPost','Post','Reel'].includes(name)})));
  }
  return references;
 }
@@ -73,9 +73,11 @@ export async function canAccessMedia(user,item) {
  if(hasAdminAction(user,'moderation','view') && references.some(row=>row.moderatable))return true;
  if(owner.isActive===false)return false;
  if(!references.length)return false; // Guessed URLs and detached uploads remain owner-only.
+ const communityEnabled=(await communityPolicy()).communityEnabled;
  const follows=!!await Follow.exists({from:viewer,to:ownerId,status:'accepted'});
  for(const reference of references) {
   if(reference.event)return true;
+  if(!communityEnabled && !reference.profile)continue;
   const visibility=reference.visibility || 'public';
   if(visibility==='private')continue;
   if((owner.isPrivate || visibility==='followers') && !follows && !(reference.campusAnnouncement===true && visibility==='account'))continue;

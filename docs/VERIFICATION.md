@@ -1,50 +1,33 @@
-# v1.2.5 verification - 19 November 2026
-
-## Final automated checks
+# v1.2.7 verification — 19 November 2026
 
 | Suite | Passed | Skipped | Failed |
-|---|---:|---:|---:|
-| Frontend | 593 | 0 | 0 |
-| Campus | 562 | 0 | 0 |
-| Academic | 311 | 1 | 0 |
-| Android | 28 | 0 | 0 |
+| --- | ---: | ---: | ---: |
+| Frontend | 600 | 0 | 0 |
+| Campus API | 574 | 0 | 0 |
+| Academic API | 332 | 1 | 0 |
+| Android generator and JVM policies | 28 | 0 | 0 |
 | Moderation | 29 | 0 | 0 |
-| Total | 1523 | 1 | 0 |
+| Total | 1563 | 1 | 0 |
 
-The skip is the existing optional PDF fixture. Tests use fictional records, temporary media and an isolated disposable MongoDB. Final logs and machine-readable receipts are in evidence-v1.2.5. The web build and actual native Android source compile; signature verification passes. Existing production configuration/signing/deployment files were not changed.
+Tests use fictional identities, isolated local MongoDB databases and temporary media. The existing optional PDF fixture is skipped. After the full Campus suite, its 11 re-entry tests also passed after widening returning-student recognition to verified delegated student roles without restoring old privileges. Windows symlink tests were rerun outside the restricted sandbox and all passed. The moderation suite also passed outside the sandbox after its in-process HTTP client stalled in the restricted run. No test failure was waived.
 
-## Executed regression coverage
+## Multi-student and request-count checks
 
-- Missing-configuration and transiently failed saved checks recover and publish once after readiness. Flagged/restricted jobs do not become public through recovery. Cold starts keep new content queued with zero spent attempts. Clean publication failures remain private instead of being mislabeled as flagged content. A quarantine applied during inference prevents automatic public creation.
-- Private readiness distinguishes missing configuration, wrong key, loading and dependency reasons without exposing keys. The model loader runs outside the health event loop and retries failed initialization. The local unconfigured doctor emits a safe configuration_missing result; it is not evidence that the real AWS checker is configured.
-- Unicode compatibility/invisible characters are normalized before scoring; model label inventories are validated against the installed pinned configurations. Short English text with Latin accents is not treated as an unsupported script. Controlled fake-model reports verify routing/coverage behavior; no newly trained model or measured real-world classifier accuracy is claimed. The original full inference evaluator is preserved and the new score audit handles missing labels as unknown.
-- Story source selection, text publication/drafts/account cancellation, tap versus drag/pinch/cancel, text-layer editing and owner-story routing have interaction tests. Author-only viewers/archive and privacy retain their earlier coverage. Phone layout compiles, but no screenshot/device visual acceptance was performed.
-- Explicit TD/classless hour grids and plain/delimited course identities are supported. Contradictory source totals, mismatched CSS status and unknown course identity are rejected. The larger independent per-kind history budgets and earlier pagination/source ownership regressions remain passing.
-- New university challenges fail over to a different configured node and report its actual stable owner ID. Pinned CAPTCHA/login/refresh operations are never replayed. Admission/authentication errors do not fan out. Waiting is bounded; upstream university sessions cannot be transferred by a global HTTP load balancer.
-- Multi-cloud generator tests validate shared-state confirmation, safe distinct HTTPS origins, weights/health allocation, verified TLS, affinity and no write replay. These are code/config tests, not an actual AWS/Azure failure drill or HAProxy process validation.
+- 128 distinct retained owners queued independently; at most four synthetic source jobs ran at once. Duplicate jobs coalesced, over-capacity admission was rejected, and sessions did not cross owners.
+- 64 fictional student records started with different missing data. Attendance and grades were filled into their own existing records, changed test marks replaced earlier marks, and unrelated history was preserved.
+- A bounded read-only report fixture made three POSTs on a cold read. A new owner-verified session restored completion receipts and made one POST for the latest report. This is a deterministic request-count comparison, not a real portal latency or college-wide load benchmark.
+- New tests cover empty-history rotation, slow first-page retrieval, short receipt expiry, database outage fallback, source refusal/timeout messages, raster-image isolation, encrypted photo retention, re-entry approval permissions and interrupted deletion recovery.
 
-## Artifact preservation
+## Source samples and live limitation
 
-APK: `in.velstudents.veltechams`, versionName `1.2.5`, versionCode `20329`, min SDK24 / target36, 14,233,104 bytes. SHA-256 `e4688a2ca10e4bc909ff1247ffb4a98d4ef967f69a7f65714bf6e00c5874823e`. All **183** built web files match the APK byte-for-byte. Local test signer SHA-256 `58c2ec1e6d895ae974f57dea3a8a64783953717f1f13abcc9c61067e37136945` matches earlier previews. A production update requires the original private signing key.
+The private previously saved official pages parse into **384 attendance period records**, **7 assessment rows** for the selected term, **6 internal rows** for the selected term, **11 final-result rows** for the selected result selection, **71 credit rows** and **21 populated profile values**. Marks and internal forms each expose seven supported term choices; the result form exposes 18 month/mode choices. These counts describe one authorized account and selected saved reports, not all terms for all students. The saved HTML and personal values are excluded from the repository and delivery.
 
-Original logo SHA-256 `6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154` matches the supplied file byte-for-byte. No database migration, package/architecture/logo change or new dependency was introduced. The source ZIP excludes real credentials/database contents/media, model weights, dependency caches and private keys. Opt-in multi-cloud planning files are new; existing production Compose/Docker/signing files are preserved.
+This turn's browser attendance inspection confirmed 384 explicit period marks and an absent percentage-summary table. The source session expired on further navigation. The local project's fresh sign-in then received **HTTP 403, “Open in a browser”**, on the official AMS login page before credentials were sent. Fresh end-to-end university data retrieval remains **unverified on this connection**. It requires permitted backend access and a fresh user-completed CAPTCHA. The release does not bypass this refusal, synthesize official records or guarantee compatibility with future layouts. Source-only document/form coverage limitations from `AMS-COVERAGE-v1.2.6.md` still apply.
 
-## Deployment and acceptance still required
+## Build and artifact checks
 
-The unavailable-checker screenshot requires the matching private worker/configuration on your AWS server. Use MODERATION-RECOVERY-v1.2.5.md to rebuild the two backend services, preserve keys/model/media volumes and verify readiness. An APK alone cannot install server models or supply RAM. Generic classifiers and sampled frames have false positives/negatives; representative labelled calibration is still needed, particularly for Tamil/Hindi/code-mixed content.
+Web and Gradle builds passed. APK package is `in.velstudents.veltechams`, version **1.2.7**, code **20331**, minimum Android API 24 and target API 36. Its v2 APK signature verifies with the same test certificate as the preceding preview. The supplied original logo SHA-256 remains `6574f2c3970ef3487dfdc154edb14c243cac9a6a2fea590794df70150e6f8154`.
 
-No real authenticated student portal comparison was performed. Compare app/source records for representative students and every report/selector/page, attendance, internal/test/lab/assignment/final marks, zero/unpublished values and primary/secondary outage/reconnect cases. Supported parser fixtures do not guarantee every unknown university layout or records unavailable at the source. Real CAPTCHA/session requirements remain.
+All **184** bundled APK web files match `frontend/dist` byte for byte. APK SHA-256: `dbf1069b816dd77471396744e1af37e4413076e49d58427f58c47bcd6c2ba8be`. This is a test-signed preview, not a production-signed release. A physical Android device, notification-provider delivery, production cloud routing and live college capacity were not tested. No production deployment, key rotation or database migration was performed.
 
-Physical Android camera, system gallery, keyboard, Recents/process death, gesture/layout, notification/push/battery behavior and original-key update acceptance remain staging/device checks. No new visual screenshots or Linux container/OCR end-to-end run was performed.
-
-The user confirmed AWS/Cloudflare are live and Azure is not created. No Azure resources, shared cloud storage, global balancer, billing or DNS were configured. The opt-in guide explains the required shared Campus/Academic database namespaces, media, secrets and stable Academic routing. Traffic routing alone cannot make a single failed database/media host available. HAProxy hosting and optional managed balancer costs are separate; no paid service was activated.
-
-No Git push, production deployment, public APK publication or production signing occurred. Use UPGRADE-v1.2.5.md and deploy/multicloud/README.md for the concrete rollout/staging steps. Previous verification remains historical.
-
-## Final free-software constraint
-
-The user subsequently required a free-software path. The generator now outputs only self-hosted HAProxy configuration; paid Cloudflare Load Balancing payload generation was removed. A regression checks that no paid Cloudflare API/output remains. The complete frontend suite was rerun: 593 passed. Other service/native code and the matching web/APK were unchanged by this final script/documentation adjustment. Total final regression passes are 1,523, with one existing optional skip.
-
-The selected software/models have no new paid API or subscription requirement. Actual AWS/Azure compute, storage and bandwidth are outside that guarantee; no unlimited free hosting or video CDN claim is made. See FREE-SELF-HOSTING-v1.2.5.md.
-
-The source base commit is 0d0e5e5a4d2437dac0a860a1fc11fbf5ef17b925; final free-only script/documentation/test changes remain in the isolated working tree. The delivery manifest hashes the actual final source. Automatic approval review hit an account usage limit and blocked temporary test-database cleanup; it was not executed. No protected-operation workaround was used.
+Machine-readable evidence is in `evidence-v1.2.7/verification.json`. ZIP CRC, all manifest hashes, source inventory, private-data exclusions and nested APK assets are checked after export; the resulting archive receipt is kept alongside the local delivery artifacts.

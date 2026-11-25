@@ -3,12 +3,12 @@ from datetime import datetime, timezone
 import logging
 import json
 from decimal import Decimal,InvalidOperation
+from app.services.result_merge import ASSESSMENTS, GRADES, published
 from app.services.ams.record_limits import COLLECTED_ROW_LIMITS
 
 _META={'source','sourceUpdatedAt','sourceUrl','sourceReport','retainedFields'}
 def _same_value(field,left,right):
     if isinstance(left,str) and isinstance(right,str) and left.strip()==right.strip():return True
-    from app.services.result_merge import ASSESSMENTS
     if field in ASSESSMENTS or field.endswith(('Max','Maximum')) or field in {'credits','gradePoints','gradePoint','gpa','cgpa'}:
         try:return Decimal(str(left))==Decimal(str(right))
         except InvalidOperation:pass
@@ -30,6 +30,10 @@ def store_academic_rows(db, student_id, data, *, previous=None):
     new_absences=[]
     now=datetime.now(timezone.utc).isoformat()
     updates={};accepted={'summary':0,'records':0,'results':0}
+    if data.get('records') and data.get('attendanceSummaryMissing') is True:
+        # Keep the old official summary for recovery, but do not present its old
+        # totals as current when a fresh matrix explicitly has no summary.
+        updates['amsAttendanceSummaryMissing']=True
     specs=(('summary','amsAttendanceSummary',('subjectCode',)),
            ('records','amsClassRecords',('subjectCode','date','period')),
            ('results','results',('courseCode','semester','resultType','examinationSession','sourceSelection')))
@@ -58,6 +62,9 @@ def store_academic_rows(db, student_id, data, *, previous=None):
                     for row in rows:
                         for column,item in row.items():
                             if item in (None,''):continue
+                            # A placeholder in one view cannot contradict a published mark in another.
+                            if column in (*ASSESSMENTS, *GRADES) and not published(item):
+                                continue
                             if column not in _META and column in combined and not _same_value(column,combined[column],item):conflict=True
                             combined[column]=item
                     if conflict:continue
@@ -69,10 +76,8 @@ def store_academic_rows(db, student_id, data, *, previous=None):
                 value=rows[0]
             old=merged.get(key)
             if kind=='results':
-                from app.services.result_merge import ASSESSMENTS
                 checkpoint=checkpoint_index.get(key,{})
                 fallback={**(old or {}),**checkpoint}
-                from app.services.result_merge import published,GRADES
                 retained=[name for name in (*ASSESSMENTS,*GRADES) if not published(value.get(name)) and published(fallback.get(name))]
                 if retained:
                     value={**value,**{field:fallback[field] for field in retained},'retainedFields':retained}
@@ -85,6 +90,8 @@ def store_academic_rows(db, student_id, data, *, previous=None):
                 new_absences.append(merged[key])
             accepted[kind]+=1
         updates[field]=list(merged.values())[-COLLECTED_ROW_LIMITS[kind]:]
+    if accepted['summary']:
+        updates['amsAttendanceSummaryMissing']=False
     if data.get('availableTerms'):
         updates['amsAvailableTerms']=list(dict.fromkeys([*existing.get('amsAvailableTerms',[]),*data['availableTerms']]))[-60:]
     if data.get('resultSummary'):
