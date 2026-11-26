@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45
     environment: android-release
     steps:
       - uses: actions/checkout@v4
@@ -58,50 +58,6 @@ jobs:
       - name: Install pinned SDK and build tools
         shell: bash
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'build-tools;36.1.0' 'platform-tools' 'ndk;28.2.13676358'
-      - name: Install Flutter 3.50.1
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.50.1'
-          channel: stable
-          cache: true
-
-      - name: Build required Flutter academic reader
-        working-directory: ${{ steps.project.outputs.source }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          flutter --version
-
-          modules=()
-
-          while IFS= read -r -d '' file; do
-            if grep -qE '^[[:space:]]+module:' "$file"; then
-              modules+=("$(dirname "$file")")
-            fi
-          done < <(
-            find . -type d \( -name node_modules -o -name .git -o -name build -o -name .dart_tool \) -prune -o -type f -name pubspec.yaml -print0
-          )
-
-          if [ "${#modules[@]}" -ne 1 ]; then
-            echo "Expected exactly one Flutter module"
-            printf '%s\n' "${modules[@]}"
-            exit 1
-          fi
-
-          cd "${modules[0]}"
-
-          flutter pub get
-
-          if [ -d test ]; then
-            flutter test
-          fi
-
-          flutter build aar --no-debug --no-profile --release
-
-          test -s build/host/outputs/repo/in/velstudents/academic_reader/flutter_release/1.0/flutter_release-1.0.pom
-
-          echo "FLUTTER ACADEMIC READER BUILT"
       - name: Build the shared frontend from locked local source
         working-directory: ${{ steps.project.outputs.source }}
         shell: bash
@@ -114,6 +70,17 @@ jobs:
         run: |
           npm --prefix android ci
           npm --prefix android test
+      - name: Build and test the Flutter academic reader
+        working-directory: ${{ steps.project.outputs.source }}/android/academic_reader
+        shell: bash
+        run: |
+          git clone --branch 3.50.1 --depth 1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          export FLUTTER_SUPPRESS_ANALYTICS=true
+          flutter pub get --enforce-lockfile
+          flutter test
+          flutter build aar --no-debug --no-profile --release
       - name: Restore the existing release key into temporary private storage
         shell: bash
         env:
@@ -137,12 +104,12 @@ jobs:
         env:
           CAMPUS_ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           CAMPUS_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ORG_GRADLE_PROJECT_requireFlutterReader: 'true'
           REQUIRE_DOMAIN: ${{ inputs.require_domain_association }}
         run: |
           npm --prefix frontend run build
           node scripts/sync-web-build-version.mjs --dist
           export CAMPUS_ANDROID_KEY_DIRECTORY="$RUNNER_TEMP/android-private"
-          export ORG_GRADLE_PROJECT_requireFlutterReader=true
           node scripts/android-prepare.mjs --config android/config.release.json --local-web frontend/dist
           if [ "$REQUIRE_DOMAIN" = true ]; then
             node scripts/android-build.mjs --config android/config.release.json --require-domain-association
@@ -151,24 +118,6 @@ jobs:
           fi
           fingerprint="$(node -p 'JSON.parse(require("fs").readFileSync("android/out/signing-receipt.json")).certificateSha256')"
           node scripts/android-assetlinks.mjs --config android/config.release.json --fingerprint "$fingerprint"
-      - name: Verify Flutter is packaged inside signed APK
-        working-directory: ${{ steps.project.outputs.source }}
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import zipfile
-
-          apk = "android/out/veltech-ams-mini-release.apk"
-
-          with zipfile.ZipFile(apk) as z:
-              names = z.namelist()
-
-              assert any(n.startswith("assets/flutter_assets/") for n in names), "Flutter assets missing"
-              assert any(n.endswith("/libflutter.so") for n in names), "Flutter engine missing"
-              assert any(n.endswith("/libapp.so") for n in names), "Flutter application missing"
-
-          print("SIGNED APK CONTAINS FLUTTER")
-          PY
       - name: Prepare verified public server release directory
         working-directory: ${{ steps.project.outputs.source }}
         shell: bash

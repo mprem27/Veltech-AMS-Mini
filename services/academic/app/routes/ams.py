@@ -81,11 +81,8 @@ async def test_ams_login(
             "url": session.get("url"),
         }
 
-    except Exception as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Unable to login to AMS: {str(exc)}",
-        )
+    except Exception:
+        raise HTTPException(502, "Unable to sign in to AMS right now.") from None
 
     finally:
         if session:

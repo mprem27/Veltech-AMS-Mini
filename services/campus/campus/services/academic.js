@@ -1,6 +1,7 @@
 import axios from 'axios';
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {fail} from '../security.js';
+import {COLLEGE_ACCESS_MESSAGE} from '../../../../shared/college-connection.mjs';
 import {safeServiceMessage} from '../../../../shared/service-errors.mjs';
 
 function upstreamFailure(error,status,message){
@@ -48,6 +49,8 @@ export function academicClient(baseURL,serviceKey='',{now=Date.now}={}) {
        !/^[a-f0-9]{24}$/.test(signature || '') || !timingSafeEqual(Buffer.from(signature),Buffer.from(tag(id,raw))))
      fail(409,'Reload the university CAPTCHA and try again.');
     nodeId=id;body={...body,challengeId:raw};
+   } else if(session && body?.challengeId && nodes.length>1 && !nodeId) {
+    fail(409,'Reload the university CAPTCHA and try again.');
    }
    const node=select({nodeId,routingKey:key});
    // Only a NEW challenge can move clouds. Never replay a CAPTCHA login, refresh,
@@ -57,17 +60,27 @@ export function academicClient(baseURL,serviceKey='',{now=Date.now}={}) {
    let last;const deadline=performance.now()+45000;
    for(const candidate of order){
     if(fresh&&performance.now()>=deadline)break;
+    if(fresh && candidate.sourceBlockedUntil>now()) {
+     // An explicit institutional refusal is not a failed server to route around.
+     throw Object.assign(new Error(COLLEGE_ACCESS_MESSAGE),{status:503,retryAfter:Math.ceil((candidate.sourceBlockedUntil-now())/1000)});
+    }
     if(fresh&&candidate.unavailableUntil>now()){last=Object.assign(new Error('Academic node cooling down'),{response:{status:503}});continue;}
     try{
      const data=(await candidate.client.post(path,body,{headers:{'X-Campus-Service-Key':serviceKey},...(path==='/campus/bridge/exams/planning-parse'?{timeout:270000,maxBodyLength:60*1024*1024}:path==='/campus/bridge/exams/parse'?{timeout:165000}:path==='/campus/portal-login/session'?{timeout:fresh?Math.max(1,Math.min(15000,Math.ceil(deadline-performance.now()))):45000}:{})})).data;
      if(login)candidate.unavailableUntil=0;
      const prepared=challenge?data:data?.verificationRequired?data.challenge:null;
-     if(nodes.length>1 && prepared && /^[A-Za-z0-9_-]{20,50}$/.test(prepared.challengeId)){
+     if(prepared && /^[A-Za-z0-9_-]{20,50}$/.test(prepared.challengeId)){
       const raw=prepared.challengeId;
       prepared.challengeId=[candidate.id,raw,tag(candidate.id,raw)].join('.');
      }
      return session?{...data,sourceNode:candidate.id}:data;
     }catch(error){
+     if(fresh && error.response?.status===503 && error.response.data?.detail===COLLEGE_ACCESS_MESSAGE) {
+      const retry=Number(error.response.headers?.['retry-after']);
+      if(Number.isInteger(retry) && retry>0 && retry<=300)candidate.sourceBlockedUntil=now()+retry*1000;
+      last=error;
+      break;
+     }
      const status=error.response?.status||502,transient=[502,503,504,520,521,522,523,524].includes(status)&&!error.response?.headers?.['retry-after'];
      if(login&&transient)candidate.unavailableUntil=now()+15000;
      last=error;if(!fresh||!transient)break;
