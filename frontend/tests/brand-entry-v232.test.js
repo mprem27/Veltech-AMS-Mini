@@ -14,11 +14,16 @@ test('shared APK page opens without mounting the private account workspace',asyn
  let view;
  try{
   const installPage=React.createElement('h1',null,'Download Android APK');
-  await act(async()=>{view=create(React.createElement(AppEntry,{installPage},React.createElement(Workspace)));await settle();});
+  const academicPage=React.createElement('h1',null,'Academic workspace');
+  await act(async()=>{view=create(React.createElement(AppEntry,{installPage,academicPage},React.createElement(Workspace)));await settle();});
   assert.equal(globalThis.__privateEntryMounts,0);
   assert.equal(view.root.findByType('h1').children.join(''),'Download Android APK');
+  globalThis.__publicEntryPath='/academic-workspace';
+  await act(async()=>view.update(React.createElement(AppEntry,{installPage,academicPage},React.createElement(Workspace))));
+  assert.equal(globalThis.__privateEntryMounts,0);
+  assert.equal(view.root.findByType('h1').children.join(''),'Academic workspace');
   globalThis.__publicEntryPath='/home';
-  await act(async()=>view.update(React.createElement(AppEntry,{installPage},React.createElement(Workspace))));
+  await act(async()=>view.update(React.createElement(AppEntry,{installPage,academicPage},React.createElement(Workspace))));
   assert.equal(globalThis.__privateEntryMounts,1);
   assert.equal(view.root.findByType('p').children.join(''),'Private student records');
  }finally{if(view)await act(async()=>view.unmount());delete globalThis.__publicEntryPath;delete globalThis.__privateEntryMounts;}

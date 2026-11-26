@@ -1,5 +1,6 @@
 import {safeServiceMessage,connectionMessage} from '../../../shared/service-errors.mjs';
 import axios from 'axios';
+import {requiresWebAcademicConnection} from './academic-access.js';
 import {clearWorkspaceCache,hasPendingServerLogout,finishLocalLogout} from './workspace-cache.js';
 import {clearDeviceDownloads} from './device-downloads.js';
 let csrf='',account='',accountGeneration=0,readOnly=false,logoutReconciliation=null;
@@ -24,6 +25,7 @@ export function reconcileLocalLogout(){
 // Coalesce only equivalent ordinary JSON reads. Each caller owns its abort;
 // one unmount cannot cancel another mounted consumer's private request.
 export function request(path,options={}){
+ if(requiresWebAcademicConnection(path))return Promise.reject(new Error('Open the on-device Academic workspace in the app to view or import your records.'));
  const {signal,...transport}=options;
  const share=(!options.method || options.method.toUpperCase()==='GET') && !options.body && !options.headers && Object.keys(transport).every(key=>['method','timeout'].includes(key));
  if(!share)return performRequest(path,options);

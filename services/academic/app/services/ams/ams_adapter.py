@@ -10,7 +10,7 @@ from bs4 import BeautifulSoup
 
 from app.college.parser import parse_ams_profile
 from app.services.ams.login_admission import source_login_admission
-
+from app.services.ams.source_diagnostics import check_status
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +82,10 @@ class AmsAuthenticationError(Exception):
         super().__init__(message)
 
 
+class AmsCaptchaError(AmsAuthenticationError):
+    pass
+
+
 class AmsAdapter:
     """
     Vel Tech Academic Management System adapter.
@@ -144,14 +148,14 @@ class AmsAdapter:
         client = httpx.AsyncClient(follow_redirects=True, timeout=30.0, headers=self.headers)
         try:
             response = await client.get(self.LOGIN_URL)
-            response.raise_for_status()
+            check_status(response, 'login-page')
             form=parse_login_form(response.text)
             if form['challengeImageUrl']:
                 image_url=urljoin(str(response.url),form['challengeImageUrl']);parts=urlsplit(image_url)
                 if parts.scheme!='https' or parts.hostname!='ams.veltech.edu.in' or parts.port not in (None,443) or parts.username or parts.password:
                     raise AmsChallengeRequired('The verification image is unavailable. Reload the code.')
                 async with client.stream('GET',image_url,follow_redirects=False) as image_response:
-                    image_response.raise_for_status();data=bytearray()
+                    check_status(image_response, 'captcha-image');data=bytearray()
                     async for chunk in image_response.aiter_bytes():
                         data.extend(chunk)
                         if len(data)>131072:raise AmsChallengeRequired('The verification image is too large.')
@@ -259,7 +263,9 @@ class AmsAdapter:
                 },
             )
 
-            validation_response.raise_for_status()
+            if validation_response.status_code in {200, 400, 401, 403} and self._captcha_rejected(validation_response.text):
+                raise AmsCaptchaError()
+            check_status(validation_response, 'submit')
 
             # =================================================
             # 3. CHECK LOGIN
@@ -281,7 +287,7 @@ class AmsAdapter:
                 },
             )
 
-            dashboard_response.raise_for_status()
+            check_status(dashboard_response, 'dashboard')
 
             if self._is_login_page(
                 str(dashboard_response.url)
@@ -325,48 +331,6 @@ class AmsAdapter:
 
             raise
 
-        except httpx.HTTPStatusError as exc:
-
-            status_code = (
-                exc.response.status_code
-                if exc.response is not None
-                else None
-            )
-
-            if status_code in {
-                401,
-                403,
-            }:
-
-                try:
-                    await client.aclose()
-                except Exception:
-                    pass
-
-                raise AmsAuthenticationError() from exc
-
-            try:
-                await client.aclose()
-            except Exception:
-                pass
-
-            raise
-
-        except (
-            httpx.ConnectError,
-            httpx.ConnectTimeout,
-            httpx.ReadTimeout,
-            httpx.WriteTimeout,
-            httpx.PoolTimeout,
-        ):
-
-            try:
-                await client.aclose()
-            except Exception:
-                pass
-
-            raise
-
         except BaseException:
 
             try:
@@ -379,6 +343,14 @@ class AmsAdapter:
     # =========================================================
     # LOGIN RESPONSE CHECK
     # =========================================================
+
+    @staticmethod
+    def _captcha_rejected(html: str) -> bool:
+        text = BeautifulSoup(html or "", "html.parser").get_text(" ", strip=True)
+        return bool(re.search(
+            r"\b(?:(?:invalid|wrong|incorrect|expired)\s+cap(?:t)?cha|cap(?:t)?cha\s+(?:did not match|mismatch|has expired|is (?:incorrect|invalid)))\b",
+            text, re.I,
+        ))
 
     @classmethod
     def _is_invalid_login_response(

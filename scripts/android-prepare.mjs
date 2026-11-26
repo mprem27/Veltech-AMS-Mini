@@ -30,7 +30,7 @@ export async function main(argv=process.argv.slice(2)){
  const options=argumentsFor(argv,{'--config':'value','--local-web':'value','--dry-run':'flag','--help':'flag'});
  if(options['--help']){console.log('Usage: node scripts/android-prepare.mjs [--config path] [--local-web frontend/dist] [--dry-run]\nPackages the validated local frontend build into a standalone native Android project. No live website or Digital Asset Links required.');return;}
  const config=await readConfig(options['--config']);const localWeb=path.resolve(repositoryRoot,options['--local-web'] || 'frontend/dist');
- if(options['--dry-run']){console.log(JSON.stringify({status:'configuration-valid',runtime:'android-native',deploymentUrl:config.deploymentUrl,launchUrl:`${config.deploymentUrl}/#/home`,localWeb,output:projectDirectory,packageId:config.packageId,note:'No network, Android project, key, or APK created.'},null,2));return;}
+ if(options['--dry-run']){console.log(JSON.stringify({status:'configuration-valid',runtime:'android-native',deploymentUrl:config.deploymentUrl,launchUrl:`${config.deploymentUrl}/#/academic-workspace`,localWeb,output:projectDirectory,packageId:config.packageId,note:'No network, Android project, key, or APK created.'},null,2));return;}
  const resources=await localWebResources(config,localWeb),staging=path.join(androidRoot,`.generated-${process.pid}`);
  try{await generateProject(config,staging,resources);await rm(projectDirectory,{recursive:true,force:true});await rename(staging,projectDirectory);}finally{await rm(staging,{recursive:true,force:true});}
  console.log(`Generated standalone native project: ${projectDirectory}\nBundled web version ${resources.metadata.version}; assets SHA-256 ${resources.sha256}. Build with the retained private release key.`);

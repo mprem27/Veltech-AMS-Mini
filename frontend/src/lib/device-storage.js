@@ -28,7 +28,11 @@ export function createDeviceSnapshot(data,mode,selectedSections=defaultOfflineSe
  return snapshot;
 }
 
-const encode=bytes=>btoa(Array.from(new Uint8Array(bytes),byte=>String.fromCharCode(byte)).join(''));
+function encode(buffer){
+ const bytes=new Uint8Array(buffer);let text='';
+ for(let offset=0;offset<bytes.length;offset+=16384)text+=String.fromCharCode(...bytes.subarray(offset,offset+16384));
+ return btoa(text);
+}
 const decode=value=>Uint8Array.from(atob(value),char=>char.charCodeAt(0));
 const aad=envelope=>encoder.encode(JSON.stringify({version:1,createdAt:envelope.createdAt,expiresAt:envelope.expiresAt}));
 async function keyFor(passphrase,salt) {
@@ -55,3 +59,91 @@ async function transact(action,value) {
 export const readDeviceSnapshot=()=>transact('get');
 export const saveDeviceSnapshot=envelope=>transact('put',envelope);
 export const clearDeviceSnapshot=()=>transact('delete');
+
+
+const vaultPrefix='privateAcademic:';
+const vaultId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const maxVaultPlaintext=4*1024*1024;
+const maxVaultCiphertext=Math.ceil((maxVaultPlaintext+16)/3)*4;
+export const maxAcademicBackupBytes=maxVaultCiphertext+2048;
+const vaultAAD=data=>encoder.encode(JSON.stringify([2,'veltech-academics',data.id,data.salt]));
+const vaultSlot=id=>{
+ if(typeof id!=='string' || !vaultId.test(id))throw new Error('Choose a valid academic workspace.');
+ return vaultPrefix+id;
+};
+
+export function validateAcademicEnvelope(value){
+ if(value?.version!==2 || value.kind!=='veltech-academics' || typeof value.id!=='string' || !vaultId.test(value.id) ||
+    typeof value.salt!=='string' || !/^[A-Za-z0-9+/]{22}==$/.test(value.salt) ||
+    typeof value.iv!=='string' || !/^[A-Za-z0-9+/]{16}$/.test(value.iv) ||
+    typeof value.ciphertext!=='string' || value.ciphertext.length<24 || value.ciphertext.length>maxVaultCiphertext ||
+    value.ciphertext.length%4!==0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value.ciphertext)){
+  throw new Error('Choose a valid encrypted .vams backup.');
+ }
+ return {version:2,kind:'veltech-academics',id:value.id,salt:value.salt,iv:value.iv,ciphertext:value.ciphertext};
+}
+
+export async function createAcademicVaultKey(passphrase){
+ if(!globalThis.crypto?.subtle)throw new Error('Use the secure HTTPS site or localhost for encrypted academic storage.');
+ const salt=crypto.getRandomValues(new Uint8Array(16));
+ return {key:await keyFor(passphrase,salt),salt:encode(salt)};
+}
+
+export async function sealAcademicVault(id,data,unlocked){
+ vaultSlot(id);
+ const bytes=encoder.encode(JSON.stringify(data));
+ if(bytes.length>maxVaultPlaintext)throw new Error('This workspace is too large. Keep older records in a separate backup.');
+ const nonce=crypto.getRandomValues(new Uint8Array(12));
+ const envelope={version:2,kind:'veltech-academics',id,salt:unlocked.salt,iv:encode(nonce)};
+ const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce,additionalData:vaultAAD(envelope)},unlocked.key,bytes);
+ return {...envelope,ciphertext:encode(ciphertext)};
+}
+
+export async function unlockAcademicVault(input,passphrase){
+ const envelope=validateAcademicEnvelope(input);
+ try{
+  const key=await keyFor(passphrase,decode(envelope.salt));
+  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(envelope.iv),additionalData:vaultAAD(envelope)},key,decode(envelope.ciphertext));
+  return {data:JSON.parse(decoder.decode(bytes)),key,salt:envelope.salt};
+ }catch{throw new Error('Could not unlock these records. Check the passphrase and backup file.');}
+}
+
+async function vaultTransaction(mode,perform){
+ if(!globalThis.indexedDB)throw new Error('Persistent browser storage is unavailable. Use a temporary session.');
+ const db=await database();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,mode),store=tx.objectStore(STORE);let result,error;
+  tx.oncomplete=()=>{db.close();resolve(result);};
+  tx.onabort=()=>{db.close();reject(error || new Error(tx.error?.name==='QuotaExceededError'?'Browser storage is full. Export a backup or free space.':'Could not save to browser storage.'));};
+  try{
+   perform(store,value=>{result=value;},reason=>{error=reason;tx.abort();});
+  }catch(reason){error=reason;tx.abort();}
+ });
+}
+
+export function listAcademicVaults(){
+ return vaultTransaction('readonly',(store,done)=>{
+  const result=store.getAllKeys();
+  result.onsuccess=()=>done(result.result.filter(key=>typeof key==='string' && key.startsWith(vaultPrefix) && vaultId.test(key.slice(vaultPrefix.length))).map(key=>key.slice(vaultPrefix.length)));
+ });
+}
+
+export const readAcademicVault=id=>vaultTransaction('readonly',(store,done)=>{
+ const request=store.get(vaultSlot(id));request.onsuccess=()=>done(request.result);
+});
+
+export function commitAcademicVault(id,expected,envelope){
+ const slot=vaultSlot(id);
+ const verified=envelope?validateAcademicEnvelope(envelope):null;
+ if(verified && verified.id!==id)throw new Error('This backup belongs to another workspace.');
+ return vaultTransaction('readwrite',(store,_done,cancel)=>{
+  const previous=store.get(slot);
+  previous.onsuccess=()=>{
+   if((previous.result?.iv ?? null)!==expected){
+    cancel(new Error('This workspace changed in another tab. Reopen it before trying again.'));return;
+   }
+   if(verified)store.put(verified,slot);
+   else store.delete(slot);
+  };
+ });
+}

@@ -10,7 +10,8 @@ from pymongo.errors import DuplicateKeyError
 from app.config.database import get_db
 from app.routes.campus_bridge import require_service
 from app.services.ams.manual_session import prepare_challenge,take_challenge
-from app.services.ams.ams_adapter import AmsAdapter,AmsAuthenticationError
+from app.services.ams.ams_adapter import AmsAdapter,AmsAuthenticationError,AmsCaptchaError
+from app.services.ams.source_diagnostics import describe_failure
 from app.services.ams.login_admission import SourceLoginBusy,source_login_admission
 from app.security.jwt import create_access_token
 from app.security.password import hash_password
@@ -34,15 +35,18 @@ class LoginInput(ChallengeInput):
     answer:str=Field(default='',max_length=30)
 
 def challenge_failure(error):
-    status=error.response.status_code if isinstance(error,httpx.HTTPStatusError) else None
-    logging.getLogger(__name__).warning('AMS challenge unavailable: type=%s status=%s',type(error).__name__,status)
+    issue = describe_failure(error)
+    status = issue['status']
+    logging.getLogger(__name__).warning('AMS sign-in failure: category=%s phase=%s status=%s', issue['category'], issue['phase'], status)
     if status==403:
         return HTTPException(503,'The college portal is refusing this server connection. Please try again later or contact the app administrator.',headers={'Retry-After':'60'})
     if status==429:
         return HTTPException(503,'The college portal is busy. Please wait a minute before signing in again.',headers={'Retry-After':'60'})
     if isinstance(error,(TimeoutError,httpx.TimeoutException)):
         return HTTPException(504,'The college portal took too long to respond. Please retry shortly.')
-    if isinstance(error,httpx.ConnectError):
+    if issue['category']=='upstream_unavailable':
+        return HTTPException(502,'The college portal is temporarily unavailable. Please try again shortly.')
+    if isinstance(error,httpx.RequestError):
         return HTTPException(503,'The college portal could not be reached securely. Please retry later or contact the app administrator.')
     return HTTPException(502,'The official college CAPTCHA could not be prepared. Reload and try again shortly.')
 
@@ -117,7 +121,12 @@ async def _session(body:LoginInput,db):
     except HTTPException:
         if sid:fail_sync(db,sid,'AMS sign-in sync could not complete. Previous records retained.')
         raise
-    except AmsAuthenticationError:raise HTTPException(400,'AMS did not accept the login or CAPTCHA. Load a fresh challenge and retry.')
+    except AmsCaptchaError:raise HTTPException(400,'AMS did not accept the CAPTCHA. Load a fresh code and retry.') from None
+    except AmsAuthenticationError:raise HTTPException(400,'AMS did not accept the login or CAPTCHA. Load a fresh challenge and retry.') from None
+    except (httpx.HTTPError, TimeoutError) as error:
+        if isinstance(error, httpx.HTTPStatusError) and error.response.status_code == 401 and getattr(error, 'ams_phase', None) == 'submit':
+            raise HTTPException(400, 'AMS did not accept your username or password.') from None
+        raise challenge_failure(error) from None
     except Exception:
         if sid:fail_sync(db,sid,'AMS sign-in sync could not complete. Previous records retained.')
         raise HTTPException(502,'AMS sign-in could not be completed. Existing records were retained.')

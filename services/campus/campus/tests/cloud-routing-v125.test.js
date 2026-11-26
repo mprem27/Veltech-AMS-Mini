@@ -29,3 +29,52 @@ test('the real challenge and answer endpoints stay together across a node outage
   assert.equal(seen.length,3);
  }finally{await Promise.all(servers.map(s=>new Promise(resolve=>s.close(resolve))));}
 });
+
+test('institutional refusal cools the current node without bypassing it through alternate nodes',async()=>{
+ let clock=0,calls=0;
+ const refusal='The college portal is refusing this server connection. Please try again later or contact the app administrator.';
+ const rejected=http.createServer((_req,res)=>{
+  calls++;
+  res.writeHead(503,{'Content-Type':'application/json','Retry-After':'60'});
+  res.end(JSON.stringify({detail:refusal}));
+ }).listen(0,'127.0.0.1');
+ await new Promise(resolve=>rejected.once('listening',resolve));
+ const spare=await origin(200);
+ try{
+  const client=academicClient(['http://127.0.0.1:'+rejected.address().port,spare.url],'fixture-key',{now:()=>clock});
+  const request=()=>client.internal('/campus/portal-login/challenge',{});
+  for(let n=0;n<3;n++)await assert.rejects(request(),error=>error.status===503 && error.retryAfter===60 && error.message===refusal);
+  assert.equal(calls,1);
+  assert.equal(spare.hits(),0);
+  clock+=60001;
+  await assert.rejects(request(),error=>error.status===503);
+  assert.equal(calls,2);
+ }finally{
+  await Promise.all([new Promise(resolve=>rejected.close(resolve)),spare.close()]);
+ }
+});
+
+test('a challenge issued before a node is added stays pinned to its original owner',async()=>{
+ const seen=[];
+ async function accept(name){
+  const server=http.createServer(async(req,res)=>{
+   let raw='';for await(const part of req)raw+=part;
+   const body=JSON.parse(raw);seen.push(name);
+   res.writeHead(200,{'Content-Type':'application/json'});
+   res.end(JSON.stringify(body.challengeId?{accepted:true}:{challengeId:'z'.repeat(43),requiresCaptcha:true,display:'SAMPLE'}));
+  }).listen(0,'127.0.0.1');
+  await new Promise(resolve=>server.once('listening',resolve));return server;
+ }
+ const servers=await Promise.all([accept('original'),accept('added')]);
+ try{
+  const urls=servers.map(server=>'http://127.0.0.1:'+server.address().port);
+  const key='fixture-service-key',body={owner:'fixture-owner'};
+  const issued=await academicClient(urls[0],key).internal('/campus/portal-login/challenge',body);
+  const pool=academicClient(urls,key);
+  await assert.rejects(pool.internal('/campus/portal-login/session',{...body,challengeId:'z'.repeat(43)}),e=>e.status===409);
+  assert.equal((await pool.internal('/campus/portal-login/session',{...body,challengeId:issued.challengeId,answer:'example'})).accepted,true);
+  assert.deepEqual(seen,['original','original']);
+ }finally{
+  await Promise.all(servers.map(s=>new Promise(resolve=>s.close(resolve))));
+ }
+});

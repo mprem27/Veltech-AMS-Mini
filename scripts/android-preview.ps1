@@ -1,4 +1,4 @@
-param([string]$Sdk = $env:ANDROID_HOME, [string]$Config = 'android/config.v1.2.8-preview.json')
+param([string]$Sdk = $env:ANDROID_HOME, [string]$Config = 'android/config.v1.2.9-preview.json')
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 if (-not $Sdk -or -not (Test-Path -LiteralPath (Join-Path $Sdk 'platforms\android-36\android.jar'))) { throw 'Set ANDROID_HOME to an SDK containing platform 36 and Build Tools 36.1.0.' }
@@ -20,7 +20,7 @@ try {
     Push-Location 'android\generated'
     try { & .\gradlew.bat --no-daemon --console=plain -PrequireFlutterReader assembleDebug; if ($LASTEXITCODE) { throw 'Preview APK compilation failed.' } }
     finally { Pop-Location }
-    $apk = Join-Path $projectRoot 'android\out\veltech-ams-mini-v1.2.8-preview.apk'
+    $apk = Join-Path $projectRoot 'android\out\veltech-ams-mini-v1.2.9-preview.apk'
     $signer = Join-Path $env:ANDROID_HOME 'build-tools\36.1.0\apksigner.bat'
     & $signer verify --verbose 'android\generated\app\build\outputs\apk\debug\app-debug.apk'
     if ($LASTEXITCODE) { throw 'APK signature verification failed.' }

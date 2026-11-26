@@ -150,7 +150,7 @@ public final class MainActivity extends Activity implements NativeBridge.Host {
     }
     private String initialUrl(Intent intent) {
         try { if (intent.getDataString() != null) return policy.notificationUrl(intent.getDataString()); } catch (Exception ignored) {}
-        return policy.origin + "/#/home";
+        return policy.origin + "/#/academic-workspace";
     }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); setIntent(intent);
